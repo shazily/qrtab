@@ -339,6 +339,7 @@ export type Database = {
           is_printed: boolean
           restaurant_id: string
           source: string
+          submitted_at: string | null
           table_session_id: string
         }
         Insert: {
@@ -348,6 +349,7 @@ export type Database = {
           is_printed?: boolean
           restaurant_id: string
           source?: string
+          submitted_at?: string | null
           table_session_id: string
         }
         Update: {
@@ -357,6 +359,7 @@ export type Database = {
           is_printed?: boolean
           restaurant_id?: string
           source?: string
+          submitted_at?: string | null
           table_session_id?: string
         }
         Relationships: [
