@@ -26,7 +26,7 @@ export function StaffShell({
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200/70 bg-white/90 backdropravel-blur">
+      <header className="border-b border-slate-200/70 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-4">
           <Link to="/home" className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-700">
             TableQR
