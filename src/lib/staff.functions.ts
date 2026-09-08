@@ -79,7 +79,8 @@ export const getFloor = createServerFn({ method: "POST" })
       .eq("status", "active");
 
     const sessionIds = (sessions ?? []).map((s: { id: string }) => s.id);
-    let orders: unknown[] = [];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let orders: any[] = [];
     if (sessionIds.length) {
       const { data: o } = await supabase
         .from("orders")
