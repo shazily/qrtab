@@ -152,13 +152,15 @@ export const addToCart = createServerFn({ method: "POST" })
     }
     const price = variant ? Number(variant.price) : Number(item.base_price);
 
-    const { data: existing } = await db
+    let existingQuery = db
       .from("order_items")
       .select("*")
       .eq("order_id", draft.id)
-      .eq("menu_item_id", item.id)
-      .eq("variant_name", variant?.variant_name ?? null)
-      .maybeSingle();
+      .eq("menu_item_id", item.id);
+    existingQuery = variant?.variant_name
+      ? existingQuery.eq("variant_name", variant.variant_name)
+      : existingQuery.is("variant_name", null);
+    const { data: existing } = await existingQuery.maybeSingle();
 
     if (existing) {
       await db.from("order_items").update({ quantity: existing.quantity + 1 }).eq("id", existing.id);
