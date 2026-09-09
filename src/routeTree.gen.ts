@@ -18,6 +18,7 @@ import { Route as AuthenticatedAdminRestaurantIdRouteImport } from './routes/_au
 import { Route as AuthenticatedFrontDeskRestaurantIdBranchIdRouteImport } from './routes/_authenticated/front-desk.$restaurantId.$branchId'
 import { Route as AuthenticatedKitchenRestaurantIdBranchIdRouteImport } from './routes/_authenticated/kitchen.$restaurantId.$branchId'
 import { Route as AuthenticatedWaiterRestaurantIdBranchIdRouteImport } from './routes/_authenticated/waiter.$restaurantId.$branchId'
+import { Route as OrderSlugBranchIdTableIdRouteImport } from './routes/order.$slug.$branchId.$tableId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -68,6 +69,12 @@ const AuthenticatedWaiterRestaurantIdBranchIdRoute =
     path: '/waiter/$restaurantId/$branchId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const OrderSlugBranchIdTableIdRoute =
+  OrderSlugBranchIdTableIdRouteImport.update({
+    id: '/order/$slug/$branchId/$tableId',
+    path: '/order/$slug/$branchId/$tableId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -78,6 +85,7 @@ export interface FileRoutesByFullPath {
   '/front-desk/$restaurantId/$branchId': typeof AuthenticatedFrontDeskRestaurantIdBranchIdRoute
   '/kitchen/$restaurantId/$branchId': typeof AuthenticatedKitchenRestaurantIdBranchIdRoute
   '/waiter/$restaurantId/$branchId': typeof AuthenticatedWaiterRestaurantIdBranchIdRoute
+  '/order/$slug/$branchId/$tableId': typeof OrderSlugBranchIdTableIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -88,6 +96,7 @@ export interface FileRoutesByTo {
   '/front-desk/$restaurantId/$branchId': typeof AuthenticatedFrontDeskRestaurantIdBranchIdRoute
   '/kitchen/$restaurantId/$branchId': typeof AuthenticatedKitchenRestaurantIdBranchIdRoute
   '/waiter/$restaurantId/$branchId': typeof AuthenticatedWaiterRestaurantIdBranchIdRoute
+  '/order/$slug/$branchId/$tableId': typeof OrderSlugBranchIdTableIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -100,6 +109,7 @@ export interface FileRoutesById {
   '/_authenticated/front-desk/$restaurantId/$branchId': typeof AuthenticatedFrontDeskRestaurantIdBranchIdRoute
   '/_authenticated/kitchen/$restaurantId/$branchId': typeof AuthenticatedKitchenRestaurantIdBranchIdRoute
   '/_authenticated/waiter/$restaurantId/$branchId': typeof AuthenticatedWaiterRestaurantIdBranchIdRoute
+  '/order/$slug/$branchId/$tableId': typeof OrderSlugBranchIdTableIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -112,6 +122,7 @@ export interface FileRouteTypes {
     | '/front-desk/$restaurantId/$branchId'
     | '/kitchen/$restaurantId/$branchId'
     | '/waiter/$restaurantId/$branchId'
+    | '/order/$slug/$branchId/$tableId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -122,6 +133,7 @@ export interface FileRouteTypes {
     | '/front-desk/$restaurantId/$branchId'
     | '/kitchen/$restaurantId/$branchId'
     | '/waiter/$restaurantId/$branchId'
+    | '/order/$slug/$branchId/$tableId'
   id:
     | '__root__'
     | '/'
@@ -133,12 +145,14 @@ export interface FileRouteTypes {
     | '/_authenticated/front-desk/$restaurantId/$branchId'
     | '/_authenticated/kitchen/$restaurantId/$branchId'
     | '/_authenticated/waiter/$restaurantId/$branchId'
+    | '/order/$slug/$branchId/$tableId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  OrderSlugBranchIdTableIdRoute: typeof OrderSlugBranchIdTableIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -206,6 +220,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWaiterRestaurantIdBranchIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/order/$slug/$branchId/$tableId': {
+      id: '/order/$slug/$branchId/$tableId'
+      path: '/order/$slug/$branchId/$tableId'
+      fullPath: '/order/$slug/$branchId/$tableId'
+      preLoaderRoute: typeof OrderSlugBranchIdTableIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -237,6 +258,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  OrderSlugBranchIdTableIdRoute: OrderSlugBranchIdTableIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

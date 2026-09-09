@@ -221,3 +221,32 @@ export const submitOrder = createServerFn({ method: "POST" })
     await db.from("orders").update({ submitted_at: new Date().toISOString() }).eq("id", draft.id);
     return sessionState(db, session);
   });
+
+export const getDemoTable = createServerFn({ method: "GET" }).handler(async () => {
+  const db = await getAdmin();
+  const { data: restaurant } = await db
+    .from("restaurants")
+    .select("id, slug, name")
+    .order("created_at")
+    .limit(1)
+    .maybeSingle();
+  if (!restaurant) return null;
+  const { data: table } = await db
+    .from("restaurant_tables")
+    .select("id, branch_id, table_number, qr_token")
+    .eq("restaurant_id", restaurant.id)
+    .order("table_number")
+    .limit(1)
+    .maybeSingle();
+  if (!table) return null;
+  const { data: branch } = await db.from("branches").select("name").eq("id", table.branch_id).maybeSingle();
+  return {
+    slug: restaurant.slug as string,
+    restaurantName: restaurant.name as string,
+    branchId: table.branch_id as string,
+    branchName: (branch?.name ?? "") as string,
+    tableId: table.id as string,
+    tableNumber: table.table_number as string,
+    token: table.qr_token as string,
+  };
+});

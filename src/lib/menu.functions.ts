@@ -1,0 +1,294 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function requireManager(supabase: any, userId: string, restaurantId: string) {
+  const { data: platform } = await supabase
+    .from("platform_admins")
+    .select("user_id")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (platform) return;
+  const { data } = await supabase
+    .from("staff_users")
+    .select("role")
+    .eq("user_id", userId)
+    .eq("restaurant_id", restaurantId)
+    .eq("role", "manager")
+    .maybeSingle();
+  if (!data) throw new Error("Only a manager can change this restaurant's menu");
+}
+
+export const getMenuBuilder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string }) => d)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireManager(supabase, userId, data.restaurantId);
+    const rid = data.restaurantId;
+    const [{ data: categories }, { data: items }, { data: variants }, { data: pairings }, { data: specials }] =
+      await Promise.all([
+        supabase.from("menu_categories").select("*").eq("restaurant_id", rid).order("sort_order"),
+        supabase.from("menu_items").select("*").eq("restaurant_id", rid).order("sort_order"),
+        supabase.from("menu_item_variants").select("*").eq("restaurant_id", rid).order("sort_order"),
+        supabase.from("pairing_rules").select("*").eq("restaurant_id", rid).order("created_at"),
+        supabase.from("daily_specials").select("*").eq("restaurant_id", rid),
+      ]);
+    return {
+      categories: (categories ?? []) as Record<string, string>[],
+      items: (items ?? []) as Record<string, string>[],
+      variants: (variants ?? []) as Record<string, string>[],
+      pairings: (pairings ?? []) as Record<string, string>[],
+      specials: (specials ?? []) as Record<string, string>[],
+    };
+  });
+
+export const saveCategory = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string; id?: string; name: string; icon?: string; sortOrder?: number }) => {
+    if (!d.name?.trim()) throw new Error("Category name is required");
+    return d;
+  })
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireManager(supabase, userId, data.restaurantId);
+    const row = {
+      restaurant_id: data.restaurantId,
+      name: data.name.trim(),
+      icon: data.icon || null,
+      sort_order: data.sortOrder ?? 0,
+    };
+    const { error } = data.id
+      ? await supabase.from("menu_categories").update(row).eq("id", data.id).eq("restaurant_id", data.restaurantId)
+      : await supabase.from("menu_categories").insert(row);
+    if (error) throw error;
+    return { ok: true };
+  });
+
+export const deleteCategory = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string; id: string }) => d)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireManager(supabase, userId, data.restaurantId);
+    const { error } = await supabase
+      .from("menu_categories")
+      .delete()
+      .eq("id", data.id)
+      .eq("restaurant_id", data.restaurantId);
+    if (error) throw error;
+    return { ok: true };
+  });
+
+export const saveItem = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (d: {
+      restaurantId: string;
+      id?: string;
+      categoryId: string | null;
+      name: string;
+      basePrice: number;
+      notes?: string;
+      groupTag?: string;
+      isSpicy: boolean;
+      isVeg: boolean;
+      isPopular: boolean;
+      isActive: boolean;
+      dayTags: string[];
+    }) => {
+      if (!d.name?.trim()) throw new Error("Item name is required");
+      return d;
+    },
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireManager(supabase, userId, data.restaurantId);
+    const row = {
+      restaurant_id: data.restaurantId,
+      category_id: data.categoryId,
+      name: data.name.trim(),
+      base_price: data.basePrice || 0,
+      notes: data.notes || null,
+      group_tag: data.groupTag || null,
+      is_spicy: data.isSpicy,
+      is_veg: data.isVeg,
+      is_popular: data.isPopular,
+      is_active: data.isActive,
+      day_tags: data.dayTags ?? [],
+    };
+    const { error } = data.id
+      ? await supabase.from("menu_items").update(row).eq("id", data.id).eq("restaurant_id", data.restaurantId)
+      : await supabase.from("menu_items").insert(row);
+    if (error) throw error;
+    return { ok: true };
+  });
+
+export const deleteItem = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string; id: string }) => d)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireManager(supabase, userId, data.restaurantId);
+    const { error } = await supabase
+      .from("menu_items")
+      .update({ is_active: false })
+      .eq("id", data.id)
+      .eq("restaurant_id", data.restaurantId);
+    if (error) throw error;
+    return { ok: true };
+  });
+
+export const saveVariant = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string; menuItemId: string; variantName: string; price: number }) => {
+    if (!d.variantName?.trim()) throw new Error("Variant name is required");
+    return d;
+  })
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireManager(supabase, userId, data.restaurantId);
+    const { error } = await supabase.from("menu_item_variants").insert({
+      restaurant_id: data.restaurantId,
+      menu_item_id: data.menuItemId,
+      variant_name: data.variantName.trim(),
+      price: data.price || 0,
+    });
+    if (error) throw error;
+    return { ok: true };
+  });
+
+export const deleteVariant = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string; id: string }) => d)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireManager(supabase, userId, data.restaurantId);
+    const { error } = await supabase
+      .from("menu_item_variants")
+      .delete()
+      .eq("id", data.id)
+      .eq("restaurant_id", data.restaurantId);
+    if (error) throw error;
+    return { ok: true };
+  });
+
+export const savePairing = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string; sourceGroup: string; targetGroup: string; reason: string }) => {
+    if (!d.sourceGroup?.trim() || !d.targetGroup?.trim()) throw new Error("Both groups are required");
+    return d;
+  })
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireManager(supabase, userId, data.restaurantId);
+    const { error } = await supabase.from("pairing_rules").insert({
+      restaurant_id: data.restaurantId,
+      source_group: data.sourceGroup.trim(),
+      target_group: data.targetGroup.trim(),
+      reason: data.reason ?? "",
+    });
+    if (error) throw error;
+    return { ok: true };
+  });
+
+export const deletePairing = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string; id: string }) => d)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireManager(supabase, userId, data.restaurantId);
+    const { error } = await supabase
+      .from("pairing_rules")
+      .delete()
+      .eq("id", data.id)
+      .eq("restaurant_id", data.restaurantId);
+    if (error) throw error;
+    return { ok: true };
+  });
+
+export const setSpecial = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string; dayOfWeek: number; menuItemId: string; add: boolean }) => d)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireManager(supabase, userId, data.restaurantId);
+    if (data.add) {
+      const { error } = await supabase.from("daily_specials").insert({
+        restaurant_id: data.restaurantId,
+        day_of_week: data.dayOfWeek,
+        menu_item_id: data.menuItemId,
+      });
+      if (error) throw error;
+    } else {
+      const { error } = await supabase
+        .from("daily_specials")
+        .delete()
+        .eq("restaurant_id", data.restaurantId)
+        .eq("day_of_week", data.dayOfWeek)
+        .eq("menu_item_id", data.menuItemId);
+      if (error) throw error;
+    }
+    return { ok: true };
+  });
+
+export const inviteStaff = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (d: {
+      restaurantId: string;
+      email: string;
+      password: string;
+      role: "manager" | "waiter" | "kitchen" | "cashier";
+      branchId: string | null;
+    }) => {
+      if (!d.email?.trim()) throw new Error("Email is required");
+      if (!d.password || d.password.length < 8) throw new Error("Password must be at least 8 characters");
+      return d;
+    },
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireManager(supabase, userId, data.restaurantId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const email = data.email.trim().toLowerCase();
+
+    let newUserId: string | null = null;
+    const { data: created, error: createError } = await supabaseAdmin.auth.admin.createUser({
+      email,
+      password: data.password,
+      email_confirm: true,
+    });
+    if (created?.user) newUserId = created.user.id;
+    if (!newUserId) {
+      const { data: list } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+      const found = list?.users?.find((u) => u.email?.toLowerCase() === email);
+      if (!found) throw createError ?? new Error("Could not create this staff login");
+      newUserId = found.id;
+    }
+
+    const { error } = await supabase.from("staff_users").insert({
+      user_id: newUserId,
+      restaurant_id: data.restaurantId,
+      branch_id: data.branchId,
+      role: data.role,
+      email,
+    });
+    if (error) throw error;
+    return { ok: true };
+  });
+
+export const removeStaff = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string; id: string }) => d)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireManager(supabase, userId, data.restaurantId);
+    const { error } = await supabase
+      .from("staff_users")
+      .delete()
+      .eq("id", data.id)
+      .eq("restaurant_id", data.restaurantId);
+    if (error) throw error;
+    return { ok: true };
+  });
