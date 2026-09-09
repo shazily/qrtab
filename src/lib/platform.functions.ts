@@ -21,7 +21,15 @@ export const listTenants = createServerFn({ method: "POST" })
     ]);
 
     return {
-      restaurants: (restaurants ?? []) as Record<string, unknown>[],
+      restaurants: (restaurants ?? []) as {
+        id: string;
+        name: string;
+        slug: string;
+        plan: string;
+        max_branches: number;
+        max_tables: number;
+        created_at: string;
+      }[],
       branches: (branches ?? []) as { id: string; restaurant_id: string }[],
       tables: (tables ?? []) as { id: string; restaurant_id: string }[],
       orders: (orders ?? []) as { id: string; restaurant_id: string; submitted_at: string }[],
