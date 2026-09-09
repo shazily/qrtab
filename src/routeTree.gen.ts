@@ -14,6 +14,10 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
 import { Route as AuthenticatedPlatformAdminRouteImport } from './routes/_authenticated/platform-admin'
+import { Route as AuthenticatedAdminRestaurantIdRouteImport } from './routes/_authenticated/admin.$restaurantId'
+import { Route as AuthenticatedFrontDeskRestaurantIdBranchIdRouteImport } from './routes/_authenticated/front-desk.$restaurantId.$branchId'
+import { Route as AuthenticatedKitchenRestaurantIdBranchIdRouteImport } from './routes/_authenticated/kitchen.$restaurantId.$branchId'
+import { Route as AuthenticatedWaiterRestaurantIdBranchIdRouteImport } from './routes/_authenticated/waiter.$restaurantId.$branchId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,18 +44,50 @@ const AuthenticatedPlatformAdminRoute =
     path: '/platform-admin',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminRestaurantIdRoute =
+  AuthenticatedAdminRestaurantIdRouteImport.update({
+    id: '/admin/$restaurantId',
+    path: '/admin/$restaurantId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedFrontDeskRestaurantIdBranchIdRoute =
+  AuthenticatedFrontDeskRestaurantIdBranchIdRouteImport.update({
+    id: '/front-desk/$restaurantId/$branchId',
+    path: '/front-desk/$restaurantId/$branchId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedKitchenRestaurantIdBranchIdRoute =
+  AuthenticatedKitchenRestaurantIdBranchIdRouteImport.update({
+    id: '/kitchen/$restaurantId/$branchId',
+    path: '/kitchen/$restaurantId/$branchId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedWaiterRestaurantIdBranchIdRoute =
+  AuthenticatedWaiterRestaurantIdBranchIdRouteImport.update({
+    id: '/waiter/$restaurantId/$branchId',
+    path: '/waiter/$restaurantId/$branchId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/home': typeof AuthenticatedHomeRoute
   '/platform-admin': typeof AuthenticatedPlatformAdminRoute
+  '/admin/$restaurantId': typeof AuthenticatedAdminRestaurantIdRoute
+  '/front-desk/$restaurantId/$branchId': typeof AuthenticatedFrontDeskRestaurantIdBranchIdRoute
+  '/kitchen/$restaurantId/$branchId': typeof AuthenticatedKitchenRestaurantIdBranchIdRoute
+  '/waiter/$restaurantId/$branchId': typeof AuthenticatedWaiterRestaurantIdBranchIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/home': typeof AuthenticatedHomeRoute
   '/platform-admin': typeof AuthenticatedPlatformAdminRoute
+  '/admin/$restaurantId': typeof AuthenticatedAdminRestaurantIdRoute
+  '/front-desk/$restaurantId/$branchId': typeof AuthenticatedFrontDeskRestaurantIdBranchIdRoute
+  '/kitchen/$restaurantId/$branchId': typeof AuthenticatedKitchenRestaurantIdBranchIdRoute
+  '/waiter/$restaurantId/$branchId': typeof AuthenticatedWaiterRestaurantIdBranchIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -60,12 +96,32 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/platform-admin': typeof AuthenticatedPlatformAdminRoute
+  '/_authenticated/admin/$restaurantId': typeof AuthenticatedAdminRestaurantIdRoute
+  '/_authenticated/front-desk/$restaurantId/$branchId': typeof AuthenticatedFrontDeskRestaurantIdBranchIdRoute
+  '/_authenticated/kitchen/$restaurantId/$branchId': typeof AuthenticatedKitchenRestaurantIdBranchIdRoute
+  '/_authenticated/waiter/$restaurantId/$branchId': typeof AuthenticatedWaiterRestaurantIdBranchIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/home' | '/platform-admin'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/home'
+    | '/platform-admin'
+    | '/admin/$restaurantId'
+    | '/front-desk/$restaurantId/$branchId'
+    | '/kitchen/$restaurantId/$branchId'
+    | '/waiter/$restaurantId/$branchId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/home' | '/platform-admin'
+  to:
+    | '/'
+    | '/auth'
+    | '/home'
+    | '/platform-admin'
+    | '/admin/$restaurantId'
+    | '/front-desk/$restaurantId/$branchId'
+    | '/kitchen/$restaurantId/$branchId'
+    | '/waiter/$restaurantId/$branchId'
   id:
     | '__root__'
     | '/'
@@ -73,6 +129,10 @@ export interface FileRouteTypes {
     | '/auth'
     | '/_authenticated/home'
     | '/_authenticated/platform-admin'
+    | '/_authenticated/admin/$restaurantId'
+    | '/_authenticated/front-desk/$restaurantId/$branchId'
+    | '/_authenticated/kitchen/$restaurantId/$branchId'
+    | '/_authenticated/waiter/$restaurantId/$branchId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -118,17 +178,56 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlatformAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/$restaurantId': {
+      id: '/_authenticated/admin/$restaurantId'
+      path: '/admin/$restaurantId'
+      fullPath: '/admin/$restaurantId'
+      preLoaderRoute: typeof AuthenticatedAdminRestaurantIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/front-desk/$restaurantId/$branchId': {
+      id: '/_authenticated/front-desk/$restaurantId/$branchId'
+      path: '/front-desk/$restaurantId/$branchId'
+      fullPath: '/front-desk/$restaurantId/$branchId'
+      preLoaderRoute: typeof AuthenticatedFrontDeskRestaurantIdBranchIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/kitchen/$restaurantId/$branchId': {
+      id: '/_authenticated/kitchen/$restaurantId/$branchId'
+      path: '/kitchen/$restaurantId/$branchId'
+      fullPath: '/kitchen/$restaurantId/$branchId'
+      preLoaderRoute: typeof AuthenticatedKitchenRestaurantIdBranchIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/waiter/$restaurantId/$branchId': {
+      id: '/_authenticated/waiter/$restaurantId/$branchId'
+      path: '/waiter/$restaurantId/$branchId'
+      fullPath: '/waiter/$restaurantId/$branchId'
+      preLoaderRoute: typeof AuthenticatedWaiterRestaurantIdBranchIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
   AuthenticatedPlatformAdminRoute: typeof AuthenticatedPlatformAdminRoute
+  AuthenticatedAdminRestaurantIdRoute: typeof AuthenticatedAdminRestaurantIdRoute
+  AuthenticatedFrontDeskRestaurantIdBranchIdRoute: typeof AuthenticatedFrontDeskRestaurantIdBranchIdRoute
+  AuthenticatedKitchenRestaurantIdBranchIdRoute: typeof AuthenticatedKitchenRestaurantIdBranchIdRoute
+  AuthenticatedWaiterRestaurantIdBranchIdRoute: typeof AuthenticatedWaiterRestaurantIdBranchIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
   AuthenticatedPlatformAdminRoute: AuthenticatedPlatformAdminRoute,
+  AuthenticatedAdminRestaurantIdRoute: AuthenticatedAdminRestaurantIdRoute,
+  AuthenticatedFrontDeskRestaurantIdBranchIdRoute:
+    AuthenticatedFrontDeskRestaurantIdBranchIdRoute,
+  AuthenticatedKitchenRestaurantIdBranchIdRoute:
+    AuthenticatedKitchenRestaurantIdBranchIdRoute,
+  AuthenticatedWaiterRestaurantIdBranchIdRoute:
+    AuthenticatedWaiterRestaurantIdBranchIdRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
