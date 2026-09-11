@@ -1,24 +1,133 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useState } from "react";
 import { StaffShell, Card } from "@/components/StaffShell";
+import { getFloor, markPrinted, closeTable } from "@/lib/staff.functions";
+import { buildFloor, minutesSince, money, stateLabel, stateStyles, type Any } from "@/components/floor";
 
 export const Route = createFileRoute("/_authenticated/front-desk/$restaurantId/$branchId")({
   head: () => ({
     meta: [
       { title: "Front desk · TableQR" },
-      { name: "description", content: "Branch-wide table overview, itemized bills and ticket printing." },
+      { name: "description", content: "Branch-wide table overview with printable tickets and table close-out." },
       { property: "og:title", content: "Front desk · TableQR" },
-      { property: "og:description", content: "Print tickets and close paid tables." },
+      { property: "og:description", content: "Print a ticket for your till and close paid tables." },
     ],
   }),
   component: FrontDesk,
 });
 
 function FrontDesk() {
+  const { restaurantId, branchId } = Route.useParams();
+  const qc = useQueryClient();
+  const load = useServerFn(getFloor);
+  const print = useServerFn(markPrinted);
+  const close = useServerFn(closeTable);
+  const [openTable, setOpenTable] = useState<string | null>(null);
+
+  const floor = useQuery({
+    queryKey: ["floor", branchId],
+    queryFn: () => load({ data: { restaurantId, branchId } }),
+    refetchInterval: 5000,
+  });
+
+  const rows = buildFloor(
+    (floor.data?.tables ?? []) as Any[],
+    (floor.data?.sessions ?? []) as Any[],
+    (floor.data?.orders ?? []) as Any[],
+  );
+  const selected = rows.find((r) => r.table.id === openTable) ?? null;
+
+  const printMutation = useMutation({
+    mutationFn: (sessionId: string) => print({ data: { restaurantId, sessionId } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["floor", branchId] }),
+  });
+  const closeMutation = useMutation({
+    mutationFn: (sessionId: string) => close({ data: { restaurantId, sessionId } }),
+    onSuccess: () => {
+      setOpenTable(null);
+      void qc.invalidateQueries({ queryKey: ["floor", branchId] });
+    },
+  });
+
   return (
     <StaffShell title="Front desk" subtitle="Every table in this branch">
-      <Card>
-        <p className="text-sm text-slate-600">The front desk view is coming next.</p>
-      </Card>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 print:hidden">
+        {rows.map((r) => (
+          <button
+            key={r.table.id}
+            onClick={() => setOpenTable(r.table.id)}
+            className={`rounded-2xl border p-4 text-left ${stateStyles[r.state]}`}
+          >
+            <p className="text-xl font-semibold">Table {r.table.table_number}</p>
+            <p className="mt-1 text-sm">{stateLabel[r.state]}</p>
+            {r.items.length > 0 && (
+              <p className="mt-1 text-xs opacity-70">
+                {money(r.total)} · {minutesSince(r.firstAt)} min{r.printed ? " · printed" : ""}
+              </p>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {selected && (
+        <div className="fixed inset-0 z-50 flex items-end bg-black/40 sm:items-center sm:justify-center print:static print:bg-white">
+          <div className="max-h-[85vh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 sm:max-w-md sm:rounded-3xl print:max-h-none print:rounded-none">
+            <div id="ticket">
+              <h2 className="text-center text-lg font-semibold">Table {selected.table.table_number}</h2>
+              <p className="text-center text-xs text-slate-500">
+                {new Date().toLocaleString()} · ticket for till entry
+              </p>
+              <div className="mt-4 space-y-2 border-y border-dashed border-slate-300 py-3">
+                {selected.items.map((i: Any) => (
+                  <div key={i.id} className="flex justify-between text-sm">
+                    <span>
+                      {i.quantity} × {i.item_name}
+                      {i.variant_name ? ` · ${i.variant_name}` : ""}
+                    </span>
+                    <span>{money(Number(i.unit_price) * i.quantity)}</span>
+                  </div>
+                ))}
+                {selected.items.length === 0 && <p className="text-sm text-slate-500">No order at this table yet.</p>}
+              </div>
+              <div className="mt-3 flex justify-between text-base font-semibold">
+                <span>Total</span>
+                <span>{money(selected.total)}</span>
+              </div>
+            </div>
+
+            <div className="mt-5 space-y-2 print:hidden">
+              <button
+                disabled={!selected.session || selected.items.length === 0}
+                onClick={() => {
+                  if (selected.session) printMutation.mutate(selected.session.id);
+                  window.print();
+                }}
+                className="w-full rounded-xl bg-indigo-700 py-3 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                Print ticket for POS entry
+              </button>
+              <button
+                disabled={!selected.session}
+                onClick={() => selected.session && closeMutation.mutate(selected.session.id)}
+                className="w-full rounded-xl border border-slate-200 py-3 text-sm font-medium disabled:opacity-50"
+              >
+                Close table (paid)
+              </button>
+              <button onClick={() => setOpenTable(null)} className="w-full py-2 text-sm text-slate-500">
+                Back to tables
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {rows.length === 0 && !floor.isLoading && (
+        <Card>
+          <p className="text-sm text-slate-500">This branch has no tables yet.</p>
+        </Card>
+      )}
     </StaffShell>
   );
 }

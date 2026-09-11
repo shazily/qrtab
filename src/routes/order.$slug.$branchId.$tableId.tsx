@@ -66,9 +66,9 @@ function OrderView() {
   const data = contextQuery.data;
   const state = stateQuery.data ?? data?.state;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const cart = ((state?.cart ?? []) as any[]) ?? [];
+  const cart = ((state?.cart ?? []) as any[]);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const submitted = ((state?.submitted ?? []) as any[]) ?? [];
+  const submitted = ((state?.submitted ?? []) as any[]);
 
   const refresh = (next: unknown) => queryClient.setQueryData(["order-state", tableId, token], next);
 
@@ -95,15 +95,15 @@ function OrderView() {
   });
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const items = ((data?.items ?? []) as any[]) ?? [];
+  const items = ((data?.items ?? []) as any[]);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const categories = ((data?.categories ?? []) as any[]) ?? [];
+  const categories = ((data?.categories ?? []) as any[]);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const variants = ((data?.variants ?? []) as any[]) ?? [];
+  const variants = ((data?.variants ?? []) as any[]);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const pairings = ((data?.pairings ?? []) as any[]) ?? [];
+  const pairings = ((data?.pairings ?? []) as any[]);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const specials = ((data?.specials ?? []) as any[]) ?? [];
+  const specials = ((data?.specials ?? []) as any[]);
 
   const primary = (data?.restaurant?.primary_color as string) || "#6B1220";
   const accent = (data?.restaurant?.accent_color as string) || "#B7862E";

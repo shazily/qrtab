@@ -35,11 +35,11 @@ export const getMenuBuilder = createServerFn({ method: "POST" })
         supabase.from("daily_specials").select("*").eq("restaurant_id", rid),
       ]);
     return {
-      categories: (categories ?? []) as Record<string, string>[],
-      items: (items ?? []) as Record<string, string>[],
-      variants: (variants ?? []) as Record<string, string>[],
-      pairings: (pairings ?? []) as Record<string, string>[],
-      specials: (specials ?? []) as Record<string, string>[],
+      categories: (categories ?? []) as unknown as Record<string, string>[],
+      items: (items ?? []) as unknown as Record<string, string>[],
+      variants: (variants ?? []) as unknown as Record<string, string>[],
+      pairings: (pairings ?? []) as unknown as Record<string, string>[],
+      specials: (specials ?? []) as unknown as Record<string, string>[],
     };
   });
 

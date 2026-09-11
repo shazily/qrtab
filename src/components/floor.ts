@@ -1,0 +1,46 @@
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type Any = any;
+
+export const money = (n: number) => `AED ${Number(n).toFixed(0)}`;
+
+export function minutesSince(iso: string | null) {
+  if (!iso) return 0;
+  return Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+}
+
+export function tableState(items: Any[]) {
+  if (!items.length) return "idle" as const;
+  if (items.some((i) => i.status === "queued")) return "new" as const;
+  if (items.some((i) => i.status === "preparing")) return "preparing" as const;
+  if (items.some((i) => i.status === "ready")) return "ready" as const;
+  return "served" as const;
+}
+
+export const stateStyles: Record<string, string> = {
+  idle: "border-slate-200 bg-white text-slate-400",
+  new: "border-amber-300 bg-amber-50 text-amber-900",
+  preparing: "border-sky-300 bg-sky-50 text-sky-900",
+  ready: "border-emerald-300 bg-emerald-50 text-emerald-900",
+  served: "border-slate-200 bg-slate-50 text-slate-600",
+};
+
+export const stateLabel: Record<string, string> = {
+  idle: "No active session",
+  new: "New order",
+  preparing: "Preparing",
+  ready: "Ready to serve",
+  served: "Served",
+};
+
+/** Builds per-table view models from a getFloor() payload. */
+export function buildFloor(tables: Any[], sessions: Any[], orders: Any[]) {
+  return tables.map((table) => {
+    const session = sessions.find((s) => s.table_id === table.id) ?? null;
+    const tableOrders = session ? orders.filter((o) => o.table_session_id === session.id) : [];
+    const items = tableOrders.flatMap((o) => (o.order_items ?? []) as Any[]);
+    const firstAt = tableOrders[0]?.submitted_at ?? null;
+    const total = items.reduce((sum, i) => sum + Number(i.unit_price) * i.quantity, 0);
+    const printed = tableOrders.length > 0 && tableOrders.every((o) => o.is_printed);
+    return { table, session, orders: tableOrders, items, firstAt, total, printed, state: tableState(items) };
+  });
+}
