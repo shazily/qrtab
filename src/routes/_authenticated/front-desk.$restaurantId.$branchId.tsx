@@ -15,7 +15,7 @@ export const Route = createFileRoute("/_authenticated/front-desk/$restaurantId/$
       { property: "og:description", content: "Print a ticket for your till and close paid tables." },
     ],
   }),
-  component: FrontDesk;
+  component: FrontDesk,
 });
 
 function FrontDesk() {
