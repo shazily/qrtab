@@ -12,7 +12,7 @@ import {
   closeTable,
   getRestaurantAnalytics,
 } from "@/lib/staff.functions";
-import { buildFloor, minutesSince, money, stateLabel, stateStyles, type Any } from "@/components/floor";
+import { buildFloor, itemProgress, minutesSince, money, stateLabel, stateStyles, statusDot, type Any } from "@/components/floor";
 
 export const Route = createFileRoute("/_authenticated/admin/$restaurantId/floor")({
   head: () => ({
