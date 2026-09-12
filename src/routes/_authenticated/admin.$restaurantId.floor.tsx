@@ -224,7 +224,9 @@ function ManagerFloor() {
                   </div>
                 )}
               </Card>
-            ))}
+              );
+            })}
+
           </div>
         </div>
 
