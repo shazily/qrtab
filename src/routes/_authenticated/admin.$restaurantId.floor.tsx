@@ -179,10 +179,14 @@ function ManagerFloor() {
 
                   {r.items.map((i: Any) => (
                     <div key={i.id} className="flex items-center justify-between gap-2 text-sm">
-                      <span className="min-w-0 truncate">
-                        {i.quantity} × {i.item_name}
-                        {i.variant_name ? ` · ${i.variant_name}` : ""}
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${statusDot[i.status] ?? "bg-slate-300"}`} />
+                        <span className="min-w-0 truncate">
+                          {i.quantity} × {i.item_name}
+                          {i.variant_name ? ` · ${i.variant_name}` : ""}
+                        </span>
                       </span>
+
                       {i.status !== "served" && (
                         <button
                           className="shrink-0 rounded-lg bg-white/70 px-2 py-1 text-xs font-medium"
