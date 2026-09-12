@@ -32,6 +32,26 @@ export const stateLabel: Record<string, string> = {
   served: "Served",
 };
 
+/** Live progress of a table's dishes through queued → preparing → ready → served. */
+export function itemProgress(items: Any[]) {
+  const counts = { queued: 0, preparing: 0, ready: 0, served: 0 };
+  items.forEach((i) => {
+    const key = i.status as keyof typeof counts;
+    if (key in counts) counts[key] += 1;
+  });
+  const total = items.length;
+  const done = counts.ready + counts.served;
+  return { counts, total, done, percent: total ? Math.round((done / total) * 100) : 0 };
+}
+
+export const statusDot: Record<string, string> = {
+  queued: "bg-amber-500",
+  preparing: "bg-sky-500",
+  ready: "bg-emerald-500",
+  served: "bg-slate-400",
+};
+
+
 /** Builds per-table view models from a getFloor() payload. */
 export function buildFloor(tables: Any[], sessions: Any[], orders: Any[]) {
   return tables.map((table) => {
