@@ -138,14 +138,45 @@ function ManagerFloor() {
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <div className="grid gap-3 sm:grid-cols-2">
-            {rows.map((r) => (
+            {rows.map((r) => {
+              const progress = itemProgress(r.items);
+              return (
               <Card key={r.table.id} className={`border ${stateStyles[r.state]}`}>
                 <div className="flex items-baseline justify-between">
                   <h2 className="text-lg font-semibold">Table {r.table.table_number}</h2>
-                  <span className="text-xs">{stateLabel[r.state]}</span>
+                  <span className="flex items-center gap-1.5 text-xs">
+                    <span
+                      className={`inline-block h-2 w-2 rounded-full ${statusDot[r.state === "new" ? "queued" : r.state] ?? "bg-slate-300"} ${
+                        r.state === "new" || r.state === "ready" ? "animate-pulse" : ""
+                      }`}
+                    />
+                    {stateLabel[r.state]}
+                  </span>
                 </div>
                 {r.firstAt && <p className="text-xs opacity-70">{minutesSince(r.firstAt)} min ago</p>}
+                {progress.total > 0 && (
+                  <div className="mt-3">
+                    <div className="flex items-center justify-between text-[11px] font-medium opacity-80">
+                      <span>
+                        {progress.counts.queued > 0 && <>{progress.counts.queued} waiting · </>}
+                        {progress.counts.preparing > 0 && <>{progress.counts.preparing} cooking · </>}
+                        {progress.counts.ready > 0 && <>{progress.counts.ready} ready · </>}
+                        {progress.counts.served} served
+                      </span>
+                      <span>
+                        {progress.done}/{progress.total}
+                      </span>
+                    </div>
+                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/70">
+                      <div
+                        className="h-full rounded-full bg-current opacity-60 transition-all duration-500"
+                        style={{ width: `${progress.percent}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
                 <div className="mt-3 space-y-2">
+
                   {r.items.map((i: Any) => (
                     <div key={i.id} className="flex items-center justify-between gap-2 text-sm">
                       <span className="min-w-0 truncate">
