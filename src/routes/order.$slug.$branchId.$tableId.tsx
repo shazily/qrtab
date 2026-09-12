@@ -243,7 +243,7 @@ function OrderView() {
                     : { backgroundColor: "#fff", color: "#201B17", border: "1px solid #E7E0D5" }
                 }
               >
-                {c.icon ? `${c.icon} ` : ""}
+                {c.icon && !/^[A-Za-z]/.test(String(c.icon)) ? `${c.icon} ` : ""}
                 {c.name}
               </button>
             );
