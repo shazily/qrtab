@@ -144,3 +144,95 @@ export const updateBranding = createServerFn({ method: "POST" })
     if (error) throw error;
     return { ok: true };
   });
+
+export const getGuestExperience = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string }) => d)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireManager(supabase, userId, data.restaurantId);
+    const { data: restaurant } = await supabase
+      .from("restaurants")
+      .select("auto_send_to_kitchen, wifi_ssid, wifi_password, loyalty_points_per_currency")
+      .eq("id", data.restaurantId)
+      .maybeSingle();
+    const { data: offers } = await supabase
+      .from("restaurant_offers")
+      .select("*")
+      .eq("restaurant_id", data.restaurantId)
+      .order("sort_order");
+    return {
+      settings: {
+        autoSendToKitchen: restaurant?.auto_send_to_kitchen !== false,
+        wifiSsid: (restaurant?.wifi_ssid ?? "") as string,
+        wifiPassword: (restaurant?.wifi_password ?? "") as string,
+        loyaltyPointsPerCurrency: Number(restaurant?.loyalty_points_per_currency ?? 1),
+      },
+      offers: (offers ?? []) as Record<string, string>[],
+    };
+  });
+
+export const saveGuestExperience = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (d: {
+      restaurantId: string;
+      autoSendToKitchen: boolean;
+      wifiSsid: string;
+      wifiPassword: string;
+      loyaltyPointsPerCurrency: number;
+    }) => d,
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireManager(supabase, userId, data.restaurantId);
+    const { error } = await supabase
+      .from("restaurants")
+      .update({
+        auto_send_to_kitchen: data.autoSendToKitchen,
+        wifi_ssid: data.wifiSsid || null,
+        wifi_password: data.wifiPassword || null,
+        loyalty_points_per_currency: data.loyaltyPointsPerCurrency || 1,
+      })
+      .eq("id", data.restaurantId);
+    if (error) throw error;
+    return { ok: true };
+  });
+
+export const saveOffer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string; id?: string; kind: string; title: string; body: string }) => {
+    if (!d.title?.trim()) throw new Error("Give the offer a title");
+    return d;
+  })
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireManager(supabase, userId, data.restaurantId);
+    const row = {
+      restaurant_id: data.restaurantId,
+      kind: data.kind,
+      title: data.title.trim(),
+      body: data.body ?? "",
+      is_active: true,
+    };
+    const { error } = data.id
+      ? await supabase.from("restaurant_offers").update(row).eq("id", data.id).eq("restaurant_id", data.restaurantId)
+      : await supabase.from("restaurant_offers").insert(row);
+    if (error) throw error;
+    return { ok: true };
+  });
+
+export const deleteOffer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string; id: string }) => d)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireManager(supabase, userId, data.restaurantId);
+    const { error } = await supabase
+      .from("restaurant_offers")
+      .delete()
+      .eq("id", data.id)
+      .eq("restaurant_id", data.restaurantId);
+    if (error) throw error;
+    return { ok: true };
+  });

@@ -256,3 +256,68 @@ export const getRestaurantAnalytics = createServerFn({ method: "POST" })
       .gte("submitted_at", since);
     return { orders: orders ?? [] };
   });
+
+export const getPendingOrders = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string; branchId: string }) => d)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireRole(supabase, userId, data.restaurantId, ["waiter", "cashier", "manager"]);
+    const { data: orders } = await supabase
+      .from("orders")
+      .select("id, submitted_at, approval_status, status_note, table_session_id, order_items(*)")
+      .eq("restaurant_id", data.restaurantId)
+      .eq("branch_id", data.branchId)
+      .eq("approval_status", "pending")
+      .not("submitted_at", "is", null)
+      .order("submitted_at");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const rows: any[] = orders ?? [];
+    return { orders: rows };
+  });
+
+export const decideOrder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (d: { restaurantId: string; orderId: string; decision: "accepted" | "unavailable" | "delayed"; note?: string }) => d,
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireRole(supabase, userId, data.restaurantId, ["waiter", "cashier", "manager"]);
+    const { error } = await supabase
+      .from("orders")
+      .update({ approval_status: data.decision, status_note: data.note ?? null })
+      .eq("id", data.orderId)
+      .eq("restaurant_id", data.restaurantId);
+    if (error) throw error;
+    await supabase.from("order_events").insert({
+      restaurant_id: data.restaurantId,
+      order_id: data.orderId,
+      status: data.decision,
+      note: data.note ?? null,
+    });
+    return { ok: true };
+  });
+
+export const assignWaiterToTable = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string; sessionId: string }) => d)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireRole(supabase, userId, data.restaurantId, ["waiter", "cashier", "manager"]);
+    const { data: staff } = await supabase
+      .from("staff_users")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("restaurant_id", data.restaurantId)
+      .limit(1)
+      .maybeSingle();
+    if (!staff) throw new Error("You are not on this restaurant's staff list");
+    const { error } = await supabase
+      .from("table_sessions")
+      .update({ waiter_id: staff.id })
+      .eq("id", data.sessionId)
+      .eq("restaurant_id", data.restaurantId);
+    if (error) throw error;
+    return { ok: true };
+  });
