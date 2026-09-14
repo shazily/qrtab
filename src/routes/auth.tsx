@@ -43,6 +43,7 @@ function AuthPage() {
       if (mode === "signin") {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
+        await supabase.rpc("claim_platform_owner");
         navigate({ to: "/home", replace: true });
       } else {
         const { data, error } = await supabase.auth.signUp({
@@ -51,7 +52,10 @@ function AuthPage() {
           options: { emailRedirectTo: window.location.origin, data: { full_name: fullName } },
         });
         if (error) throw error;
-        if (data.session) navigate({ to: "/home", replace: true });
+        if (data.session) {
+          await supabase.rpc("claim_platform_owner");
+          navigate({ to: "/home", replace: true });
+        }
         else setNotice("Check your email to confirm your account, then sign in.");
       }
     } catch (err) {
