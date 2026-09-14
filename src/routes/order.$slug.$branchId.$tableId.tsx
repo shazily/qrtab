@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   getOrderingContext,
   getSessionState,
@@ -9,11 +9,14 @@ import {
   setCartQuantity,
   resetCart,
   submitOrder,
+  savePreferences,
+  requestGuestOtp,
+  verifyGuestOtp,
 } from "@/lib/customer.functions";
 
 export const Route = createFileRoute("/order/$slug/$branchId/$tableId")({
   ssr: false,
-  validateSearch: (search: Record<string, unknown>) => ({ token: String(search['token'] ?? "") }),
+  validateSearch: (search: Record<string, unknown>) => ({ token: String(search["token"] ?? "") }),
   head: () => ({
     meta: [
       { title: "Order at your table" },
@@ -26,9 +29,52 @@ export const Route = createFileRoute("/order/$slug/$branchId/$tableId")({
   component: OrderView,
 });
 
-type Row = Record<string, string | number | boolean | null | string[]>;
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Any = any;
 
 const money = (n: number) => `AED ${Number(n).toFixed(0)}`;
+
+const TASTES = [
+  { id: "veg", label: "Vegetarian" },
+  { id: "chicken", label: "Chicken" },
+  { id: "beef", label: "Beef" },
+  { id: "seafood", label: "Seafood" },
+  { id: "light", label: "Something light" },
+  { id: "spicy", label: "Spicy" },
+];
+
+const PERIODS = [
+  { id: "breakfast", label: "Breakfast" },
+  { id: "lunch", label: "Lunch" },
+  { id: "dinner", label: "Dinner" },
+];
+
+function currentPeriod() {
+  const h = new Date().getHours();
+  if (h < 11) return "breakfast";
+  if (h < 17) return "lunch";
+  return "dinner";
+}
+
+const STATUS_LABEL: Record<string, string> = {
+  pending: "Waiting for confirmation",
+  accepted: "In the kitchen",
+  unavailable: "Not available",
+  delayed: "Running a little late",
+  queued: "In the kitchen",
+  preparing: "Being prepared",
+  ready: "Ready",
+  served: "Served",
+};
+
+function matchesTaste(item: Any, taste: string) {
+  const tags: string[] = [...(item.diet_tags ?? [])].map((t: string) => String(t).toLowerCase());
+  const hay = `${item.name} ${item.notes ?? ""} ${item.group_tag ?? ""}`.toLowerCase();
+  if (taste === "veg") return item.is_veg || tags.includes("veg") || tags.includes("vegetarian");
+  if (taste === "spicy") return item.is_spicy || tags.includes("spicy");
+  if (taste === "light") return tags.includes("light") || /salad|soup|light|grill/.test(hay);
+  return tags.includes(taste) || hay.includes(taste);
+}
 
 function OrderView() {
   const { slug, branchId, tableId } = Route.useParams();
@@ -42,13 +88,15 @@ function OrderView() {
   const setQty = useServerFn(setCartQuantity);
   const reset = useServerFn(resetCart);
   const send = useServerFn(submitOrder);
+  const savePrefs = useServerFn(savePreferences);
+  const sendOtp = useServerFn(requestGuestOtp);
+  const checkOtp = useServerFn(verifyGuestOtp);
 
   const contextQuery = useQuery({
     queryKey: ["order-ctx", tableId, token],
     queryFn: () => loadContext({ data: ctx }),
     retry: false,
   });
-
   const stateQuery = useQuery({
     queryKey: ["order-state", tableId, token],
     queryFn: () => loadState({ data: ctx }),
@@ -58,17 +106,23 @@ function OrderView() {
   });
 
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
-  const [variantFor, setVariantFor] = useState<Row | null>(null);
-  const [nudge, setNudge] = useState<{ title: string; reason: string; item: Row } | null>(null);
+  const [tastes, setTastes] = useState<string[]>([]);
+  const [period, setPeriod] = useState<string>(currentPeriod());
+  const [variantFor, setVariantFor] = useState<Any>(null);
+  const [justAdded, setJustAdded] = useState<{ name: string; suggestions: Any[]; reason: string } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const [showWaiter, setShowWaiter] = useState(false);
+  const [showOffers, setShowOffers] = useState(false);
+  const [showLoyalty, setShowLoyalty] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const data = contextQuery.data;
-  const state = stateQuery.data ?? data?.state;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const cart = ((state?.cart ?? []) as any[]);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const submitted = ((state?.submitted ?? []) as any[]);
+  const data = contextQuery.data as Any;
+  const state = (stateQuery.data ?? data?.state) as Any;
+  const cart: Any[] = state?.cart ?? [];
+  const submitted: Any[] = state?.submitted ?? [];
+  const prefs = state?.preferences ?? {};
+  const guest = state?.guest ?? null;
 
   const refresh = (next: unknown) => queryClient.setQueryData(["order-state", tableId, token], next);
 
@@ -90,20 +144,28 @@ function OrderView() {
   });
   const sendMutation = useMutation({
     mutationFn: () => send({ data: ctx }),
-    onSuccess: refresh,
+    onSuccess: (r) => {
+      refresh(r);
+      setSummaryOpen(false);
+      setShowOffers(true);
+    },
     onError: (e: Error) => setError(e.message),
   });
+  const prefsMutation = useMutation({
+    mutationFn: (v: Any) => savePrefs({ data: { ...ctx, ...v } }),
+    onSuccess: (r) => {
+      refresh(r);
+      setShowWaiter(false);
+    },
+  });
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const items = ((data?.items ?? []) as any[]);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const categories = ((data?.categories ?? []) as any[]);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const variants = ((data?.variants ?? []) as any[]);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const pairings = ((data?.pairings ?? []) as any[]);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const specials = ((data?.specials ?? []) as any[]);
+  const items: Any[] = data?.items ?? [];
+  const categories: Any[] = data?.categories ?? [];
+  const variants: Any[] = data?.variants ?? [];
+  const pairings: Any[] = data?.pairings ?? [];
+  const learned: Any[] = data?.learnedPairings ?? [];
+  const specials: Any[] = data?.specials ?? [];
+  const offers: Any[] = data?.offers ?? [];
 
   const primary = (data?.restaurant?.primary_color as string) || "#6B1220";
   const accent = (data?.restaurant?.accent_color as string) || "#B7862E";
@@ -112,14 +174,15 @@ function OrderView() {
   const specialIds = specials.filter((s) => s.day_of_week === today).map((s) => s.menu_item_id);
 
   const variantsOf = (itemId: string) => variants.filter((v) => v.menu_item_id === itemId);
-  const priceLabel = (item: Row) => {
-    const vs = variantsOf(item['id'] as string);
-    if (!vs.length) return money(Number(item['base_price']));
+  const priceLabel = (item: Any) => {
+    const vs = variantsOf(item.id);
+    if (!vs.length) return money(Number(item.base_price));
     return `from ${money(Math.min(...vs.map((v) => Number(v.price))))}`;
   };
 
   const cartTotal = cart.reduce((sum, l) => sum + Number(l.unit_price) * l.quantity, 0);
   const cartCount = cart.reduce((sum, l) => sum + l.quantity, 0);
+  const cartItemIds = useMemo(() => new Set(cart.map((l) => l.menu_item_id)), [cart]);
   const cartGroups = useMemo(() => {
     const set = new Set<string>();
     cart.forEach((l) => {
@@ -129,177 +192,281 @@ function OrderView() {
     return set;
   }, [cart, items]);
 
-  const visibleCategories = categories.filter((c) => items.some((i) => i.category_id === c.id));
-  const currentCategory = activeCategory ?? visibleCategories[0]?.id ?? null;
-  const listItems = items.filter((i) => i.category_id === currentCategory);
-  const popular = items.filter((i) => i.is_popular);
+  const allergyBlocked = (item: Any) => {
+    const allergies: string[] = prefs.allergies ?? [];
+    if (!allergies.length) return false;
+    const hay = `${item.name} ${item.notes ?? ""}`.toLowerCase();
+    return allergies.some((a) => a.trim() && hay.includes(a.trim().toLowerCase()));
+  };
 
+  const periodOk = (item: Any) => {
+    const mp: string[] = item.meal_periods ?? [];
+    return mp.length === 0 || mp.includes(period);
+  };
+
+  const filtered = items.filter(
+    (i) => !allergyBlocked(i) && periodOk(i) && (tastes.length === 0 || tastes.some((t) => matchesTaste(i, t))),
+  );
+
+  const visibleCategories = categories.filter((c) => filtered.some((i) => i.category_id === c.id));
+  const currentCategory =
+    activeCategory && visibleCategories.some((c) => c.id === activeCategory)
+      ? activeCategory
+      : (visibleCategories[0]?.id ?? null);
+  const listItems = filtered.filter((i) => i.category_id === currentCategory);
+
+  // Chef's picks / learned recommendations
   const recommended = useMemo(() => {
-    if (!cartGroups.size) return popular;
-    const targets = new Set(
-      pairings.filter((p) => cartGroups.has(p.source_group)).map((p) => p.target_group as string),
-    );
-    const recs = items.filter((i) => i.group_tag && targets.has(i.group_tag) && !cartGroups.has(i.group_tag));
-    return recs.length ? recs : popular;
-  }, [cartGroups, pairings, items, popular]);
+    if (cartItemIds.size) {
+      const scores = new Map<string, number>();
+      learned.forEach((s) => {
+        if (cartItemIds.has(s.item_a) && !cartItemIds.has(s.item_b))
+          scores.set(s.item_b, (scores.get(s.item_b) ?? 0) + Number(s.co_orders));
+      });
+      const learnedItems = [...scores.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(([id]) => items.find((i) => i.id === id))
+        .filter(Boolean) as Any[];
+      const targets = new Set(
+        pairings.filter((p) => cartGroups.has(p.source_group)).map((p) => p.target_group as string),
+      );
+      const chefItems = items.filter((i) => i.group_tag && targets.has(i.group_tag) && !cartGroups.has(i.group_tag));
+      const merged = [...learnedItems, ...chefItems].filter(
+        (i, idx, arr) => arr.findIndex((x) => x.id === i.id) === idx && !allergyBlocked(i),
+      );
+      if (merged.length) return merged;
+    }
+    return items.filter((i) => i.is_popular && !allergyBlocked(i));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cartItemIds, cartGroups, learned, pairings, items, prefs.allergies]);
 
-  function maybePairingNudge(added: Row) {
-    const group = added['group_tag'] as string | null;
-    if (!group) return;
-    const rule = pairings.find((p) => p.source_group === group && !cartGroups.has(p.target_group));
-    if (!rule) return;
-    const suggestion = items.find((i) => i.group_tag === rule.target_group);
-    if (!suggestion) return;
-    setNudge({ title: `Since you added ${added['name']}`, reason: rule.reason || "Goes well together", item: suggestion });
-  }
+  const recTitle = cartItemIds.size
+    ? learned.length
+      ? "Guests often add"
+      : "Chef recommends with your order"
+    : "Chef's picks";
 
-  async function addItem(item: Row, variantId?: string | null) {
+  useEffect(() => {
+    if (data && !prefs.partySize && !submitted.length && !cart.length) setShowWaiter(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!data]);
+
+  async function addItem(item: Any, variantId?: string | null) {
     setError(null);
-    await addMutation.mutateAsync({ menuItemId: item['id'] as string, variantId: variantId ?? null });
+    await addMutation.mutateAsync({ menuItemId: item.id, variantId: variantId ?? null });
     setVariantFor(null);
-    maybePairingNudge(item);
+    const group = item.group_tag as string | null;
+    const rule = group ? pairings.find((p) => p.source_group === group && !cartGroups.has(p.target_group)) : null;
+    const learnedIds = learned
+      .filter((s) => s.item_a === item.id)
+      .sort((a, b) => b.co_orders - a.co_orders)
+      .map((s) => s.item_b);
+    const suggestions = [
+      ...learnedIds.map((id) => items.find((i) => i.id === id)),
+      ...(rule ? items.filter((i) => i.group_tag === rule.target_group) : []),
+    ]
+      .filter(Boolean)
+      .filter((i: Any) => !cartItemIds.has(i.id) && !allergyBlocked(i))
+      .slice(0, 3) as Any[];
+    if (suggestions.length)
+      setJustAdded({
+        name: item.name,
+        suggestions,
+        reason: learnedIds.length ? "Guests usually pair these" : rule?.reason || "Goes well together",
+      });
   }
 
-  function onAddTap(item: Row) {
-    const vs = variantsOf(item['id'] as string);
+  function onAddTap(item: Any) {
+    const vs = variantsOf(item.id);
     if (vs.length) setVariantFor(item);
     else void addItem(item);
   }
 
-  function trySend() {
-    setError(null);
-    const threshold = Number(data?.restaurant?.dessert_nudge_threshold ?? 100);
-    const missingDrink = !cartGroups.has("drink") && items.find((i) => i.group_tag === "drink");
-    const missingDessert =
-      cartTotal >= threshold && !cartGroups.has("dessert") && items.find((i) => i.group_tag === "dessert");
-    const suggestion = missingDrink || missingDessert;
-    if (suggestion) {
-      setNudge({
-        title: "Anything else before we send it?",
-        reason: missingDrink ? "Most tables add a drink" : "A dessert rounds off a big order",
-        item: suggestion,
-      });
-      return;
-    }
-    sendMutation.mutate();
-  }
-
-  if (contextQuery.isLoading) {
-    return <CenterMessage bg="#F7F4EE">Loading your table…</CenterMessage>;
-  }
-  if (contextQuery.error || !data) {
+  if (contextQuery.isLoading) return <CenterMessage>Loading your table…</CenterMessage>;
+  if (contextQuery.error || !data)
     return (
-      <CenterMessage bg="#F7F4EE">
+      <CenterMessage>
         {(contextQuery.error as Error)?.message ?? "This table link isn't valid. Please ask a staff member for help."}
       </CenterMessage>
     );
-  }
-
-  const alreadySent = submitted.length > 0;
 
   return (
-    <div className="min-h-screen pb-28" style={{ backgroundColor: "#F7F4EE", color: "#201B17" }}>
-      <header className="px-4 pb-4 pt-6" style={{ backgroundColor: primary, color: "#fff" }}>
-        <div className="mx-auto flex max-w-2xl items-center gap-3">
-          {data.restaurant.logo_url ? (
-            <img src={data.restaurant.logo_url as string} alt="" className="h-11 w-11 rounded-full object-cover" />
-          ) : (
-            <div
-              className="grid h-11 w-11 place-items-center rounded-full text-lg font-semibold"
-              style={{ backgroundColor: accent }}
-            >
-              {String(data.restaurant.name).charAt(0)}
+    <div className="min-h-screen pb-32" style={{ backgroundColor: "#F7F4EE", color: "#201B17" }}>
+      <header className="px-4 pb-5 pt-6" style={{ backgroundColor: primary, color: "#fff" }}>
+        <div className="mx-auto max-w-2xl">
+          <div className="flex items-center gap-3">
+            {data.restaurant.logo_url ? (
+              <img src={data.restaurant.logo_url} alt="" className="h-12 w-12 rounded-full object-cover" />
+            ) : (
+              <div
+                className="grid h-12 w-12 place-items-center rounded-full text-lg font-semibold"
+                style={{ backgroundColor: accent }}
+              >
+                {String(data.restaurant.name).charAt(0)}
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate text-xl font-semibold" style={{ fontFamily: "Georgia, serif" }}>
+                {data.restaurant.name}
+              </h1>
+              <p className="truncate text-xs uppercase tracking-[0.18em] opacity-80">{data.branch?.name}</p>
             </div>
-          )}
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-xl font-semibold" style={{ fontFamily: "Georgia, serif" }}>
-              {data.restaurant.name}
-            </h1>
-            <p className="truncate text-xs uppercase tracking-[0.18em] opacity-80">
-              {data.branch?.name} · Table {data.table.table_number}
-            </p>
+            <button
+              onClick={() => setConfirmReset(true)}
+              className="rounded-full border border-white/30 px-3 py-1.5 text-xs"
+            >
+              Start over
+            </button>
           </div>
-          <button
-            onClick={() => setConfirmReset(true)}
-            className="rounded-full border border-white/40 px-3 py-1.5 text-xs"
-          >
-            Start over
-          </button>
+          <div className="mt-4 flex flex-wrap gap-2 text-xs">
+            <Chip>Table {data.table.table_number}</Chip>
+            {state?.waiterName && <Chip>Your waiter · {state.waiterName}</Chip>}
+            <button onClick={() => setShowLoyalty(true)}>
+              <Chip>{guest ? `${guest.points} points` : "Join rewards"}</Chip>
+            </button>
+            <button onClick={() => setShowWaiter(true)}>
+              <Chip>Help me choose</Chip>
+            </button>
+          </div>
         </div>
       </header>
 
       <div className="mx-auto max-w-2xl">
-        <div className="flex gap-2 overflow-x-auto px-4 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {visibleCategories.map((c) => {
-            const active = c.id === currentCategory;
-            return (
-              <button
-                key={c.id}
-                onClick={() => setActiveCategory(c.id)}
-                className="shrink-0 rounded-full px-4 py-2 text-sm font-medium"
-                style={
-                  active
-                    ? { backgroundColor: accent, color: "#fff" }
-                    : { backgroundColor: "#fff", color: "#201B17", border: "1px solid #E7E0D5" }
-                }
-              >
-                {c.icon && !/^[A-Za-z]/.test(String(c.icon)) ? `${c.icon} ` : ""}
-                {c.name}
-              </button>
-            );
-          })}
+        {/* taste + time filters */}
+        <div className="flex gap-2 overflow-x-auto px-4 pt-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {PERIODS.map((p) => (
+            <Pill key={p.id} active={period === p.id} accent={accent} onClick={() => setPeriod(p.id)}>
+              {p.label}
+            </Pill>
+          ))}
+        </div>
+        <div className="flex gap-2 overflow-x-auto px-4 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {TASTES.map((t) => (
+            <Pill
+              key={t.id}
+              active={tastes.includes(t.id)}
+              accent={accent}
+              onClick={() =>
+                setTastes((v) => (v.includes(t.id) ? v.filter((x) => x !== t.id) : [...v, t.id]))
+              }
+            >
+              {t.label}
+            </Pill>
+          ))}
         </div>
 
+        {/* recommendations, high on the page */}
         {recommended.length > 0 && (
-          <div className="px-1 py-1" style={{ backgroundColor: "#EFE9DE" }}>
-            <p className="px-4 pt-3 text-xs font-semibold uppercase tracking-[0.16em] opacity-60">
-              {cartGroups.size ? "Recommended with your order" : "Popular this week"}
-            </p>
-            <div className="flex gap-3 overflow-x-auto px-4 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <section className="mt-4 px-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">{recTitle}</p>
+            <div className="-mx-4 mt-2 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {recommended.slice(0, 8).map((i) => (
-                <button
-                  key={i.id}
-                  onClick={() => onAddTap(i)}
-                  className="w-40 shrink-0 rounded-2xl bg-white p-3 text-left shadow-sm"
-                >
+                <div key={i.id} className="w-44 shrink-0 rounded-2xl bg-white p-3 shadow-sm">
                   <p className="text-sm font-medium leading-tight">{i.name}</p>
-                  <p className="mt-2 text-sm font-semibold" style={{ color: accent }}>
-                    {priceLabel(i)}
-                  </p>
-                </button>
+                  {i.notes && <p className="mt-1 line-clamp-2 text-xs opacity-60">{i.notes}</p>}
+                  <div className="mt-3 flex items-center justify-between">
+                    <span className="text-sm font-semibold" style={{ color: accent }}>
+                      {priceLabel(i)}
+                    </span>
+                    <button
+                      onClick={() => onAddTap(i)}
+                      className="grid h-8 w-8 place-items-center rounded-full text-white"
+                      style={{ backgroundColor: accent }}
+                      aria-label={`Add ${i.name}`}
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
               ))}
             </div>
-          </div>
+          </section>
         )}
 
-        {specialIds.length > 0 && (
-          <div className="mx-4 mt-4 rounded-2xl bg-white p-4 shadow-sm">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">Today's special</p>
-            <div className="mt-2 divide-y divide-[#F0EBE1]">
-              {items
-                .filter((i) => specialIds.includes(i.id))
-                .map((i) => (
-                  <ItemRow key={i.id} item={i} accent={accent} priceLabel={priceLabel(i)} onAdd={() => onAddTap(i)} />
-                ))}
-            </div>
-          </div>
-        )}
-
-        <div className="mx-4 mt-4 rounded-2xl bg-white p-4 shadow-sm">
-          <div className="divide-y divide-[#F0EBE1]">
-            {listItems.map((i) => (
-              <ItemRow key={i.id} item={i} accent={accent} priceLabel={priceLabel(i)} onAdd={() => onAddTap(i)} />
-            ))}
-            {listItems.length === 0 && <p className="py-6 text-center text-sm opacity-60">Nothing in this section yet.</p>}
-          </div>
+        {/* categories */}
+        <div className="sticky top-0 z-20 mt-4 flex gap-2 overflow-x-auto bg-[#F7F4EE]/95 px-4 py-3 backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {visibleCategories.map((c) => (
+            <Pill key={c.id} active={c.id === currentCategory} accent={primary} onClick={() => setActiveCategory(c.id)}>
+              {c.name}
+            </Pill>
+          ))}
         </div>
 
-        {cart.length > 0 && (
-          <div className="mx-4 mt-4 rounded-2xl bg-white p-4 shadow-sm">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">Your table's order</p>
-            <div className="mt-2 divide-y divide-[#F0EBE1]">
+        {specialIds.length > 0 && (
+          <Panel title="Today's special">
+            {filtered
+              .filter((i) => specialIds.includes(i.id))
+              .map((i) => (
+                <ItemRow
+                  key={i.id}
+                  item={i}
+                  accent={accent}
+                  priceLabel={priceLabel(i)}
+                  inCart={cart.filter((l) => l.menu_item_id === i.id).reduce((s, l) => s + l.quantity, 0)}
+                  onAdd={() => onAddTap(i)}
+                />
+              ))}
+          </Panel>
+        )}
+
+        <Panel title={visibleCategories.find((c) => c.id === currentCategory)?.name ?? "Menu"}>
+          {listItems.map((i) => (
+            <ItemRow
+              key={i.id}
+              item={i}
+              accent={accent}
+              priceLabel={priceLabel(i)}
+              inCart={cart.filter((l) => l.menu_item_id === i.id).reduce((s, l) => s + l.quantity, 0)}
+              onAdd={() => onAddTap(i)}
+            />
+          ))}
+          {listItems.length === 0 && (
+            <p className="py-6 text-center text-sm opacity-60">Nothing matches those choices right now.</p>
+          )}
+        </Panel>
+
+        {submitted.length > 0 && (
+          <Panel title="Your order status">
+            {submitted.map((o) => (
+              <div key={o.id} className="py-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs uppercase tracking-[0.14em] opacity-60">
+                    {new Date(o.submitted_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  </span>
+                  <span
+                    className="rounded-full px-3 py-1 text-xs font-semibold text-white"
+                    style={{ backgroundColor: o.approval_status === "unavailable" ? "#9F1239" : primary }}
+                  >
+                    {STATUS_LABEL[o.approval_status] ?? o.approval_status}
+                  </span>
+                </div>
+                {o.status_note && <p className="mt-1 text-xs opacity-70">{o.status_note}</p>}
+                <div className="mt-2 space-y-1">
+                  {o.order_items.map((l: Any) => (
+                    <div key={l.id} className="flex items-center justify-between text-sm">
+                      <span>
+                        {l.quantity} × {l.item_name}
+                        {l.variant_name ? ` · ${l.variant_name}` : ""}
+                      </span>
+                      <span className="text-xs opacity-60">{STATUS_LABEL[l.status] ?? l.status}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </Panel>
+        )}
+
+        {error && <p className="mx-4 mt-4 text-sm text-red-700">{error}</p>}
+      </div>
+
+      {/* expanding order summary */}
+      {cart.length > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E7E0D5] bg-white">
+          {summaryOpen && (
+            <div className="mx-auto max-h-[45vh] max-w-2xl overflow-y-auto px-4 pt-4">
               {cart.map((l) => (
-                <div key={l.id} className="flex items-center gap-3 py-3">
+                <div key={l.id} className="flex items-center gap-3 border-b border-[#F0EBE1] py-3 last:border-0">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">
                       {l.item_name}
@@ -326,45 +493,18 @@ function OrderView() {
                 </div>
               ))}
             </div>
-          </div>
-        )}
-
-        {alreadySent && (
-          <div className="mx-4 mt-4 rounded-2xl bg-white p-4 shadow-sm">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">Sent to the kitchen</p>
-            <div className="mt-2 space-y-2">
-              {submitted.flatMap((o) =>
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                (o.order_items as any[]).map((l) => (
-                  <div key={l.id} className="flex items-center justify-between text-sm">
-                    <span>
-                      {l.quantity} × {l.item_name}
-                      {l.variant_name ? ` · ${l.variant_name}` : ""}
-                    </span>
-                    <span className="capitalize opacity-60">{l.status}</span>
-                  </div>
-                )),
-              )}
-            </div>
-          </div>
-        )}
-
-        {error && <p className="mx-4 mt-4 text-sm text-red-700">{error}</p>}
-      </div>
-
-      {cart.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 border-t border-[#E7E0D5] bg-white p-4">
-          <div className="mx-auto flex max-w-2xl items-center gap-3">
-            <div className="flex-1">
+          )}
+          <div className="mx-auto flex max-w-2xl items-center gap-3 p-4">
+            <button onClick={() => setSummaryOpen((v) => !v)} className="flex-1 text-left">
               <p className="text-xs opacity-60">
-                {cartCount} item{cartCount === 1 ? "" : "s"}
+                {cartCount} item{cartCount === 1 ? "" : "s"} · {summaryOpen ? "Hide" : "View"} order
               </p>
               <p className="text-lg font-semibold" style={{ color: accent }}>
                 {money(cartTotal)}
               </p>
-            </div>
+            </button>
             <button
-              onClick={trySend}
+              onClick={() => sendMutation.mutate()}
               disabled={sendMutation.isPending}
               className="rounded-2xl px-6 py-3 text-sm font-semibold text-white disabled:opacity-60"
               style={{ backgroundColor: primary }}
@@ -376,9 +516,9 @@ function OrderView() {
       )}
 
       {variantFor && (
-        <Sheet onClose={() => setVariantFor(null)} title={String(variantFor['name'])}>
+        <Sheet onClose={() => setVariantFor(null)} title={String(variantFor.name)}>
           <div className="space-y-2">
-            {variantsOf(variantFor['id'] as string).map((v) => (
+            {variantsOf(variantFor.id).map((v) => (
               <button
                 key={v.id}
                 onClick={() => void addItem(variantFor, v.id)}
@@ -394,37 +534,96 @@ function OrderView() {
         </Sheet>
       )}
 
-      {nudge && (
-        <Sheet onClose={() => setNudge(null)} title={nudge.title}>
-          <p className="text-sm opacity-70">{nudge.reason}</p>
-          <div className="mt-4 flex items-center justify-between rounded-xl border border-[#E7E0D5] px-4 py-3">
-            <span className="text-sm font-medium">{String(nudge.item['name'])}</span>
-            <span className="text-sm font-semibold" style={{ color: accent }}>
-              {priceLabel(nudge.item)}
-            </span>
+      {justAdded && (
+        <Sheet onClose={() => setJustAdded(null)} title={`${justAdded.name} added`}>
+          <p className="text-sm opacity-70">{justAdded.reason}</p>
+          <div className="mt-4 space-y-2">
+            {justAdded.suggestions.map((s) => (
+              <button
+                key={s.id}
+                onClick={() => {
+                  setJustAdded(null);
+                  onAddTap(s);
+                }}
+                className="flex w-full items-center justify-between rounded-xl border border-[#E7E0D5] px-4 py-3 text-left"
+              >
+                <span className="text-sm font-medium">{s.name}</span>
+                <span className="text-sm font-semibold" style={{ color: accent }}>
+                  {priceLabel(s)}
+                </span>
+              </button>
+            ))}
           </div>
-          <div className="mt-4 flex gap-2">
-            <button
-              onClick={() => {
-                const wasSendNudge = nudge.title.startsWith("Anything else");
-                setNudge(null);
-                if (wasSendNudge) sendMutation.mutate();
-              }}
-              className="flex-1 rounded-xl border border-[#E7E0D5] py-3 text-sm font-medium"
-            >
-              No thanks
-            </button>
-            <button
-              onClick={() => {
-                const item = nudge.item;
-                setNudge(null);
-                void addItem(item);
-              }}
-              className="flex-1 rounded-xl py-3 text-sm font-semibold text-white"
-              style={{ backgroundColor: primary }}
-            >
-              Add {String(nudge.item['name'])}
-            </button>
+          <button
+            onClick={() => setJustAdded(null)}
+            className="mt-4 w-full rounded-xl border border-[#E7E0D5] py-3 text-sm font-medium"
+          >
+            No thanks
+          </button>
+        </Sheet>
+      )}
+
+      {showWaiter && (
+        <WaiterSheet
+          accent={accent}
+          primary={primary}
+          prefs={prefs}
+          busy={prefsMutation.isPending}
+          onClose={() => setShowWaiter(false)}
+          onSave={(v) => prefsMutation.mutate(v)}
+        />
+      )}
+
+      {showLoyalty && (
+        <LoyaltySheet
+          accent={accent}
+          primary={primary}
+          guest={guest}
+          onClose={() => setShowLoyalty(false)}
+          onRequest={(phone) => sendOtp({ data: { ...ctx, phone } })}
+          onVerify={async (phone, code, fullName) => {
+            const r = await checkOtp({ data: { ...ctx, phone, code, fullName } });
+            refresh(r);
+          }}
+        />
+      )}
+
+      {showOffers && (
+        <Sheet onClose={() => setShowOffers(false)} title="Order sent — thank you!">
+          <p className="text-sm opacity-70">
+            {data.restaurant.auto_send_to_kitchen === false
+              ? "Your waiter is confirming your order now."
+              : "Your order is with the kitchen. You can keep adding while you wait."}
+          </p>
+          <div className="mt-4 space-y-3">
+            {(data.restaurant.wifi_ssid as string) && (
+              <div className="rounded-xl border border-[#E7E0D5] p-4">
+                <p className="text-sm font-semibold">Free WiFi</p>
+                <p className="mt-1 text-sm opacity-70">
+                  Network: {data.restaurant.wifi_ssid}
+                  {data.restaurant.wifi_password ? ` · Password: ${data.restaurant.wifi_password}` : ""}
+                </p>
+              </div>
+            )}
+            {offers.map((o) => (
+              <div key={o.id} className="rounded-xl border border-[#E7E0D5] p-4">
+                <p className="text-xs uppercase tracking-[0.14em] opacity-50">{o.kind}</p>
+                <p className="mt-1 text-sm font-semibold">{o.title}</p>
+                {o.body && <p className="mt-1 text-sm opacity-70">{o.body}</p>}
+              </div>
+            ))}
+            {!guest && (
+              <button
+                onClick={() => {
+                  setShowOffers(false);
+                  setShowLoyalty(true);
+                }}
+                className="w-full rounded-xl py-3 text-sm font-semibold text-white"
+                style={{ backgroundColor: primary }}
+              >
+                Collect your reward points
+              </button>
+            )}
           </div>
         </Sheet>
       )}
@@ -454,16 +653,56 @@ function OrderView() {
   );
 }
 
+function Chip({ children }: { children: React.ReactNode }) {
+  return <span className="rounded-full bg-white/15 px-3 py-1 text-xs">{children}</span>;
+}
+
+function Pill({
+  children,
+  active,
+  accent,
+  onClick,
+}: {
+  children: React.ReactNode;
+  active: boolean;
+  accent: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className="shrink-0 rounded-full px-4 py-2 text-sm font-medium"
+      style={
+        active
+          ? { backgroundColor: accent, color: "#fff" }
+          : { backgroundColor: "#fff", color: "#201B17", border: "1px solid #E7E0D5" }
+      }
+    >
+      {children}
+    </button>
+  );
+}
+
+function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="mx-4 mt-4 rounded-2xl bg-white p-4 shadow-sm">
+      <p className="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">{title}</p>
+      <div className="mt-1 divide-y divide-[#F0EBE1]">{children}</div>
+    </section>
+  );
+}
+
 function ItemRow({
   item,
   accent,
   priceLabel,
+  inCart,
   onAdd,
 }: {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  item: any;
+  item: Any;
   accent: string;
   priceLabel: string;
+  inCart: number;
   onAdd: () => void;
 }) {
   return (
@@ -473,6 +712,9 @@ function ItemRow({
           {item.name}
           {item.is_spicy && <span className="ml-1">🌶️</span>}
           {item.is_veg && <span className="ml-1 text-green-700">•</span>}
+          {inCart > 0 && (
+            <span className="ml-2 rounded-full bg-[#F0EBE1] px-2 py-0.5 text-xs font-semibold">{inCart} added</span>
+          )}
         </p>
         {item.notes && <p className="mt-0.5 text-xs opacity-60">{item.notes}</p>}
       </div>
@@ -491,28 +733,220 @@ function ItemRow({
   );
 }
 
+function WaiterSheet({
+  prefs,
+  accent,
+  primary,
+  busy,
+  onClose,
+  onSave,
+}: {
+  prefs: Any;
+  accent: string;
+  primary: string;
+  busy: boolean;
+  onClose: () => void;
+  onSave: (v: Any) => void;
+}) {
+  const [partySize, setPartySize] = useState<number>(prefs.partySize ?? 2);
+  const [appetite, setAppetite] = useState<string>(prefs.appetite ?? "normal");
+  const [allergies, setAllergies] = useState<string>((prefs.allergies ?? []).join(", "));
+  const [diet, setDiet] = useState<string[]>(prefs.dietPreferences ?? []);
+
+  return (
+    <Sheet onClose={onClose} title="Let us help you choose">
+      <p className="text-sm opacity-70">A few quick questions — or skip and browse the menu yourself.</p>
+      <div className="mt-4 space-y-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] opacity-60">How many of you?</p>
+          <div className="mt-2 flex gap-2">
+            {[1, 2, 3, 4, 6, 8].map((n) => (
+              <Pill key={n} active={partySize === n} accent={accent} onClick={() => setPartySize(n)}>
+                {n}
+              </Pill>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] opacity-60">How hungry?</p>
+          <div className="mt-2 flex gap-2">
+            {["light", "normal", "very"].map((a) => (
+              <Pill key={a} active={appetite === a} accent={accent} onClick={() => setAppetite(a)}>
+                {a === "light" ? "Just a bite" : a === "normal" ? "Normal" : "Very hungry"}
+              </Pill>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] opacity-60">Preferences</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {TASTES.map((t) => (
+              <Pill
+                key={t.id}
+                active={diet.includes(t.id)}
+                accent={accent}
+                onClick={() => setDiet((v) => (v.includes(t.id) ? v.filter((x) => x !== t.id) : [...v, t.id]))}
+              >
+                {t.label}
+              </Pill>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] opacity-60">Any allergies?</p>
+          <input
+            value={allergies}
+            onChange={(e) => setAllergies(e.target.value)}
+            placeholder="e.g. peanut, prawn"
+            className="mt-2 w-full rounded-xl border border-[#E7E0D5] px-4 py-3 text-sm"
+          />
+          <p className="mt-1 text-xs opacity-60">We hide dishes that mention these, but always tell your waiter too.</p>
+        </div>
+      </div>
+      <div className="mt-5 flex gap-2">
+        <button onClick={onClose} className="flex-1 rounded-xl border border-[#E7E0D5] py-3 text-sm font-medium">
+          Skip
+        </button>
+        <button
+          disabled={busy}
+          onClick={() =>
+            onSave({
+              partySize,
+              appetite,
+              allergies: allergies.split(",").map((a) => a.trim()).filter(Boolean),
+              dietPreferences: diet,
+            })
+          }
+          className="flex-1 rounded-xl py-3 text-sm font-semibold text-white disabled:opacity-60"
+          style={{ backgroundColor: primary }}
+        >
+          {busy ? "Saving…" : "Show me dishes"}
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+function LoyaltySheet({
+  guest,
+  accent,
+  primary,
+  onClose,
+  onRequest,
+  onVerify,
+}: {
+  guest: Any;
+  accent: string;
+  primary: string;
+  onClose: () => void;
+  onRequest: (phone: string) => Promise<Any>;
+  onVerify: (phone: string, code: string, fullName: string) => Promise<void>;
+}) {
+  const [phone, setPhone] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [code, setCode] = useState("");
+  const [stage, setStage] = useState<"phone" | "code">("phone");
+  const [hint, setHint] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  if (guest) {
+    return (
+      <Sheet onClose={onClose} title="Your rewards">
+        <p className="text-sm opacity-70">{guest.full_name ? `${guest.full_name}, ` : ""}you're signed up.</p>
+        <div className="mt-4 rounded-xl border border-[#E7E0D5] p-4">
+          <p className="text-3xl font-semibold" style={{ color: accent }}>
+            {guest.points}
+          </p>
+          <p className="text-sm opacity-60">points · {guest.visits} visit(s)</p>
+        </div>
+      </Sheet>
+    );
+  }
+
+  return (
+    <Sheet onClose={onClose} title="Join the rewards club">
+      <p className="text-sm opacity-70">Earn points on every order. Just your phone number — no password.</p>
+      <div className="mt-4 space-y-3">
+        <input
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
+          placeholder="Your name (optional)"
+          className="w-full rounded-xl border border-[#E7E0D5] px-4 py-3 text-sm"
+        />
+        <input
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder="Phone number"
+          inputMode="tel"
+          className="w-full rounded-xl border border-[#E7E0D5] px-4 py-3 text-sm"
+        />
+        {stage === "code" && (
+          <input
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder="6-digit code"
+            inputMode="numeric"
+            className="w-full rounded-xl border border-[#E7E0D5] px-4 py-3 text-sm"
+          />
+        )}
+        {hint && <p className="text-sm text-emerald-700">{hint}</p>}
+        {err && <p className="text-sm text-red-700">{err}</p>}
+        <button
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            setErr(null);
+            try {
+              if (stage === "phone") {
+                const r = await onRequest(phone);
+                setStage("code");
+                setHint(r?.code ? `Your code is ${r.code}` : "Code sent");
+              } else {
+                await onVerify(phone, code, fullName);
+                onClose();
+              }
+            } catch (e) {
+              setErr(e instanceof Error ? e.message : "Something went wrong");
+            } finally {
+              setBusy(false);
+            }
+          }}
+          className="w-full rounded-xl py-3 text-sm font-semibold text-white disabled:opacity-60"
+          style={{ backgroundColor: primary }}
+        >
+          {busy ? "Please wait…" : stage === "phone" ? "Send my code" : "Confirm"}
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
 function Sheet({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end bg-black/50" onClick={onClose}>
       <div
-        className="w-full rounded-t-3xl bg-white p-5"
+        className="max-h-[85vh] w-full overflow-y-auto rounded-t-3xl bg-white p-5"
         style={{ color: "#201B17" }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-slate-200" />
-        <h2 className="text-base font-semibold">{title}</h2>
-        <div className="mt-3">{children}</div>
+        <div className="mx-auto max-w-2xl">
+          <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#E7E0D5]" />
+          <h2 className="text-lg font-semibold">{title}</h2>
+          <div className="mt-3">{children}</div>
+        </div>
       </div>
     </div>
   );
 }
 
-function CenterMessage({ children, bg }: { children: React.ReactNode; bg: string }) {
+function CenterMessage({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid min-h-screen place-items-center px-6 text-center" style={{ backgroundColor: bg }}>
-      <p className="max-w-sm text-sm" style={{ color: "#201B17" }}>
-        {children}
-      </p>
+    <div
+      className="grid min-h-screen place-items-center px-6 text-center text-sm"
+      style={{ backgroundColor: "#F7F4EE", color: "#201B17" }}
+    >
+      {children}
     </div>
   );
 }
