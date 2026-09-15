@@ -10,6 +10,10 @@ import {
   addTables,
   regenerateTableCode,
   updateBranding,
+  getGuestExperience,
+  saveGuestExperience,
+  saveOffer,
+  deleteOffer,
 } from "@/lib/admin.functions";
 import {
   getMenuBuilder,
@@ -39,7 +43,7 @@ export const Route = createFileRoute("/_authenticated/admin/$restaurantId/")({
 });
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-type Tab = "branding" | "tables" | "menu" | "specials" | "pairings" | "staff";
+type Tab = "branding" | "tables" | "menu" | "specials" | "pairings" | "guest" | "staff";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -110,6 +114,7 @@ function AdminSetup() {
             ["menu", "Menu builder"],
             ["specials", "Daily specials"],
             ["pairings", "Pairing rules"],
+            ["guest", "Guest experience"],
             ["staff", "Staff"],
           ] as [Tab, string][]
         ).map(([key, label]) => (
@@ -151,6 +156,8 @@ function AdminSetup() {
       )}
 
       {tab === "pairings" && <PairingsTab restaurantId={restaurantId} pairings={pairings} run={run} />}
+
+      {tab === "guest" && <GuestTab restaurantId={restaurantId} />}
 
       {tab === "staff" && <StaffTab restaurantId={restaurantId} staff={staff} branches={branches} run={run} />}
     </StaffShell>
@@ -841,5 +848,154 @@ function Check({ label, v, on }: { label: string; v: boolean; on: (v: boolean) =
       <input type="checkbox" checked={v} onChange={(e) => on(e.target.checked)} />
       {label}
     </label>
+  );
+}
+
+/* ---------------- Guest experience ---------------- */
+
+function GuestTab({ restaurantId }: { restaurantId: string }) {
+  const qc = useQueryClient();
+  const load = useServerFn(getGuestExperience);
+  const saveSettings = useServerFn(saveGuestExperience);
+  const addOffer = useServerFn(saveOffer);
+  const removeOffer = useServerFn(deleteOffer);
+
+  const q = useQuery({
+    queryKey: ["guest-experience", restaurantId],
+    queryFn: () => load({ data: { restaurantId } }),
+  });
+
+  const [form, setForm] = useState<Any>(null);
+  const [offer, setOffer] = useState({ kind: "promotion", title: "", body: "" });
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const settings = form ?? q.data?.settings;
+  const offers = (q.data?.offers ?? []) as Any[];
+  const refresh = () => qc.invalidateQueries({ queryKey: ["guest-experience", restaurantId] });
+
+  if (!settings) return <p className="text-sm text-slate-500">Loading…</p>;
+
+  return (
+    <div className="space-y-5">
+      <Card>
+        <h2 className="text-base font-semibold">How orders reach the kitchen</h2>
+        <div className="mt-3 flex gap-2">
+          {[
+            [true, "Straight to the kitchen"],
+            [false, "A waiter confirms first"],
+          ].map(([value, label]) => (
+            <button
+              key={String(value)}
+              onClick={() => setForm({ ...settings, autoSendToKitchen: value })}
+              className={`rounded-xl px-4 py-2 text-sm font-medium ${
+                settings.autoSendToKitchen === value ? "bg-indigo-700 text-white" : "bg-slate-100 text-slate-600"
+              }`}
+            >
+              {label as string}
+            </button>
+          ))}
+        </div>
+
+        <h3 className="mt-6 text-sm font-semibold">Free WiFi shown after ordering</h3>
+        <div className="mt-2 grid gap-3 sm:grid-cols-2">
+          <input
+            value={settings.wifiSsid}
+            onChange={(e) => setForm({ ...settings, wifiSsid: e.target.value })}
+            placeholder="Network name"
+            className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+          />
+          <input
+            value={settings.wifiPassword}
+            onChange={(e) => setForm({ ...settings, wifiPassword: e.target.value })}
+            placeholder="Password"
+            className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+          />
+        </div>
+
+        <h3 className="mt-6 text-sm font-semibold">Reward points per AED spent</h3>
+        <input
+          type="number"
+          step="0.1"
+          value={settings.loyaltyPointsPerCurrency}
+          onChange={(e) => setForm({ ...settings, loyaltyPointsPerCurrency: Number(e.target.value) })}
+          className="mt-2 w-32 rounded-xl border border-slate-200 px-3 py-2 text-sm"
+        />
+
+        <div className="mt-6 flex items-center gap-3">
+          <button
+            onClick={async () => {
+              await saveSettings({ data: { restaurantId, ...settings } });
+              setMsg("Saved");
+              setForm(null);
+              void refresh();
+            }}
+            className="rounded-xl bg-indigo-700 px-4 py-2 text-sm font-semibold text-white"
+          >
+            Save settings
+          </button>
+          {msg && <span className="text-sm text-emerald-700">{msg}</span>}
+        </div>
+      </Card>
+
+      <Card>
+        <h2 className="text-base font-semibold">Offers shown after guests order</h2>
+        <p className="mt-1 text-sm text-slate-500">Promotions, catering, private parties and events.</p>
+        <div className="mt-4 space-y-2">
+          {offers.map((o) => (
+            <div key={o.id} className="flex items-start gap-3 rounded-xl border border-slate-200 p-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs uppercase tracking-[0.14em] text-slate-400">{o.kind}</p>
+                <p className="text-sm font-medium">{o.title}</p>
+                {o.body && <p className="text-sm text-slate-500">{o.body}</p>}
+              </div>
+              <button
+                onClick={async () => {
+                  await removeOffer({ data: { restaurantId, id: o.id } });
+                  void refresh();
+                }}
+                className="text-sm text-red-700"
+              >
+                Remove
+              </button>
+            </div>
+          ))}
+          {offers.length === 0 && <p className="text-sm text-slate-500">No offers yet.</p>}
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-[160px_1fr]">
+          <select
+            value={offer.kind}
+            onChange={(e) => setOffer({ ...offer, kind: e.target.value })}
+            className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+          >
+            <option value="promotion">Promotion</option>
+            <option value="catering">Catering</option>
+            <option value="events">Parties & events</option>
+          </select>
+          <input
+            value={offer.title}
+            onChange={(e) => setOffer({ ...offer, title: e.target.value })}
+            placeholder="Title"
+            className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+          />
+          <textarea
+            value={offer.body}
+            onChange={(e) => setOffer({ ...offer, body: e.target.value })}
+            placeholder="Details"
+            className="rounded-xl border border-slate-200 px-3 py-2 text-sm sm:col-span-2"
+          />
+        </div>
+        <button
+          onClick={async () => {
+            await addOffer({ data: { restaurantId, ...offer } });
+            setOffer({ kind: "promotion", title: "", body: "" });
+            void refresh();
+          }}
+          className="mt-3 rounded-xl bg-indigo-700 px-4 py-2 text-sm font-semibold text-white"
+        >
+          Add offer
+        </button>
+      </Card>
+    </div>
   );
 }
