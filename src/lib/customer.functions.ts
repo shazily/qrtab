@@ -103,7 +103,7 @@ async function sessionState(db: any, session: any) {
   let waiterName: string | null = null;
   if (session.waiter_id) {
     const { data: waiter } = await db.from("staff_users").select("email").eq("id", session.waiter_id).maybeSingle();
-    waiterName = waiter?.email ? String(waiter.email).split("@")[0] : null;
+    waiterName = waiter?.email ? (String(waiter.email).split("@")[0] ?? null) : null;
   }
 
   return {
