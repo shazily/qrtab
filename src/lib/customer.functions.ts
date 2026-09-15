@@ -109,8 +109,10 @@ async function sessionState(db: any, session: any) {
   return {
     sessionId: session.id as string,
     draftOrderId: draft.id as string,
-    cart: (cart ?? []) as unknown[],
-    submitted: (submitted ?? []) as unknown[],
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    cart: (cart ?? []) as any[],
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    submitted: (submitted ?? []) as any[],
     waiterName,
     guest: await guestFor(db, session),
     preferences: {
