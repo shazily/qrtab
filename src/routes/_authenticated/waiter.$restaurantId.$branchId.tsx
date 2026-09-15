@@ -42,6 +42,22 @@ function Waiter() {
     queryFn: () => loadMenu({ data: { restaurantId } }),
     enabled: taking,
   });
+  const pending = useQuery({
+    queryKey: ["pending-orders", branchId],
+    queryFn: () => loadPending({ data: { restaurantId, branchId } }),
+    refetchInterval: 5000,
+  });
+  const pendingOrders = (pending.data?.orders ?? []) as Any[];
+  const decideMutation = useMutation({
+    mutationFn: (v: { orderId: string; decision: "accepted" | "unavailable" | "delayed"; note?: string }) =>
+      decide({ data: { restaurantId, ...v } }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["pending-orders", branchId] });
+      void qc.invalidateQueries({ queryKey: ["floor", branchId] });
+    },
+    onError: (e: Error) => setError(e.message),
+  });
+
 
   const rows = buildFloor(
     (floor.data?.tables ?? []) as Any[],
