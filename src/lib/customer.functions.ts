@@ -103,14 +103,16 @@ async function sessionState(db: any, session: any) {
   let waiterName: string | null = null;
   if (session.waiter_id) {
     const { data: waiter } = await db.from("staff_users").select("email").eq("id", session.waiter_id).maybeSingle();
-    waiterName = waiter?.email ? String(waiter.email).split("@")[0] : null;
+    waiterName = waiter?.email ? (String(waiter.email).split("@")[0] ?? null) : null;
   }
 
   return {
     sessionId: session.id as string,
     draftOrderId: draft.id as string,
-    cart: (cart ?? []) as unknown[],
-    submitted: (submitted ?? []) as unknown[],
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    cart: (cart ?? []) as any[],
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    submitted: (submitted ?? []) as any[],
     waiterName,
     guest: await guestFor(db, session),
     preferences: {

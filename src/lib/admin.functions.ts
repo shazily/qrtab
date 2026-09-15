@@ -168,7 +168,8 @@ export const getGuestExperience = createServerFn({ method: "POST" })
         wifiPassword: (restaurant?.wifi_password ?? "") as string,
         loyaltyPointsPerCurrency: Number(restaurant?.loyalty_points_per_currency ?? 1),
       },
-      offers: (offers ?? []) as Record<string, string>[],
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      offers: (offers ?? []) as any[],
     };
   });
 

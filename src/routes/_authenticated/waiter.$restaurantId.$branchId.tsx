@@ -3,7 +3,14 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { StaffShell, Card } from "@/components/StaffShell";
-import { getFloor, serveTableItems, getMenuForStaff, takeStaffOrder } from "@/lib/staff.functions";
+import {
+  getFloor,
+  serveTableItems,
+  getMenuForStaff,
+  takeStaffOrder,
+  getPendingOrders,
+  decideOrder,
+} from "@/lib/staff.functions";
 import { buildFloor, minutesSince, money, stateLabel, stateStyles, type Any } from "@/components/floor";
 
 export const Route = createFileRoute("/_authenticated/waiter/$restaurantId/$branchId")({
@@ -25,6 +32,8 @@ function Waiter() {
   const serve = useServerFn(serveTableItems);
   const loadMenu = useServerFn(getMenuForStaff);
   const takeOrder = useServerFn(takeStaffOrder);
+  const loadPending = useServerFn(getPendingOrders);
+  const decide = useServerFn(decideOrder);
 
   const [openTable, setOpenTable] = useState<string | null>(null);
   const [taking, setTaking] = useState(false);
@@ -42,6 +51,22 @@ function Waiter() {
     queryFn: () => loadMenu({ data: { restaurantId } }),
     enabled: taking,
   });
+  const pending = useQuery({
+    queryKey: ["pending-orders", branchId],
+    queryFn: () => loadPending({ data: { restaurantId, branchId } }),
+    refetchInterval: 5000,
+  });
+  const pendingOrders = (pending.data?.orders ?? []) as Any[];
+  const decideMutation = useMutation({
+    mutationFn: (v: { orderId: string; decision: "accepted" | "unavailable" | "delayed"; note?: string }) =>
+      decide({ data: { restaurantId, ...v } }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["pending-orders", branchId] });
+      void qc.invalidateQueries({ queryKey: ["floor", branchId] });
+    },
+    onError: (e: Error) => setError(e.message),
+  });
+
 
   const rows = buildFloor(
     (floor.data?.tables ?? []) as Any[],
@@ -110,6 +135,62 @@ function Waiter() {
         </button>
       )}
       {error && <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+
+      {pendingOrders.length > 0 && (
+        <Card className="mb-4 border border-amber-200 bg-amber-50">
+          <h2 className="text-base font-semibold text-amber-900">Waiting for your confirmation</h2>
+          <div className="mt-3 space-y-3">
+            {pendingOrders.map((o) => (
+              <div key={o.id} className="rounded-xl bg-white p-3">
+                <div className="space-y-1">
+                  {(o.order_items as Any[]).map((l) => (
+                    <div key={l.id} className="flex justify-between text-sm">
+                      <span>
+                        {l.quantity} × {l.item_name}
+                        {l.variant_name ? ` · ${l.variant_name}` : ""}
+                      </span>
+                      <span className="text-slate-400">{money(Number(l.unit_price) * l.quantity)}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    onClick={() => decideMutation.mutate({ orderId: o.id, decision: "accepted" })}
+                    className="rounded-xl bg-emerald-600 px-3 py-2 text-sm font-semibold text-white"
+                  >
+                    Send to kitchen
+                  </button>
+                  <button
+                    onClick={() =>
+                      decideMutation.mutate({
+                        orderId: o.id,
+                        decision: "delayed",
+                        note: "The kitchen is busy — this will take a little longer",
+                      })
+                    }
+                    className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  >
+                    Tell them it's delayed
+                  </button>
+                  <button
+                    onClick={() =>
+                      decideMutation.mutate({
+                        orderId: o.id,
+                        decision: "unavailable",
+                        note: "Sorry, one of these isn't available right now",
+                      })
+                    }
+                    className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-red-700"
+                  >
+                    Not available
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {rows.map((r) => (
