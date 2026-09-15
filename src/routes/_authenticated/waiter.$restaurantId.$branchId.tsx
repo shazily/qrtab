@@ -3,7 +3,14 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { StaffShell, Card } from "@/components/StaffShell";
-import { getFloor, serveTableItems, getMenuForStaff, takeStaffOrder } from "@/lib/staff.functions";
+import {
+  getFloor,
+  serveTableItems,
+  getMenuForStaff,
+  takeStaffOrder,
+  getPendingOrders,
+  decideOrder,
+} from "@/lib/staff.functions";
 import { buildFloor, minutesSince, money, stateLabel, stateStyles, type Any } from "@/components/floor";
 
 export const Route = createFileRoute("/_authenticated/waiter/$restaurantId/$branchId")({
@@ -25,6 +32,8 @@ function Waiter() {
   const serve = useServerFn(serveTableItems);
   const loadMenu = useServerFn(getMenuForStaff);
   const takeOrder = useServerFn(takeStaffOrder);
+  const loadPending = useServerFn(getPendingOrders);
+  const decide = useServerFn(decideOrder);
 
   const [openTable, setOpenTable] = useState<string | null>(null);
   const [taking, setTaking] = useState(false);
