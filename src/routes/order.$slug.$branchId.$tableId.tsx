@@ -427,6 +427,9 @@ function OrderView() {
 
         {submitted.length > 0 && (
           <Panel title="Your order status">
+            {state?.restaurantNote && (
+              <p className="mt-1 rounded-xl bg-[#F7F4EE] px-3 py-2 text-xs opacity-80">{state.restaurantNote}</p>
+            )}
             {submitted.map((o) => (
               <div key={o.id} className="py-3">
                 <div className="flex items-center justify-between">
@@ -437,9 +440,26 @@ function OrderView() {
                     className="rounded-full px-3 py-1 text-xs font-semibold text-white"
                     style={{ backgroundColor: o.approval_status === "unavailable" ? "#9F1239" : primary }}
                   >
-                    {STATUS_LABEL[o.approval_status] ?? o.approval_status}
+                    {o.allDone
+                      ? "Served"
+                      : o.allReady
+                        ? "Ready"
+                        : (STATUS_LABEL[o.approval_status] ?? o.approval_status)}
                   </span>
                 </div>
+                <p className="mt-1 text-xs opacity-70">
+                  {o.approval_status === "pending"
+                    ? "Your waiter is confirming this order."
+                    : o.approval_status === "unavailable"
+                      ? "Something on this order isn't available — your waiter will come over."
+                      : o.allDone
+                        ? "Enjoy your meal."
+                        : o.allReady
+                          ? "Ready — on its way to your table."
+                          : o.minutesLeft !== null && o.minutesLeft > 0
+                            ? `Ready in about ${o.minutesLeft} min`
+                            : "Any moment now"}
+                </p>
                 {o.status_note && <p className="mt-1 text-xs opacity-70">{o.status_note}</p>}
                 <div className="mt-2 space-y-1">
                   {o.order_items.map((l: Any) => (
@@ -456,6 +476,32 @@ function OrderView() {
             ))}
           </Panel>
         )}
+
+        <Panel title="Rewards">
+          {guest ? (
+            <div className="py-2">
+              <p className="text-sm">
+                <span className="font-semibold" style={{ color: accent }}>
+                  {Math.round(Number(guest.points))} points
+                </span>{" "}
+                · {guest.visits} {guest.visits === 1 ? "visit" : "visits"}
+              </p>
+              <p className="mt-1 text-xs opacity-60">Points are added automatically every time you order here.</p>
+            </div>
+          ) : (
+            <div className="py-2">
+              <p className="text-sm opacity-80">Collect points on every order with just your phone number.</p>
+              <button
+                onClick={() => setShowLoyalty(true)}
+                className="mt-3 rounded-full px-4 py-2 text-sm font-semibold text-white"
+                style={{ backgroundColor: primary }}
+              >
+                Join rewards
+              </button>
+            </div>
+          )}
+        </Panel>
+
 
         {error && <p className="mx-4 mt-4 text-sm text-red-700">{error}</p>}
       </div>
