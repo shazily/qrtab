@@ -338,6 +338,7 @@ export type Database = {
           meal_periods: string[]
           name: string
           notes: string | null
+          prep_minutes: number | null
           restaurant_id: string
           sort_order: number
         }
@@ -356,6 +357,7 @@ export type Database = {
           meal_periods?: string[]
           name: string
           notes?: string | null
+          prep_minutes?: number | null
           restaurant_id: string
           sort_order?: number
         }
@@ -374,6 +376,7 @@ export type Database = {
           meal_periods?: string[]
           name?: string
           notes?: string | null
+          prep_minutes?: number | null
           restaurant_id?: string
           sort_order?: number
         }
@@ -776,8 +779,10 @@ export type Database = {
           accent_color: string
           auto_send_to_kitchen: boolean
           created_at: string
+          default_prep_minutes: number
           description: string | null
           dessert_nudge_threshold: number
+          guest_status_message: string | null
           id: string
           logo_url: string | null
           loyalty_points_per_currency: number
@@ -794,8 +799,10 @@ export type Database = {
           accent_color?: string
           auto_send_to_kitchen?: boolean
           created_at?: string
+          default_prep_minutes?: number
           description?: string | null
           dessert_nudge_threshold?: number
+          guest_status_message?: string | null
           id?: string
           logo_url?: string | null
           loyalty_points_per_currency?: number
@@ -812,8 +819,10 @@ export type Database = {
           accent_color?: string
           auto_send_to_kitchen?: boolean
           created_at?: string
+          default_prep_minutes?: number
           description?: string | null
           dessert_nudge_threshold?: number
+          guest_status_message?: string | null
           id?: string
           logo_url?: string | null
           loyalty_points_per_currency?: number
