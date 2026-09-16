@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
 import { Route as AuthenticatedPlatformAdminRouteImport } from './routes/_authenticated/platform-admin'
+import { Route as RSlugRouteImport } from './routes/r.$slug'
 import { Route as AuthenticatedAdminRestaurantIdRouteImport } from './routes/_authenticated/admin.$restaurantId'
 import { Route as AuthenticatedAdminRestaurantIdIndexRouteImport } from './routes/_authenticated/admin.$restaurantId.index'
 import { Route as AuthenticatedAdminRestaurantIdFloorRouteImport } from './routes/_authenticated/admin.$restaurantId.floor'
@@ -47,6 +48,11 @@ const AuthenticatedPlatformAdminRoute =
     path: '/platform-admin',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const RSlugRoute = RSlugRouteImport.update({
+  id: '/r/$slug',
+  path: '/r/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminRestaurantIdRoute =
   AuthenticatedAdminRestaurantIdRouteImport.update({
     id: '/admin/$restaurantId',
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/home': typeof AuthenticatedHomeRoute
   '/platform-admin': typeof AuthenticatedPlatformAdminRoute
+  '/r/$slug': typeof RSlugRoute
   '/admin/$restaurantId': typeof AuthenticatedAdminRestaurantIdRouteWithChildren
   '/admin/$restaurantId/floor': typeof AuthenticatedAdminRestaurantIdFloorRoute
   '/front-desk/$restaurantId/$branchId': typeof AuthenticatedFrontDeskRestaurantIdBranchIdRoute
@@ -108,6 +115,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/home': typeof AuthenticatedHomeRoute
   '/platform-admin': typeof AuthenticatedPlatformAdminRoute
+  '/r/$slug': typeof RSlugRoute
   '/admin/$restaurantId/floor': typeof AuthenticatedAdminRestaurantIdFloorRoute
   '/front-desk/$restaurantId/$branchId': typeof AuthenticatedFrontDeskRestaurantIdBranchIdRoute
   '/kitchen/$restaurantId/$branchId': typeof AuthenticatedKitchenRestaurantIdBranchIdRoute
@@ -122,6 +130,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/platform-admin': typeof AuthenticatedPlatformAdminRoute
+  '/r/$slug': typeof RSlugRoute
   '/_authenticated/admin/$restaurantId': typeof AuthenticatedAdminRestaurantIdRouteWithChildren
   '/_authenticated/admin/$restaurantId/floor': typeof AuthenticatedAdminRestaurantIdFloorRoute
   '/_authenticated/front-desk/$restaurantId/$branchId': typeof AuthenticatedFrontDeskRestaurantIdBranchIdRoute
@@ -137,6 +146,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/home'
     | '/platform-admin'
+    | '/r/$slug'
     | '/admin/$restaurantId'
     | '/admin/$restaurantId/floor'
     | '/front-desk/$restaurantId/$branchId'
@@ -150,6 +160,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/home'
     | '/platform-admin'
+    | '/r/$slug'
     | '/admin/$restaurantId/floor'
     | '/front-desk/$restaurantId/$branchId'
     | '/kitchen/$restaurantId/$branchId'
@@ -163,6 +174,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/_authenticated/home'
     | '/_authenticated/platform-admin'
+    | '/r/$slug'
     | '/_authenticated/admin/$restaurantId'
     | '/_authenticated/admin/$restaurantId/floor'
     | '/_authenticated/front-desk/$restaurantId/$branchId'
@@ -176,6 +188,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  RSlugRoute: typeof RSlugRoute
   OrderSlugBranchIdTableIdRoute: typeof OrderSlugBranchIdTableIdRoute
 }
 
@@ -215,6 +228,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/platform-admin'
       preLoaderRoute: typeof AuthenticatedPlatformAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/r/$slug': {
+      id: '/r/$slug'
+      path: '/r/$slug'
+      fullPath: '/r/$slug'
+      preLoaderRoute: typeof RSlugRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin/$restaurantId': {
       id: '/_authenticated/admin/$restaurantId'
@@ -315,6 +335,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  RSlugRoute: RSlugRoute,
   OrderSlugBranchIdTableIdRoute: OrderSlugBranchIdTableIdRoute,
 }
 export const routeTree = rootRouteImport

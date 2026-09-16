@@ -41,7 +41,8 @@ function Kitchen() {
   const rows = buildFloor(
     (floor.data?.tables ?? []) as Any[],
     (floor.data?.sessions ?? []) as Any[],
-    (floor.data?.orders ?? []) as Any[],
+    // Only orders a waiter/manager has accepted ever reach the kitchen.
+    ((floor.data?.orders ?? []) as Any[]).filter((o) => o.approval_status === "accepted"),
   ).filter((r) => r.items.some((i) => i.status === "queued" || i.status === "preparing"));
 
   // Audible + visual alert on new tickets

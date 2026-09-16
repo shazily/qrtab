@@ -276,7 +276,10 @@ function ManagerFloor() {
               {stats.top.length === 0 && <p className="text-slate-500">No sales yet.</p>}
             </div>
           </Card>
+
+          <LoyaltyCard restaurantId={restaurantId} />
         </div>
+
       </div>
     </StaffShell>
   );
