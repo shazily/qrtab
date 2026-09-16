@@ -91,14 +91,54 @@ async function guestFor(db: any, session: any) {
 async function sessionState(db: any, session: any) {
   const draft = await ensureDraftOrder(db, session);
   const { data: cart } = await db.from("order_items").select("*").eq("order_id", draft.id).order("created_at");
-  const { data: submitted } = await db
+  const { data: submittedRaw } = await db
     .from("orders")
     .select(
-      "id, submitted_at, approval_status, status_note, order_items(id, item_name, variant_name, quantity, unit_price, status)",
+      "id, submitted_at, approval_status, status_note, order_items(id, menu_item_id, item_name, variant_name, quantity, unit_price, status)",
     )
     .eq("table_session_id", session.id)
     .not("submitted_at", "is", null)
     .order("submitted_at");
+
+  const { data: restaurant } = await db
+    .from("restaurants")
+    .select("default_prep_minutes, guest_status_message")
+    .eq("id", session.restaurant_id)
+    .maybeSingle();
+  const defaultPrep = Number(restaurant?.default_prep_minutes ?? 15);
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const orders = (submittedRaw ?? []) as any[];
+  const menuItemIds = [
+    ...new Set(orders.flatMap((o) => (o.order_items ?? []).map((l: { menu_item_id: string | null }) => l.menu_item_id))),
+  ].filter(Boolean);
+  const prepById = new Map<string, number>();
+  if (menuItemIds.length) {
+    const { data: prep } = await db.from("menu_items").select("id, prep_minutes").in("id", menuItemIds);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (prep ?? []).forEach((p: any) => {
+      if (p.prep_minutes) prepById.set(p.id, Number(p.prep_minutes));
+    });
+  }
+
+  const submitted = orders.map((o) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const lines = (o.order_items ?? []) as any[];
+    const allDone = lines.length > 0 && lines.every((l) => l.status === "served");
+    const allReady = lines.length > 0 && lines.every((l) => l.status === "ready" || l.status === "served");
+    const prepMinutes = Math.max(defaultPrep, ...lines.map((l) => prepById.get(l.menu_item_id) ?? 0));
+    const readyBy = new Date(new Date(o.submitted_at).getTime() + prepMinutes * 60000);
+    const minutesLeft = Math.max(0, Math.round((readyBy.getTime() - Date.now()) / 60000));
+    const waiting = o.approval_status === "pending" || o.approval_status === "unavailable";
+    return {
+      ...o,
+      prepMinutes,
+      readyBy: readyBy.toISOString(),
+      minutesLeft: waiting || allReady || allDone ? null : minutesLeft,
+      allReady,
+      allDone,
+    };
+  });
 
   let waiterName: string | null = null;
   if (session.waiter_id) {
@@ -112,7 +152,8 @@ async function sessionState(db: any, session: any) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     cart: (cart ?? []) as any[],
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    submitted: (submitted ?? []) as any[],
+    submitted: submitted as any[],
+    restaurantNote: (restaurant?.guest_status_message ?? null) as string | null,
     waiterName,
     guest: await guestFor(db, session),
     preferences: {
@@ -123,6 +164,8 @@ async function sessionState(db: any, session: any) {
     },
   };
 }
+
+
 
 export const getOrderingContext = createServerFn({ method: "POST" })
   .inputValidator(ctxValidator)
