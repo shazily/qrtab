@@ -237,3 +237,111 @@ export const deleteOffer = createServerFn({ method: "POST" })
     if (error) throw error;
     return { ok: true };
   });
+
+/* ---------------- Loyalty (manager floor) ---------------- */
+
+export const getLoyaltyMembers = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string }) => d)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireManager(supabase, userId, data.restaurantId);
+    const { data: members } = await supabase
+      .from("guest_profiles")
+      .select("id, phone, full_name, points, visits, created_at")
+      .eq("restaurant_id", data.restaurantId)
+      .order("points", { ascending: false })
+      .limit(100);
+    const { data: restaurant } = await supabase
+      .from("restaurants")
+      .select("loyalty_points_per_currency")
+      .eq("id", data.restaurantId)
+      .maybeSingle();
+    return {
+      members: (members ?? []) as Record<string, string | number | null>[],
+      pointsPerCurrency: Number(restaurant?.loyalty_points_per_currency ?? 1),
+    };
+  });
+
+/** Step 1 of an in-person loyalty signup: issue a one-time code for the guest's phone. */
+export const startLoyaltySignup = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string; phone: string }) => {
+    if (!d.phone || d.phone.replace(/\D/g, "").length < 7) throw new Error("Enter a valid phone number");
+    return d;
+  })
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireManager(supabase, userId, data.restaurantId);
+    const phone = data.phone.replace(/\s/g, "");
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("guest_otps").insert({
+      restaurant_id: data.restaurantId,
+      phone,
+      code,
+      expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+    });
+    if (error) throw error;
+    // No SMS provider is connected yet, so the code is read out to the guest.
+    return { sent: true, code };
+  });
+
+/** Step 2: confirm the code and enrol the guest. */
+export const confirmLoyaltySignup = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string; phone: string; code: string; fullName?: string }) => d)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireManager(supabase, userId, data.restaurantId);
+    const phone = data.phone.replace(/\s/g, "");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: otp } = await supabaseAdmin
+      .from("guest_otps")
+      .select("id")
+      .eq("restaurant_id", data.restaurantId)
+      .eq("phone", phone)
+      .eq("code", data.code.trim())
+      .eq("consumed", false)
+      .gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!otp) throw new Error("That code isn't right or has expired");
+    await supabaseAdmin.from("guest_otps").update({ consumed: true }).eq("id", otp.id);
+
+    const { data: existing } = await supabaseAdmin
+      .from("guest_profiles")
+      .select("id")
+      .eq("restaurant_id", data.restaurantId)
+      .eq("phone", phone)
+      .maybeSingle();
+    if (existing) {
+      if (data.fullName) {
+        await supabaseAdmin.from("guest_profiles").update({ full_name: data.fullName }).eq("id", existing.id);
+      }
+      return { enrolled: true, alreadyMember: true };
+    }
+    const { error } = await supabaseAdmin.from("guest_profiles").insert({
+      restaurant_id: data.restaurantId,
+      phone,
+      full_name: data.fullName ?? null,
+      visits: 0,
+    });
+    if (error) throw error;
+    return { enrolled: true, alreadyMember: false };
+  });
+
+export const saveLoyaltyRate = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string; pointsPerCurrency: number }) => d)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireManager(supabase, userId, data.restaurantId);
+    const { error } = await supabase
+      .from("restaurants")
+      .update({ loyalty_points_per_currency: data.pointsPerCurrency })
+      .eq("id", data.restaurantId);
+    if (error) throw error;
+    return { saved: true };
+  });
