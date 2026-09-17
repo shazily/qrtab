@@ -3,6 +3,20 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import {
+  Award,
+  ChefHat,
+  ConciergeBell,
+  Gift,
+  Heart,
+  History,
+  PartyPopper,
+  Plus,
+  UtensilsCrossed,
+  Wifi,
+  X,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
   getOrderingContext,
   getSessionState,
   addToCart,
@@ -114,6 +128,9 @@ function OrderView() {
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [showWaiter, setShowWaiter] = useState(false);
   const [showOffers, setShowOffers] = useState(false);
+  const [postOrderView, setPostOrderView] = useState<
+    "home" | "wifi" | "promos" | "recommended" | "story" | "catering"
+  >("home");
   const [showLoyalty, setShowLoyalty] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -147,6 +164,7 @@ function OrderView() {
     onSuccess: (r) => {
       refresh(r);
       setSummaryOpen(false);
+      setPostOrderView("home");
       setShowOffers(true);
     },
     onError: (e: Error) => setError(e.message),
@@ -512,57 +530,60 @@ function OrderView() {
 
       {/* expanding order summary */}
       {cart.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E7E0D5] bg-white">
-          {summaryOpen && (
-            <div className="mx-auto max-h-[45vh] max-w-2xl overflow-y-auto px-4 pt-4">
-              {cart.map((l) => (
-                <div key={l.id} className="flex items-center gap-3 border-b border-[#F0EBE1] py-3 last:border-0">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">
-                      {l.item_name}
-                      {l.variant_name ? ` · ${l.variant_name}` : ""}
-                    </p>
-                    <p className="text-xs opacity-60">{money(Number(l.unit_price))} each</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => qtyMutation.mutate({ orderItemId: l.id, quantity: l.quantity - 1 })}
-                      className="h-8 w-8 rounded-full border border-[#E7E0D5]"
-                    >
-                      –
-                    </button>
-                    <span className="w-5 text-center text-sm">{l.quantity}</span>
-                    <button
-                      onClick={() => qtyMutation.mutate({ orderItemId: l.id, quantity: l.quantity + 1 })}
-                      className="h-8 w-8 rounded-full text-white"
-                      style={{ backgroundColor: accent }}
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-          <div className="mx-auto flex max-w-2xl items-center gap-3 p-4">
-            <button onClick={() => setSummaryOpen((v) => !v)} className="flex-1 text-left">
-              <p className="text-xs opacity-60">
-                {cartCount} item{cartCount === 1 ? "" : "s"} · {summaryOpen ? "Hide" : "View"} order
-              </p>
-              <p className="text-lg font-semibold" style={{ color: accent }}>
-                {money(cartTotal)}
-              </p>
-            </button>
-            <button
+        <div className="fixed inset-x-0 bottom-4 z-30 px-4">
+          <div className="mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-[#E7E0D5] bg-white p-2 shadow-xl">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setSummaryOpen(true)}
+              className="h-14 min-w-0 flex-1 justify-start gap-3 rounded-xl px-3"
+            >
+              <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full" style={{ backgroundColor: accent, color: "#fff" }}>
+                <ConciergeBell className="h-5 w-5" aria-hidden="true" />
+                <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#201B17] px-1 text-[10px] text-white">
+                  {cartCount}
+                </span>
+              </span>
+              <span className="min-w-0 text-left">
+                <span className="block text-xs font-medium opacity-60">Your order</span>
+                <span className="block text-base font-semibold" style={{ color: accent }}>{money(cartTotal)}</span>
+              </span>
+            </Button>
+            <Button
+              type="button"
               onClick={() => sendMutation.mutate()}
               disabled={sendMutation.isPending}
-              className="rounded-2xl px-6 py-3 text-sm font-semibold text-white disabled:opacity-60"
+              className="h-12 rounded-xl px-5 text-sm"
               style={{ backgroundColor: primary }}
             >
-              {sendMutation.isPending ? "Sending…" : "Send to kitchen"}
-            </button>
+              {sendMutation.isPending ? "Sending…" : "Send order"}
+            </Button>
           </div>
         </div>
+      )}
+
+      {summaryOpen && (
+        <Sheet onClose={() => setSummaryOpen(false)} title="Your order" icon={<ConciergeBell className="h-6 w-6" />}>
+          <div className="max-h-[42vh] overflow-y-auto pr-1">
+            {cart.map((l) => (
+              <div key={l.id} className="flex items-center gap-3 border-b border-[#F0EBE1] py-3 last:border-0">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{l.item_name}{l.variant_name ? ` · ${l.variant_name}` : ""}</p>
+                  <p className="text-xs opacity-60">{money(Number(l.unit_price))} each</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button type="button" variant="outline" size="icon" className="h-8 w-8 rounded-full" onClick={() => qtyMutation.mutate({ orderItemId: l.id, quantity: l.quantity - 1 })}>–</Button>
+                  <span className="w-5 text-center text-sm">{l.quantity}</span>
+                  <Button type="button" size="icon" className="h-8 w-8 rounded-full" style={{ backgroundColor: accent }} onClick={() => qtyMutation.mutate({ orderItemId: l.id, quantity: l.quantity + 1 })}><Plus className="h-4 w-4" /></Button>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 flex items-center justify-between border-t border-[#F0EBE1] pt-4">
+            <div><p className="text-xs opacity-60">Total</p><p className="text-xl font-semibold" style={{ color: accent }}>{money(cartTotal)}</p></div>
+            <Button type="button" className="h-11 rounded-xl px-5" style={{ backgroundColor: primary }} disabled={sendMutation.isPending} onClick={() => sendMutation.mutate()}>{sendMutation.isPending ? "Sending…" : "Send to kitchen"}</Button>
+          </div>
+        </Sheet>
       )}
 
       {variantFor && (
@@ -639,42 +660,21 @@ function OrderView() {
       )}
 
       {showOffers && (
-        <Sheet onClose={() => setShowOffers(false)} title="Order sent — thank you!">
-          <p className="text-sm opacity-70">
-            {data.restaurant.auto_send_to_kitchen === false
-              ? "Your waiter is confirming your order now."
-              : "Your order is with the kitchen. You can keep adding while you wait."}
-          </p>
-          <div className="mt-4 space-y-3">
-            {(data.restaurant.wifi_ssid as string) && (
-              <div className="rounded-xl border border-[#E7E0D5] p-4">
-                <p className="text-sm font-semibold">Free WiFi</p>
-                <p className="mt-1 text-sm opacity-70">
-                  Network: {data.restaurant.wifi_ssid}
-                  {data.restaurant.wifi_password ? ` · Password: ${data.restaurant.wifi_password}` : ""}
-                </p>
-              </div>
-            )}
-            {offers.map((o) => (
-              <div key={o.id} className="rounded-xl border border-[#E7E0D5] p-4">
-                <p className="text-xs uppercase tracking-[0.14em] opacity-50">{o.kind}</p>
-                <p className="mt-1 text-sm font-semibold">{o.title}</p>
-                {o.body && <p className="mt-1 text-sm opacity-70">{o.body}</p>}
-              </div>
-            ))}
-            {!guest && (
-              <button
-                onClick={() => {
-                  setShowOffers(false);
-                  setShowLoyalty(true);
-                }}
-                className="w-full rounded-xl py-3 text-sm font-semibold text-white"
-                style={{ backgroundColor: primary }}
-              >
-                Collect your reward points
-              </button>
-            )}
-          </div>
+        <Sheet onClose={() => setShowOffers(false)} title="Thank you — your order is sent" icon={<ChefHat className="h-6 w-6" />}>
+          <PostOrderExperience
+            view={postOrderView}
+            setView={setPostOrderView}
+            restaurant={data.restaurant}
+            offers={offers}
+            recommended={recommended}
+            priceLabel={priceLabel}
+            guest={guest}
+            primary={primary}
+            accent={accent}
+            onAdd={(item) => { setShowOffers(false); onAddTap(item); }}
+            onRewards={() => { setShowOffers(false); setShowLoyalty(true); }}
+            onMoreItems={() => setShowOffers(false)}
+          />
         </Sheet>
       )}
 
