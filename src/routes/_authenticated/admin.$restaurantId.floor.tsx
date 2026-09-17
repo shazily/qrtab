@@ -12,6 +12,12 @@ import {
   closeTable,
   getRestaurantAnalytics,
 } from "@/lib/staff.functions";
+import {
+  getLoyaltyMembers,
+  startLoyaltySignup,
+  confirmLoyaltySignup,
+  saveLoyaltyRate,
+} from "@/lib/admin.functions";
 import { buildFloor, itemProgress, minutesSince, money, stateLabel, stateStyles, statusDot, type Any } from "@/components/floor";
 
 export const Route = createFileRoute("/_authenticated/admin/$restaurantId/floor")({
@@ -282,5 +288,139 @@ function ManagerFloor() {
 
       </div>
     </StaffShell>
+  );
+}
+
+/** Phone + one-time-code loyalty signup and member list, for the manager on the floor. */
+function LoyaltyCard({ restaurantId }: { restaurantId: string }) {
+  const qc = useQueryClient();
+  const loadMembers = useServerFn(getLoyaltyMembers);
+  const startSignup = useServerFn(startLoyaltySignup);
+  const confirmSignup = useServerFn(confirmLoyaltySignup);
+  const saveRate = useServerFn(saveLoyaltyRate);
+
+  const [phone, setPhone] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [code, setCode] = useState("");
+  const [issuedCode, setIssuedCode] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [rate, setRate] = useState<string>("");
+
+  const membersQuery = useQuery({
+    queryKey: ["loyalty", restaurantId],
+    queryFn: () => loadMembers({ data: { restaurantId } }),
+  });
+  const members = (membersQuery.data?.members ?? []) as Any[];
+  const pointsPerCurrency = membersQuery.data?.pointsPerCurrency ?? 1;
+
+  const startMutation = useMutation({
+    mutationFn: () => startSignup({ data: { restaurantId, phone } }),
+    onSuccess: (r) => {
+      setIssuedCode(r.code);
+      setError(null);
+      setMessage(null);
+    },
+    onError: (e: Error) => setError(e.message),
+  });
+  const confirmMutation = useMutation({
+    mutationFn: () => confirmSignup({ data: { restaurantId, phone, code, ...(fullName ? { fullName } : {}) } }),
+    onSuccess: (r) => {
+      setMessage(r.alreadyMember ? "That number is already a member." : "Joined — points start on the next order.");
+      setError(null);
+      setPhone("");
+      setFullName("");
+      setCode("");
+      setIssuedCode(null);
+      void qc.invalidateQueries({ queryKey: ["loyalty", restaurantId] });
+    },
+    onError: (e: Error) => setError(e.message),
+  });
+  const rateMutation = useMutation({
+    mutationFn: () => saveRate({ data: { restaurantId, pointsPerCurrency: Number(rate) } }),
+    onSuccess: () => {
+      setMessage("Earn rate saved.");
+      void qc.invalidateQueries({ queryKey: ["loyalty", restaurantId] });
+    },
+    onError: (e: Error) => setError(e.message),
+  });
+
+  const input = "w-full rounded-xl border border-slate-200 px-3 py-2 text-sm";
+
+  return (
+    <Card>
+      <h2 className="text-base font-semibold">Loyalty</h2>
+      <p className="mt-1 text-xs text-slate-500">
+        Sign a guest up at the table with their phone number and a one-time code.
+      </p>
+
+      <div className="mt-3 space-y-2">
+        <input className={input} placeholder="Phone number" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <input
+          className={input}
+          placeholder="Name (optional)"
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
+        />
+        {!issuedCode ? (
+          <button
+            disabled={!phone || startMutation.isPending}
+            onClick={() => startMutation.mutate()}
+            className="w-full rounded-xl bg-indigo-700 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          >
+            {startMutation.isPending ? "Sending…" : "Send one-time code"}
+          </button>
+        ) : (
+          <>
+            <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              No text messaging is connected yet — read this code to the guest: <b>{issuedCode}</b>
+            </p>
+            <input className={input} placeholder="6-digit code" value={code} onChange={(e) => setCode(e.target.value)} />
+            <button
+              disabled={code.length < 6 || confirmMutation.isPending}
+              onClick={() => confirmMutation.mutate()}
+              className="w-full rounded-xl bg-emerald-600 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              {confirmMutation.isPending ? "Joining…" : "Confirm and join"}
+            </button>
+          </>
+        )}
+        {message && <p className="text-xs text-emerald-700">{message}</p>}
+        {error && <p className="text-xs text-red-700">{error}</p>}
+      </div>
+
+      <div className="mt-4 border-t border-slate-100 pt-3">
+        <label className="block text-xs font-medium text-slate-500">Points earned per AED spent</label>
+        <div className="mt-1 flex gap-2">
+          <input
+            className={input}
+            type="number"
+            step="0.1"
+            min="0"
+            value={rate === "" ? String(pointsPerCurrency) : rate}
+            onChange={(e) => setRate(e.target.value)}
+          />
+          <button
+            onClick={() => rateMutation.mutate()}
+            className="shrink-0 rounded-xl border border-slate-200 px-3 text-sm font-medium"
+          >
+            Save
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-4 space-y-2 border-t border-slate-100 pt-3 text-sm">
+        <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-400">Members</p>
+        {members.map((m) => (
+          <div key={m.id} className="flex items-center justify-between gap-2">
+            <span className="min-w-0 truncate text-slate-600">{m.full_name || m.phone}</span>
+            <span className="shrink-0 font-medium">
+              {Math.round(Number(m.points))} pts · {m.visits} visits
+            </span>
+          </div>
+        ))}
+        {members.length === 0 && <p className="text-slate-500">No members yet.</p>}
+      </div>
+    </Card>
   );
 }

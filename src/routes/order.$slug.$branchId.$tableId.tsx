@@ -468,7 +468,11 @@ function OrderView() {
                         {l.quantity} × {l.item_name}
                         {l.variant_name ? ` · ${l.variant_name}` : ""}
                       </span>
-                      <span className="text-xs opacity-60">{STATUS_LABEL[l.status] ?? l.status}</span>
+                      <span className="text-xs opacity-60">
+                        {o.approval_status === "pending"
+                          ? "Waiting to be confirmed"
+                          : (STATUS_LABEL[l.status] ?? l.status)}
+                      </span>
                     </div>
                   ))}
                 </div>
