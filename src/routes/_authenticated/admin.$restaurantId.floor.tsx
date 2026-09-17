@@ -324,7 +324,7 @@ function LoyaltyCard({ restaurantId }: { restaurantId: string }) {
     onError: (e: Error) => setError(e.message),
   });
   const confirmMutation = useMutation({
-    mutationFn: () => confirmSignup({ data: { restaurantId, phone, code, fullName: fullName || undefined } }),
+    mutationFn: () => confirmSignup({ data: { restaurantId, phone, code, ...(fullName ? { fullName } : {}) } }),
     onSuccess: (r) => {
       setMessage(r.alreadyMember ? "That number is already a member." : "Joined — points start on the next order.");
       setError(null);
