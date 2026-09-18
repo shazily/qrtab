@@ -972,17 +972,182 @@ function LoyaltySheet({
   );
 }
 
-function Sheet({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
+type PostOrderView = "home" | "wifi" | "promos" | "recommended" | "story" | "catering";
+
+function PostOrderExperience({
+  view,
+  setView,
+  restaurant,
+  offers,
+  recommended,
+  priceLabel,
+  guest,
+  primary,
+  accent,
+  onAdd,
+  onRewards,
+  onMoreItems,
+}: {
+  view: PostOrderView;
+  setView: (view: PostOrderView) => void;
+  restaurant: Any;
+  offers: Any[];
+  recommended: Any[];
+  priceLabel: (item: Any) => string;
+  guest: Any;
+  primary: string;
+  accent: string;
+  onAdd: (item: Any) => void;
+  onRewards: () => void;
+  onMoreItems: () => void;
+}) {
+  const promotionOffers = offers.filter((offer) => !["catering", "party", "event"].includes(String(offer.kind).toLowerCase()));
+  const cateringOffers = offers.filter((offer) => ["catering", "party", "event"].includes(String(offer.kind).toLowerCase()));
+
+  if (view !== "home") {
+    const titles: Record<Exclude<PostOrderView, "home">, string> = {
+      wifi: "Free WiFi",
+      promos: "Offers for your table",
+      recommended: "What diners recommend",
+      story: `Our story`,
+      catering: "Catering & celebrations",
+    };
+    return (
+      <div>
+        <Button type="button" variant="ghost" className="-ml-3 h-9 px-3 text-sm" onClick={() => setView("home")}>
+          ← Back
+        </Button>
+        <h3 className="mt-2 text-xl font-semibold">{titles[view]}</h3>
+
+        {view === "wifi" && (
+          <div className="mt-4 rounded-xl border border-[#E7E0D5] bg-[#F7F4EE] p-4">
+            {restaurant.wifi_ssid ? (
+              <>
+                <p className="text-xs uppercase tracking-[0.14em] opacity-55">Network</p>
+                <p className="mt-1 text-base font-semibold">{restaurant.wifi_ssid}</p>
+                <p className="mt-3 text-xs uppercase tracking-[0.14em] opacity-55">Password</p>
+                <p className="mt-1 text-base font-semibold">{restaurant.wifi_password || "No password needed"}</p>
+              </>
+            ) : (
+              <p className="text-sm opacity-70">Please ask your waiter for today&apos;s WiFi details.</p>
+            )}
+          </div>
+        )}
+
+        {view === "promos" && (
+          <OfferList offers={promotionOffers} empty="There are no table offers today. Please check again next time." />
+        )}
+
+        {view === "catering" && (
+          <OfferList offers={cateringOffers} empty="Ask your waiter about private events, celebrations and catering." />
+        )}
+
+        {view === "story" && (
+          <div className="mt-4 border-l-2 pl-4" style={{ borderColor: accent }}>
+            <p className="text-base font-semibold">{restaurant.name}</p>
+            <p className="mt-2 text-sm leading-6 opacity-75">
+              {restaurant.description || `Discover the food, hospitality and story behind ${restaurant.name}. Ask your waiter to tell you more about the restaurant.`}
+            </p>
+          </div>
+        )}
+
+        {view === "recommended" && (
+          <div className="mt-4 space-y-2">
+            {recommended.slice(0, 5).map((item) => (
+              <div key={item.id} className="flex items-center gap-3 rounded-xl border border-[#E7E0D5] px-3 py-3">
+                <Heart className="h-4 w-4 shrink-0" style={{ color: accent }} aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{item.name}</p>
+                  <p className="text-xs opacity-60">{priceLabel(item)}</p>
+                </div>
+                <Button type="button" size="icon" className="h-8 w-8 rounded-full" style={{ backgroundColor: accent }} onClick={() => onAdd(item)} aria-label={`Add ${item.name}`}>
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+            {recommended.length === 0 && <p className="py-5 text-sm opacity-65">Diner favourites will appear here as more guests order.</p>}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const choices = [
+    { id: "wifi" as const, label: "Free WiFi", detail: "Network & password", icon: Wifi },
+    { id: "promos" as const, label: "Promos", detail: "Offers for your table", icon: Gift },
+    { id: "recommended" as const, label: "Diners recommend", detail: "Popular pairings", icon: Heart },
+    { id: "story" as const, label: "Our story", detail: `Meet ${restaurant.name}`, icon: History },
+    { id: "catering" as const, label: "Catering & events", detail: "Parties and celebrations", icon: PartyPopper },
+  ];
+
   return (
-    <div className="fixed inset-0 z-50 flex items-end bg-black/50" onClick={onClose}>
+    <div>
+      <p className="text-sm leading-6 opacity-70">
+        {restaurant.auto_send_to_kitchen === false
+          ? "Your waiter is confirming it now. What would you like to explore while you wait?"
+          : "The kitchen has your order. What would you like to explore while you wait?"}
+      </p>
+      <div className="mt-5 grid grid-cols-2 gap-2">
+        {choices.map(({ id, label, detail, icon: Icon }, index) => (
+          <Button
+            key={id}
+            type="button"
+            variant="outline"
+            onClick={() => setView(id)}
+            className={`h-auto min-h-24 flex-col items-start justify-between rounded-xl p-3 text-left ${index === choices.length - 1 ? "col-span-2" : ""}`}
+          >
+            <Icon className="h-5 w-5" style={{ color: accent }} aria-hidden="true" />
+            <span className="mt-3 w-full">
+              <span className="block text-sm font-semibold">{label}</span>
+              <span className="mt-0.5 block text-xs font-normal opacity-55">{detail}</span>
+            </span>
+          </Button>
+        ))}
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={onMoreItems}>
+          <UtensilsCrossed className="mr-2 h-4 w-4" /> Add more items
+        </Button>
+        <Button type="button" className="h-11 rounded-xl" style={{ backgroundColor: primary }} onClick={onRewards}>
+          <Award className="mr-2 h-4 w-4" /> {guest ? `${guest.points} points` : "Join rewards"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function OfferList({ offers, empty }: { offers: Any[]; empty: string }) {
+  if (!offers.length) return <p className="mt-4 rounded-xl bg-[#F7F4EE] p-4 text-sm opacity-70">{empty}</p>;
+  return (
+    <div className="mt-4 space-y-2">
+      {offers.map((offer) => (
+        <div key={offer.id} className="rounded-xl border border-[#E7E0D5] p-4">
+          <p className="text-xs uppercase tracking-[0.14em] opacity-50">{offer.kind}</p>
+          <p className="mt-1 text-sm font-semibold">{offer.title}</p>
+          {offer.body && <p className="mt-1 text-sm leading-5 opacity-70">{offer.body}</p>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Sheet({ title, children, onClose, icon }: { title: string; children: React.ReactNode; onClose: () => void; icon?: React.ReactNode }) {
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4 backdrop-blur-[2px]" onClick={onClose}>
       <div
-        className="max-h-[85vh] w-full overflow-y-auto rounded-t-3xl bg-white p-5"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="relative max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#E7E0D5] bg-white p-5 shadow-2xl"
         style={{ color: "#201B17" }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto max-w-2xl">
-          <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#E7E0D5]" />
-          <h2 className="text-lg font-semibold">{title}</h2>
+        <Button type="button" variant="ghost" size="icon" className="absolute right-3 top-3 h-9 w-9 rounded-full" onClick={onClose} aria-label="Close">
+          <X className="h-4 w-4" />
+        </Button>
+        <div>
+          {icon && <div className="mb-3 grid h-11 w-11 place-items-center rounded-full bg-[#F7F4EE]">{icon}</div>}
+          <h2 className="pr-10 text-xl font-semibold">{title}</h2>
           <div className="mt-3">{children}</div>
         </div>
       </div>
