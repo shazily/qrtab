@@ -1132,6 +1132,14 @@ function OfferList({ offers, empty }: { offers: Any[]; empty: string }) {
 }
 
 function Sheet({ title, children, onClose, icon }: { title: string; children: React.ReactNode; onClose: () => void; icon?: React.ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4 backdrop-blur-[2px]" onClick={onClose}>
       <div
