@@ -224,7 +224,8 @@ export const getOrderHistory = createServerFn({ method: "POST" })
         "id, created_at, submitted_at, approval_status, status_note, is_printed, source, branch_id, table_session_id, order_items(id, item_name, variant_name, quantity, unit_price, status)",
       )
       .eq("restaurant_id", data.restaurantId)
-      .order("created_at", { ascending: false })
+      .not("submitted_at", "is", null)
+      .order("submitted_at", { ascending: false })
       .limit(data.limit ?? 50);
     if (data.branchId) query = query.eq("branch_id", data.branchId);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
