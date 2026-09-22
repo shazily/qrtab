@@ -102,7 +102,11 @@ function ScreenLink({
   b,
   label,
 }: {
-  to: "/kitchen/$restaurantId/$branchId" | "/waiter/$restaurantId/$branchId" | "/front-desk/$restaurantId/$branchId";
+  to:
+    | "/kitchen/$restaurantId/$branchId"
+    | "/waiter/$restaurantId/$branchId"
+    | "/front-desk/$restaurantId/$branchId"
+    | "/orders/$restaurantId/$branchId";
   r: string;
   b: string;
   label: string;
