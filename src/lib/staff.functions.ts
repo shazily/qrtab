@@ -93,6 +93,35 @@ export const getFloor = createServerFn({ method: "POST" })
     return { tables: tables ?? [], sessions: sessions ?? [], orders, roles };
   });
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function actorLabel(supabase: any, userId: string) {
+  const { data } = await supabase.from("profiles").select("full_name, email").eq("id", userId).maybeSingle();
+  return (data?.full_name as string) || (data?.email as string) || "Staff";
+}
+
+async function logEvents(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: any,
+  restaurantId: string,
+  orderIds: string[],
+  status: string,
+  note: string | null,
+  userId: string,
+) {
+  if (!orderIds.length) return;
+  const label = await actorLabel(supabase, userId);
+  await supabase.from("order_events").insert(
+    orderIds.map((orderId) => ({
+      restaurant_id: restaurantId,
+      order_id: orderId,
+      status,
+      note,
+      actor_user_id: userId,
+      actor_label: label,
+    })),
+  );
+}
+
 export const advanceItem = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { restaurantId: string; itemId: string; status: "queued" | "preparing" | "ready" | "served" }) => d)
@@ -100,12 +129,20 @@ export const advanceItem = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const allowed: Role[] = data.status === "served" ? ["waiter", "cashier", "manager"] : ["kitchen", "manager"];
     await requireRole(supabase, userId, data.restaurantId, allowed);
+    const { data: item } = await supabase
+      .from("order_items")
+      .select("order_id, item_name")
+      .eq("id", data.itemId)
+      .maybeSingle();
     const { error } = await supabase
       .from("order_items")
       .update({ status: data.status })
       .eq("id", data.itemId)
       .eq("restaurant_id", data.restaurantId);
     if (error) throw error;
+    if (item?.order_id) {
+      await logEvents(supabase, data.restaurantId, [item.order_id], data.status, `${item.item_name} marked ${data.status}`, userId);
+    }
     return { ok: true };
   });
 
@@ -122,6 +159,7 @@ export const serveTableItems = createServerFn({ method: "POST" })
     const ids = (orders ?? []).map((o: { id: string }) => o.id);
     if (ids.length) {
       await supabase.from("order_items").update({ status: "served" }).in("order_id", ids).eq("status", "ready");
+      await logEvents(supabase, data.restaurantId, ids, "served", "All ready dishes marked served", userId);
     }
     return { ok: true };
   });
@@ -132,11 +170,20 @@ export const markPrinted = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireRole(supabase, userId, data.restaurantId, ["cashier", "manager"]);
-    await supabase
+    const { data: orders } = await supabase
       .from("orders")
       .update({ is_printed: true })
       .eq("table_session_id", data.sessionId)
-      .eq("restaurant_id", data.restaurantId);
+      .eq("restaurant_id", data.restaurantId)
+      .select("id");
+    await logEvents(
+      supabase,
+      data.restaurantId,
+      (orders ?? []).map((o: { id: string }) => o.id),
+      "printed",
+      "Ticket printed for the till",
+      userId,
+    );
     return { ok: true };
   });
 
@@ -152,7 +199,94 @@ export const closeTable = createServerFn({ method: "POST" })
       .eq("id", data.sessionId)
       .eq("restaurant_id", data.restaurantId);
     if (error) throw error;
+    const { data: orders } = await supabase.from("orders").select("id").eq("table_session_id", data.sessionId);
+    await logEvents(
+      supabase,
+      data.restaurantId,
+      (orders ?? []).map((o: { id: string }) => o.id),
+      "closed",
+      "Table closed",
+      userId,
+    );
     return { ok: true };
+  });
+
+export const getOrderHistory = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string; branchId?: string; limit?: number }) => d)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireRole(supabase, userId, data.restaurantId, ["manager", "waiter", "cashier", "kitchen"]);
+
+    let query = supabase
+      .from("orders")
+      .select(
+        "id, created_at, submitted_at, approval_status, status_note, is_printed, source, branch_id, table_session_id, order_items(id, item_name, variant_name, quantity, unit_price, status)",
+      )
+      .eq("restaurant_id", data.restaurantId)
+      .not("submitted_at", "is", null)
+      .order("submitted_at", { ascending: false })
+      .limit(data.limit ?? 50);
+    if (data.branchId) query = query.eq("branch_id", data.branchId);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: orders } = (await query) as { data: any[] | null };
+    const rows = orders ?? [];
+    const orderIds = rows.map((o) => o.id as string);
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let events: any[] = [];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let sessions: any[] = [];
+    if (orderIds.length) {
+      const { data: e } = await supabase
+        .from("order_events")
+        .select("id, order_id, status, note, actor_label, created_at")
+        .in("order_id", orderIds)
+        .order("created_at");
+      events = e ?? [];
+      const sessionIds = [...new Set(rows.map((o) => o.table_session_id as string))];
+      const { data: s } = await supabase
+        .from("table_sessions")
+        .select("id, table_id, status, restaurant_tables(table_number), staff_users(email, role)")
+        .in("id", sessionIds);
+      sessions = s ?? [];
+    }
+
+    return {
+      orders: rows.map((o) => ({
+        id: o.id as string,
+        createdAt: o.created_at as string,
+        submittedAt: (o.submitted_at ?? null) as string | null,
+        approvalStatus: o.approval_status as string,
+        statusNote: (o.status_note ?? null) as string | null,
+        isPrinted: !!o.is_printed,
+        source: o.source as string,
+        sessionId: o.table_session_id as string,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        items: ((o.order_items ?? []) as any[]).map((i) => ({
+          id: i.id as string,
+          name: i.item_name as string,
+          variant: (i.variant_name ?? null) as string | null,
+          quantity: Number(i.quantity),
+          unitPrice: Number(i.unit_price),
+          status: i.status as string,
+        })),
+      })),
+      events: events.map((e) => ({
+        id: e.id as string,
+        orderId: e.order_id as string,
+        status: e.status as string,
+        note: (e.note ?? null) as string | null,
+        actor: (e.actor_label ?? null) as string | null,
+        createdAt: e.created_at as string,
+      })),
+      sessions: sessions.map((s) => ({
+        id: s.id as string,
+        tableNumber: (s.restaurant_tables?.table_number ?? null) as string | null,
+        status: s.status as string,
+        waiter: (s.staff_users?.email ?? null) as string | null,
+      })),
+    };
   });
 
 export const getMenuForStaff = createServerFn({ method: "POST" })
