@@ -399,6 +399,8 @@ export type Database = {
       }
       order_events: {
         Row: {
+          actor_label: string | null
+          actor_user_id: string | null
           created_at: string
           id: string
           note: string | null
@@ -407,6 +409,8 @@ export type Database = {
           status: string
         }
         Insert: {
+          actor_label?: string | null
+          actor_user_id?: string | null
           created_at?: string
           id?: string
           note?: string | null
@@ -415,6 +419,8 @@ export type Database = {
           status: string
         }
         Update: {
+          actor_label?: string | null
+          actor_user_id?: string | null
           created_at?: string
           id?: string
           note?: string | null
