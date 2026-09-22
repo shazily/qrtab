@@ -76,6 +76,9 @@ function Home() {
               {(s.role === "manager" || s.role === "cashier") && s.branch_id && (
                 <ScreenLink to="/front-desk/$restaurantId/$branchId" r={s.restaurant_id} b={s.branch_id} label="Front desk" />
               )}
+              {s.branch_id && (
+                <ScreenLink to="/orders/$restaurantId/$branchId" r={s.restaurant_id} b={s.branch_id} label="Order history" />
+              )}
               {s.role === "manager" && (
                 <Link
                   to="/admin/$restaurantId"
