@@ -2,23 +2,36 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef } from "react";
-import { StaffShell, Card } from "@/components/StaffShell";
+import { ChefHat, CircleCheck, Flame, Play } from "lucide-react";
+import { StaffShell } from "@/components/StaffShell";
+import { StaffOrderCard, OrderLane, type StaffOrderState } from "@/components/StaffOrderCard";
+import { Button } from "@/components/ui/button";
 import { getFloor, advanceItem } from "@/lib/staff.functions";
-import { buildFloor, minutesSince, type Any } from "@/components/floor";
+import { buildOrderRows, type Any } from "@/components/floor";
 
 export const Route = createFileRoute("/_authenticated/kitchen/$restaurantId/$branchId")({
   head: () => ({
     meta: [
-      { title: "Kitchen queue · TableQR" },
-      { name: "description", content: "Live dish-by-dish queue for the kitchen, grouped by table." },
-      { property: "og:title", content: "Kitchen queue · TableQR" },
-      { property: "og:description", content: "Tap a dish to move it from queued to preparing to ready." },
+      { title: "Kitchen order board · TableQR" },
+      { name: "description", content: "Large live kitchen tickets grouped by queued, preparing and ready states." },
+      { property: "og:title", content: "Kitchen order board · TableQR" },
+      { property: "og:description", content: "See each order, table and dish, then advance preparation with large controls." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Kitchen,
 });
 
 const NEXT: Record<string, "preparing" | "ready"> = { queued: "preparing", preparing: "ready" };
+
+function kitchenState(items: Any[]): "queued" | "preparing" | "ready" | null {
+  const active = items.filter((item) => item.status !== "served");
+  if (!active.length) return null;
+  if (active.some((item) => item.status === "preparing")) return "preparing";
+  if (active.some((item) => item.status === "queued")) return "queued";
+  return "ready";
+}
 
 function Kitchen() {
   const { restaurantId, branchId } = Route.useParams();
@@ -33,86 +46,116 @@ function Kitchen() {
   });
 
   const advanceMutation = useMutation({
-    mutationFn: (v: { itemId: string; status: "preparing" | "ready" }) =>
-      advance({ data: { restaurantId, ...v } }),
+    mutationFn: (value: { itemId: string; status: "preparing" | "ready" }) =>
+      advance({ data: { restaurantId, ...value } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["floor", branchId] }),
   });
 
-  const rows = buildFloor(
+  const rows = buildOrderRows(
     (floor.data?.tables ?? []) as Any[],
     (floor.data?.sessions ?? []) as Any[],
-    // Only orders a waiter/manager has accepted ever reach the kitchen.
-    ((floor.data?.orders ?? []) as Any[]).filter((o) => o.approval_status === "accepted"),
-  ).filter((r) => r.items.some((i) => i.status === "queued" || i.status === "preparing"));
+    ((floor.data?.orders ?? []) as Any[]).filter((order) => order.approval_status === "accepted"),
+  )
+    .map((row) => ({ ...row, kitchenState: kitchenState(row.items) }))
+    .filter((row) => row.kitchenState !== null);
 
-  // Audible + visual alert on new tickets
-  const pendingCount = rows.reduce((n, r) => n + r.items.filter((i) => i.status === "queued").length, 0);
-  const previous = useRef(pendingCount);
+  const queued = rows.filter((row) => row.kitchenState === "queued");
+  const preparing = rows.filter((row) => row.kitchenState === "preparing");
+  const ready = rows.filter((row) => row.kitchenState === "ready");
+  const queuedDishCount = rows.reduce(
+    (total, row) => total + row.items.filter((item) => item.status === "queued").length,
+    0,
+  );
+  const previous = useRef(queuedDishCount);
+
   useEffect(() => {
-    if (pendingCount > previous.current) {
+    if (queuedDishCount > previous.current) {
       try {
         const AudioCtx =
           window.AudioContext ??
           (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
         if (AudioCtx) {
-          const ctx = new AudioCtx();
-          const osc = ctx.createOscillator();
-          osc.frequency.value = 880;
-          osc.connect(ctx.destination);
-          osc.start();
+          const context = new AudioCtx();
+          const oscillator = context.createOscillator();
+          oscillator.frequency.value = 880;
+          oscillator.connect(context.destination);
+          oscillator.start();
           setTimeout(() => {
-            osc.stop();
-            void ctx.close();
+            oscillator.stop();
+            void context.close();
           }, 220);
         }
       } catch {
-        /* sound is best-effort */
+        // Sound is best-effort.
       }
     }
-    previous.current = pendingCount;
-  }, [pendingCount]);
+    previous.current = queuedDishCount;
+  }, [queuedDishCount]);
+
+  function itemAction(item: Any) {
+    const next = NEXT[item.status];
+    if (!next) return null;
+    return (
+      <Button
+        size="lg"
+        variant={item.status === "queued" ? "default" : "secondary"}
+        className="h-14 shrink-0 px-4 text-base font-bold"
+        disabled={advanceMutation.isPending}
+        onClick={() => advanceMutation.mutate({ itemId: item.id, status: next })}
+      >
+        {item.status === "queued" ? <Play /> : <CircleCheck />}
+        <span className="hidden sm:inline">{item.status === "queued" ? "Start" : "Ready"}</span>
+      </Button>
+    );
+  }
+
+  function tickets(list: typeof rows, state: StaffOrderState) {
+    return list.map((row) => (
+      <StaffOrderCard
+        key={row.order.id}
+        order={row.order}
+        tableNumber={row.table.table_number}
+        state={state}
+        itemAction={itemAction}
+      />
+    ));
+  }
 
   return (
-    <StaffShell title="Kitchen queue" subtitle={`${pendingCount} dish${pendingCount === 1 ? "" : "es"} waiting`}>
-      {pendingCount > 0 && (
-        <div className="mb-4 animate-pulse rounded-2xl bg-amber-100 px-4 py-3 text-sm font-medium text-amber-900">
-          {pendingCount} new dish{pendingCount === 1 ? "" : "es"} to start
+    <StaffShell
+      title="Kitchen order board"
+      subtitle={`${rows.length} active ${rows.length === 1 ? "order" : "orders"} · updates every 5 seconds`}
+    >
+      {queuedDishCount > 0 && (
+        <div className="mb-5 flex items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 font-bold text-amber-950">
+          <Flame className="h-5 w-5" /> {queuedDishCount} new {queuedDishCount === 1 ? "dish" : "dishes"} to start
         </div>
       )}
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {rows.map((r) => (
-          <Card key={r.table.id}>
-            <div className="flex items-baseline justify-between">
-              <h2 className="text-2xl font-semibold">Table {r.table.table_number}</h2>
-              <span className="text-sm text-slate-500">{minutesSince(r.firstAt)} min</span>
-            </div>
-            <div className="mt-4 space-y-3">
-              {r.items
-                .filter((i) => i.status === "queued" || i.status === "preparing")
-                .map((i) => (
-                  <button
-                    key={i.id}
-                    onClick={() => advanceMutation.mutate({ itemId: i.id, status: NEXT[i.status]! })}
-                    className={`w-full rounded-2xl px-4 py-5 text-left text-lg font-medium ${
-                      i.status === "queued" ? "bg-amber-100 text-amber-950" : "bg-sky-100 text-sky-950"
-                    }`}
-                  >
-                    <span className="text-2xl font-semibold">{i.quantity}×</span> {i.item_name}
-                    {i.variant_name ? ` · ${i.variant_name}` : ""}
-                    <span className="mt-1 block text-sm opacity-70">
-                      {i.status === "queued" ? "Tap to start" : "Tap when ready"}
-                    </span>
-                  </button>
-                ))}
-            </div>
-          </Card>
-        ))}
-        {rows.length === 0 && !floor.isLoading && (
-          <Card>
-            <p className="text-sm text-slate-500">Nothing in the queue right now.</p>
-          </Card>
-        )}
-      </div>
+
+      {floor.isLoading && <p className="text-sm text-muted-foreground">Loading kitchen orders…</p>}
+      {floor.isError && (
+        <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm font-medium text-destructive">
+          Kitchen orders could not be loaded. The board will retry automatically.
+        </div>
+      )}
+
+      {!floor.isLoading && !floor.isError && rows.length === 0 && (
+        <div className="grid min-h-80 place-items-center rounded-lg border border-dashed border-border bg-card text-center">
+          <div>
+            <ChefHat className="mx-auto h-12 w-12 text-muted-foreground" />
+            <p className="mt-3 text-xl font-black">Kitchen is clear</p>
+            <p className="mt-1 text-sm text-muted-foreground">New accepted orders will appear here.</p>
+          </div>
+        </div>
+      )}
+
+      {rows.length > 0 && (
+        <div className="grid items-start gap-6 xl:grid-cols-3">
+          <OrderLane title="Queued" count={queued.length} tone="amber">{tickets(queued, "queued")}</OrderLane>
+          <OrderLane title="Preparing" count={preparing.length} tone="sky">{tickets(preparing, "preparing")}</OrderLane>
+          <OrderLane title="Ready" count={ready.length} tone="emerald">{tickets(ready, "ready")}</OrderLane>
+        </div>
+      )}
     </StaffShell>
   );
 }
