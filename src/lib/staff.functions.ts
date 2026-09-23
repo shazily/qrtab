@@ -164,6 +164,23 @@ export const serveTableItems = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const serveOrderItems = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string; orderId: string }) => d)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireRole(supabase, userId, data.restaurantId, ["waiter", "cashier", "manager"]);
+    const { error } = await supabase
+      .from("order_items")
+      .update({ status: "served" })
+      .eq("order_id", data.orderId)
+      .eq("restaurant_id", data.restaurantId)
+      .eq("status", "ready");
+    if (error) throw error;
+    await logEvents(supabase, data.restaurantId, [data.orderId], "served", "Ready dishes marked served", userId);
+    return { ok: true };
+  });
+
 export const markPrinted = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { restaurantId: string; sessionId: string }) => d)
@@ -424,12 +441,7 @@ export const decideOrder = createServerFn({ method: "POST" })
       .eq("id", data.orderId)
       .eq("restaurant_id", data.restaurantId);
     if (error) throw error;
-    await supabase.from("order_events").insert({
-      restaurant_id: data.restaurantId,
-      order_id: data.orderId,
-      status: data.decision,
-      note: data.note ?? null,
-    });
+    await logEvents(supabase, data.restaurantId, [data.orderId], data.decision, data.note ?? null, userId);
     return { ok: true };
   });
 

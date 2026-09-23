@@ -3,6 +3,8 @@ export type Any = any;
 
 export const money = (n: number) => `AED ${Number(n).toFixed(0)}`;
 
+export const orderNumber = (id: string) => id.replace(/-/g, "").slice(-6).toUpperCase();
+
 export function minutesSince(iso: string | null) {
   if (!iso) return 0;
   return Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
@@ -63,4 +65,27 @@ export function buildFloor(tables: Any[], sessions: Any[], orders: Any[]) {
     const printed = tableOrders.length > 0 && tableOrders.every((o) => o.is_printed);
     return { table, session, orders: tableOrders, items, firstAt, total, printed, state: tableState(items) };
   });
+}
+
+/** Builds one view model per order while preserving table and session context. */
+export function buildOrderRows(tables: Any[], sessions: Any[], orders: Any[]) {
+  return orders
+    .map((order) => {
+      const session = sessions.find((s) => s.id === order.table_session_id) ?? null;
+      const table = session ? tables.find((t) => t.id === session.table_id) ?? null : null;
+      const items = (order.order_items ?? []) as Any[];
+      return { order, session, table, items };
+    })
+    .filter((row) => row.session && row.table);
+}
+
+export function orderState(order: Any): "pending" | "queued" | "preparing" | "ready" | "served" | "delayed" | "cancelled" {
+  if (order.approval_status === "pending") return "pending";
+  if (order.approval_status === "delayed") return "delayed";
+  if (order.approval_status === "unavailable" || order.approval_status === "cancelled") return "cancelled";
+  const items = (order.order_items ?? []) as Any[];
+  if (items.length > 0 && items.every((item) => item.status === "served")) return "served";
+  if (items.some((item) => item.status === "ready")) return "ready";
+  if (items.some((item) => item.status === "preparing")) return "preparing";
+  return "queued";
 }
