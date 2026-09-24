@@ -38,6 +38,9 @@ function Landing() {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
         <span className="text-sm font-semibold uppercase tracking-[0.24em] text-indigo-700">TableQR</span>
         <nav className="flex items-center gap-2">
+          <Link to="/demo" className="rounded-xl px-3 py-2 text-sm font-medium text-indigo-700 hover:bg-white">
+            Try staff demo
+          </Link>
           <Link to="/auth" className="rounded-xl px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white">
             Staff sign in
           </Link>
@@ -75,6 +78,12 @@ function Landing() {
                 Try a live table
               </a>
             )}
+            <Link
+              to="/demo"
+              className="rounded-xl border border-indigo-200 bg-indigo-50 px-5 py-3 text-sm font-medium text-indigo-700 hover:bg-indigo-100"
+            >
+              Explore staff screens
+            </Link>
           </div>
           <p className="mt-4 text-sm text-slate-500">No card needed. No till or payment hardware to change.</p>
         </div>
