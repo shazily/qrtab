@@ -27,15 +27,15 @@ export function StaffShell({
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200/70 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-4">
+        <div className="mx-auto grid max-w-6xl grid-cols-[auto_1fr_auto] items-center gap-3 px-4 py-4">
           <Link to="/home" className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-700">
             TableQR
           </Link>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-lg font-semibold">{title}</h1>
-            {subtitle && <p className="truncate text-sm text-slate-500">{subtitle}</p>}
+          <div className="col-span-3 min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1">
+            <h1 className="text-lg font-semibold">{title}</h1>
+            {subtitle && <p className="text-sm text-slate-500">{subtitle}</p>}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="col-start-3 row-start-1 flex items-center gap-2">
             {actions}
             <button onClick={signOut} className="rounded-xl px-3 py-2 text-sm text-slate-500 hover:bg-slate-100">
               Sign out
