@@ -121,19 +121,21 @@ function Waiter() {
   };
 
   function controls(row: (typeof orderRows)[number]) {
-    if (row.state === "pending") {
+    if (row.state === "pending" || row.state === "delayed") {
       return (
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className={`grid gap-2 ${row.state === "pending" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
           <Button className="h-12 text-sm font-bold" onClick={() => decideMutation.mutate({ orderId: row.order.id, decision: "accepted" })}>
             <Check /> Send to kitchen
           </Button>
-          <Button
-            variant="outline"
-            className="h-12 text-sm font-bold"
-            onClick={() => decideMutation.mutate({ orderId: row.order.id, decision: "delayed", note: "The kitchen is busy — this will take a little longer" })}
-          >
-            <Clock3 /> Delayed
-          </Button>
+          {row.state === "pending" && (
+            <Button
+              variant="outline"
+              className="h-12 text-sm font-bold"
+              onClick={() => decideMutation.mutate({ orderId: row.order.id, decision: "delayed", note: "The kitchen is busy — this will take a little longer" })}
+            >
+              <Clock3 /> Delayed
+            </Button>
+          )}
           <Button
             variant="destructive"
             className="h-12 text-sm font-bold"
