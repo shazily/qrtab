@@ -74,7 +74,7 @@ export function StaffOrderCard({
 
       <div className="divide-y divide-current/10 bg-card">
         {items.map((item) => {
-          const itemState = itemDetails[item.status] ?? itemDetails.queued;
+          const itemState = itemDetails[item.status] ?? { label: "Queued", className: "bg-amber-100 text-amber-900" };
           return (
             <div key={item.id} className="flex min-h-20 items-center gap-3 px-5 py-3 text-card-foreground">
               <span className="w-10 shrink-0 text-2xl font-black">{item.quantity}×</span>
