@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Use `PublicChrome` for TableQR-owned public pages and `StaffShell` for authenticated workspaces; restaurant pages remain white-labelled with only a subtle TableQR credit, preserving tenant branding.
