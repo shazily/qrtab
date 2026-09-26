@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { QRCodeSVG } from "qrcode.react";
 import { getDemoTable } from "@/lib/customer.functions";
-import { ArrowRight, ChefHat, Layers3, Palette } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { PublicShell } from "@/components/PublicChrome";
 import { Button } from "@/components/ui/button";
 
