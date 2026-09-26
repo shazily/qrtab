@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { RestaurantCredit } from "@/components/PublicChrome";
 import {
   getOrderingContext,
   getSessionState,
@@ -37,6 +38,8 @@ export const Route = createFileRoute("/order/$slug/$branchId/$tableId")({
       { name: "description", content: "Browse the menu and send your order straight to the kitchen." },
       { property: "og:title", content: "Order at your table" },
       { property: "og:description", content: "Scan, browse the menu and order together from your table." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -527,6 +530,8 @@ function OrderView() {
 
         {error && <p className="mx-4 mt-4 text-sm text-red-700">{error}</p>}
       </div>
+
+      <RestaurantCredit />
 
       {/* expanding order summary */}
       {cart.length > 0 && (

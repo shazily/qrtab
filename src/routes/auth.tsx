@@ -1,9 +1,11 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ArrowRight, ShieldCheck } from "lucide-react";
+import { PublicShell } from "@/components/PublicChrome";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -13,6 +15,8 @@ export const Route = createFileRoute("/auth")({
       { name: "description", content: "Sign in to your restaurant's kitchen, floor, front desk or admin screens." },
       { property: "og:title", content: "Staff sign in · TableQR" },
       { property: "og:description", content: "Sign in to manage your QR menu, tables and live orders." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AuthPage,
@@ -66,15 +70,16 @@ function AuthPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-[0_10px_40px_-12px_rgba(15,23,42,0.18)]">
-        <div className="mb-6">
-          <div className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-700">TableQR</div>
-          <h1 className="mt-2 text-2xl font-semibold text-slate-900">
+    <PublicShell current="auth">
+      <main className="relative flex flex-1 items-center justify-center overflow-hidden px-4 py-12 sm:py-16">
+        <div className="w-full max-w-md rounded-2xl border border-border/70 bg-card p-7 shadow-xl sm:p-10">
+          <div className="mb-8 text-center">
+          <div className="mx-auto mb-4 grid h-11 w-11 place-items-center rounded-lg bg-primary/10 text-primary"><ShieldCheck aria-hidden="true" /></div>
+          <h1 className="text-3xl font-bold text-foreground">
             {mode === "signin" ? "Staff sign in" : "Create your account"}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Platform team, managers, kitchen, waiters and front desk all sign in here.
+          <p className="mt-2 text-sm text-muted-foreground">
+            Open your restaurant setup, floor, kitchen or front desk.
           </p>
         </div>
         <form onSubmit={submit} className="space-y-4">
@@ -98,20 +103,28 @@ function AuthPage() {
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
-          {error && <p className="text-sm text-red-600">{error}</p>}
-          {notice && <p className="text-sm text-emerald-700">{notice}</p>}
-          <Button type="submit" disabled={busy} className="w-full bg-indigo-700 hover:bg-indigo-800">
+          {error && <p className="text-sm text-destructive">{error}</p>}
+          {notice && <p className="text-sm text-success">{notice}</p>}
+          <Button type="submit" disabled={busy} className="h-11 w-full">
             {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
           </Button>
         </form>
-        <button
+        <Button
           type="button"
-          className="mt-5 w-full text-sm text-slate-500 hover:text-slate-800"
+          variant="ghost"
+          className="mt-4 w-full text-muted-foreground"
           onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
         >
           {mode === "signin" ? "Need an account? Create one" : "Already have an account? Sign in"}
-        </button>
-      </div>
-    </main>
+        </Button>
+        <div className="mt-6 border-t border-border pt-6 text-center">
+          <p className="text-xs text-muted-foreground">Want to look around first?</p>
+          <Link to="/demo" className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
+            Enter the staff demo <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+        </div>
+      </main>
+    </PublicShell>
   );
 }

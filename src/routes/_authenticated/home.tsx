@@ -33,15 +33,15 @@ function Home() {
 
   return (
     <StaffShell title="Your screens" subtitle={data?.profile?.email ?? ""}>
-      {isLoading && <p className="text-sm text-slate-500">Loading…</p>}
+      {isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
 
       {data?.isPlatformAdmin && (
         <Card className="mb-4">
           <h2 className="text-base font-semibold">Platform team</h2>
-          <p className="mt-1 text-sm text-slate-500">Every restaurant on the platform, onboarding and plan limits.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Every restaurant on the platform, onboarding and plan limits.</p>
           <Link
             to="/platform-admin"
-            className="mt-4 inline-flex rounded-xl bg-indigo-700 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-800"
+            className="mt-4 inline-flex rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
           >
             Open platform admin
           </Link>
@@ -50,7 +50,7 @@ function Home() {
 
       {staff.length === 0 && !data?.isPlatformAdmin && !isLoading && (
         <Card>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted-foreground">
             Your account isn't linked to a restaurant yet. Ask your manager or the platform team to invite you.
           </p>
         </Card>
@@ -61,11 +61,11 @@ function Home() {
           <Card key={s.id}>
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold">{s.restaurants?.name ?? "Restaurant"}</h2>
-              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium capitalize text-slate-600">
+               <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium capitalize text-muted-foreground">
                 {s.role}
               </span>
             </div>
-            <p className="mt-1 text-sm text-slate-500">{s.branches?.name ?? "All branches"}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{s.branches?.name ?? "All branches"}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               {(s.role === "manager" || s.role === "kitchen") && s.branch_id && (
                 <ScreenLink to="/kitchen/$restaurantId/$branchId" r={s.restaurant_id} b={s.branch_id} label="Kitchen" />
@@ -83,7 +83,7 @@ function Home() {
                 <Link
                   to="/admin/$restaurantId"
                   params={{ restaurantId: s.restaurant_id }}
-                  className="rounded-xl bg-indigo-700 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-800"
+                  className="rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
                 >
                   Setup & QR codes
                 </Link>
@@ -115,7 +115,7 @@ function ScreenLink({
     <Link
       to={to}
       params={{ restaurantId: r, branchId: b }}
-      className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+      className="rounded-md border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-accent"
     >
       {label}
     </Link>
