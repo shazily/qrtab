@@ -38,6 +38,8 @@ export const Route = createFileRoute("/order/$slug/$branchId/$tableId")({
       { name: "description", content: "Browse the menu and send your order straight to the kitchen." },
       { property: "og:title", content: "Order at your table" },
       { property: "og:description", content: "Scan, browse the menu and order together from your table." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),
