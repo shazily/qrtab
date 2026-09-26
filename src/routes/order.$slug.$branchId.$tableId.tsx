@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { RestaurantCredit } from "@/components/PublicChrome";
 import {
   getOrderingContext,
   getSessionState,
@@ -527,6 +528,8 @@ function OrderView() {
 
         {error && <p className="mx-4 mt-4 text-sm text-red-700">{error}</p>}
       </div>
+
+      <RestaurantCredit />
 
       {/* expanding order summary */}
       {cart.length > 0 && (

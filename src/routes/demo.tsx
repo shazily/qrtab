@@ -3,6 +3,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { startDemoSession } from "@/lib/demo.functions";
+import { ChefHat, CircleDollarSign, Settings2, Utensils } from "lucide-react";
+import { PublicShell } from "@/components/PublicChrome";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/demo")({
   ssr: false,
@@ -20,10 +23,10 @@ export const Route = createFileRoute("/demo")({
 });
 
 const OPTIONS = [
-  { role: "manager", title: "Restaurant manager", body: "Set up branding, menu, tables & QR codes, staff, offers and the live floor." },
-  { role: "waiter", title: "Waiter", body: "Confirm guest orders, send them to the kitchen and serve ready dishes." },
-  { role: "kitchen", title: "Kitchen", body: "Big order screen: start and finish each dish as tickets arrive." },
-  { role: "cashier", title: "Front desk", body: "See every table, print tickets and close tables." },
+  { role: "manager", title: "Restaurant manager", icon: Settings2, body: "Set up branding, menu, tables & QR codes, staff, offers and the live floor." },
+  { role: "waiter", title: "Waiter", icon: Utensils, body: "Confirm guest orders, send them to the kitchen and serve ready dishes." },
+  { role: "kitchen", title: "Kitchen", icon: ChefHat, body: "Big order screen: start and finish each dish as tickets arrive." },
+  { role: "cashier", title: "Front desk", icon: CircleDollarSign, body: "See every table, print tickets and close tables." },
 ] as const;
 
 function DemoPage() {
@@ -52,32 +55,40 @@ function DemoPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-12 text-slate-900">
-      <div className="mx-auto max-w-3xl">
-        <Link to="/" className="text-sm font-semibold uppercase tracking-[0.24em] text-indigo-700">TableQR</Link>
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight">Try every staff screen</h1>
-        <p className="mt-2 text-slate-600">
+    <PublicShell current="demo">
+    <main className="flex-1 px-4 py-12 sm:py-16">
+      <div className="mx-auto max-w-4xl">
+        <div className="max-w-2xl">
+        <p className="text-xs font-bold uppercase text-primary">Interactive restaurant demo</p>
+        <h1 className="mt-3 text-4xl font-bold">Try every staff screen</h1>
+        <p className="mt-3 text-muted-foreground">
           Pick a role and you're in instantly — no sign-up. This is a shared demo restaurant, so others may be trying it too.
           Tip: open the guest table in another tab, place an order, and watch it arrive here.
         </p>
+        </div>
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           {OPTIONS.map((o) => (
-            <button
+            <Button
               key={o.role}
+              variant="outline"
               onClick={() => go(o.role)}
               disabled={!!busy}
-              className="rounded-2xl bg-white p-6 text-left shadow-[0_8px_30px_-16px_rgba(15,23,42,0.35)] transition hover:-translate-y-0.5 disabled:opacity-60"
+              className="group h-auto min-h-48 justify-start rounded-lg border-border bg-card p-6 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-primary/35 hover:bg-card hover:shadow-md disabled:opacity-60"
             >
-              <h2 className="text-base font-semibold">{o.title}</h2>
-              <p className="mt-2 text-sm text-slate-600">{o.body}</p>
-              <span className="mt-4 inline-flex text-sm font-medium text-indigo-700">
+              <div className="whitespace-normal">
+              <span className="mb-5 grid h-10 w-10 place-items-center rounded-md bg-primary/10 text-primary"><o.icon /></span>
+              <h2 className="text-lg font-bold">{o.title}</h2>
+              <p className="mt-2 text-sm font-normal leading-6 text-muted-foreground">{o.body}</p>
+              <span className="mt-5 inline-flex text-sm font-semibold text-primary">
                 {busy === o.role ? "Opening…" : "Enter as " + o.title.toLowerCase() + " →"}
               </span>
-            </button>
+              </div>
+            </Button>
           ))}
         </div>
-        {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
+        {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
       </div>
     </main>
+    </PublicShell>
   );
 }

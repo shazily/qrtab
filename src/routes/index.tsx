@@ -3,6 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { QRCodeSVG } from "qrcode.react";
 import { getDemoTable } from "@/lib/customer.functions";
+import { ArrowRight, ChefHat, Layers3, Palette } from "lucide-react";
+import { PublicShell } from "@/components/PublicChrome";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -13,6 +16,8 @@ export const Route = createFileRoute("/")({
         content:
           "Give every table a QR code. Guests browse your menu, order together and the kitchen sees it instantly. Free to start.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { property: "og:title", content: "TableQR — QR menus and table ordering for restaurants" },
       {
         property: "og:description",
@@ -34,76 +39,54 @@ function Landing() {
     demoPath && typeof window !== "undefined" ? `${window.location.origin}${demoPath}` : demoPath ?? "";
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
-        <span className="text-sm font-semibold uppercase tracking-[0.24em] text-indigo-700">TableQR</span>
-        <nav className="flex items-center gap-2">
-          <Link to="/demo" className="rounded-xl px-3 py-2 text-sm font-medium text-indigo-700 hover:bg-white">
-            Try staff demo
-          </Link>
-          <Link to="/auth" className="rounded-xl px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white">
-            Staff sign in
-          </Link>
-          <Link
-            to="/auth"
-            className="rounded-xl bg-indigo-700 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-800"
-          >
-            Start free
-          </Link>
-        </nav>
-      </header>
-
-      <section className="mx-auto grid max-w-6xl gap-10 px-4 py-10 md:grid-cols-2 md:items-center md:py-16">
+    <PublicShell current="home">
+      <main className="flex-1">
+      <section className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 md:grid-cols-2 md:items-center md:py-16">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-700">Free to start</p>
-          <h1 className="mt-3 text-4xl font-semibold leading-tight tracking-tight md:text-5xl">
+          <p className="text-xs font-bold uppercase text-primary">Free to start</p>
+          <h1 className="mt-3 text-4xl font-bold leading-tight md:text-5xl">
             Your menu on every table, orders straight to the kitchen.
           </h1>
-          <p className="mt-4 text-base text-slate-600">
+          <p className="mt-4 text-base text-muted-foreground">
             Put a QR code on each table. Guests browse your menu, everyone at the table adds to one shared order, and
             your kitchen, floor and front desk each see exactly what they need.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              to="/auth"
-              className="rounded-xl bg-indigo-700 px-5 py-3 text-sm font-medium text-white hover:bg-indigo-800"
-            >
-              Create your restaurant
-            </Link>
+            <Button asChild size="lg"><Link to="/auth">Create your restaurant <ArrowRight /></Link></Button>
             {demoPath && (
               <a
                 href={demoPath}
-                className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                className="inline-flex items-center rounded-md border border-border bg-card px-5 py-3 text-sm font-medium hover:bg-accent"
               >
                 Try a live table
               </a>
             )}
             <Link
               to="/demo"
-              className="rounded-xl border border-indigo-200 bg-indigo-50 px-5 py-3 text-sm font-medium text-indigo-700 hover:bg-indigo-100"
+              className="inline-flex items-center rounded-md border border-primary/25 bg-primary/5 px-5 py-3 text-sm font-medium text-primary hover:bg-primary/10"
             >
               Explore staff screens
             </Link>
           </div>
-          <p className="mt-4 text-sm text-slate-500">No card needed. No till or payment hardware to change.</p>
+          <p className="mt-4 text-sm text-muted-foreground">No card needed. No till or payment hardware to change.</p>
         </div>
 
-        <div className="rounded-3xl bg-white p-8 text-center shadow-[0_20px_60px_-30px_rgba(15,23,42,0.5)]">
+        <div className="rounded-lg border border-border bg-card p-8 text-center shadow-lg">
           <h2 className="text-lg font-semibold">Scan to see the guest view</h2>
-          <p className="mt-1 text-sm text-slate-500">
+           <p className="mt-1 text-sm text-muted-foreground">
             {demo ? `${demo.restaurantName} · ${demo.branchName} · Table ${demo.tableNumber}` : "Loading demo table…"}
           </p>
           <div className="mt-6 flex justify-center">
-            <div className="rounded-2xl border border-slate-200 p-4">
+            <div className="rounded-lg border border-border p-4">
               {demoUrl ? (
                 <QRCodeSVG value={demoUrl} size={196} level="M" />
               ) : (
-                <div className="h-[196px] w-[196px] animate-pulse rounded-xl bg-slate-100" />
+                <div className="h-[196px] w-[196px] animate-pulse rounded-md bg-muted" />
               )}
             </div>
           </div>
           {demoPath && (
-            <a href={demoPath} className="mt-5 inline-flex text-sm font-medium text-indigo-700 hover:underline">
+            <a href={demoPath} className="mt-5 inline-flex text-sm font-medium text-primary hover:underline">
               Or open it on this device
             </a>
           )}
@@ -126,33 +109,31 @@ function Landing() {
               body: "Logo, colours, categories, variants, day-of-week specials and smart pairing suggestions you control.",
             },
           ].map((f) => (
-            <div key={f.title} className="rounded-2xl bg-white p-6 shadow-[0_8px_30px_-16px_rgba(15,23,42,0.35)]">
+            <div key={f.title} className="rounded-lg border border-border bg-card p-6 shadow-sm">
               <h3 className="text-base font-semibold">{f.title}</h3>
-              <p className="mt-2 text-sm text-slate-600">{f.body}</p>
+              <p className="mt-2 text-sm text-muted-foreground">{f.body}</p>
             </div>
           ))}
         </div>
       </section>
 
       <section className="mx-auto max-w-6xl px-4 pb-20">
-        <div className="rounded-3xl bg-slate-900 px-6 py-12 text-center text-white md:px-16">
+        <div className="rounded-lg bg-foreground px-6 py-12 text-center text-background md:px-16">
           <h2 className="text-2xl font-semibold md:text-3xl">Ready in an afternoon</h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-slate-300">
+          <p className="mx-auto mt-3 max-w-xl text-sm text-background/70">
             Add your branches and tables, build your menu, print the QR codes and start taking orders. Works with the
             printer and till you already have.
           </p>
           <Link
             to="/auth"
-            className="mt-6 inline-flex rounded-xl bg-white px-5 py-3 text-sm font-medium text-slate-900 hover:bg-slate-100"
+            className="mt-6 inline-flex rounded-md bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90"
           >
             Get started free
           </Link>
         </div>
       </section>
 
-      <footer className="border-t border-slate-200 py-8 text-center text-xs text-slate-500">
-        TableQR · QR menus and table ordering for restaurants and cafes
-      </footer>
-    </div>
+      </main>
+    </PublicShell>
   );
 }
