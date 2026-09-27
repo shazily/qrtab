@@ -62,7 +62,7 @@ export function StaffOrderCard({
   const items = (order.order_items ?? []) as Any[];
   const [displayItems, setDisplayItems] = useState<DisplayItem[]>(items);
   const [isUpdating, setIsUpdating] = useState(false);
-  const previousUpdateKey = useRef<string>();
+  const previousUpdateKey = useRef<string | undefined>(undefined);
   const submittedAt = order.submitted_at ?? order.created_at ?? null;
   const StateIcon = details.icon;
 

@@ -128,13 +128,13 @@ function Waiter() {
     if (row.state === "pending" || row.state === "delayed") {
       return (
         <div className={`grid gap-2 ${row.state === "pending" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
-          <Button className="h-12 text-sm font-bold" onClick={() => decideMutation.mutate({ orderId: row.order.id, decision: "accepted" })}>
+          <Button className="h-12 touch-manipulation select-none text-sm font-bold" onClick={() => decideMutation.mutate({ orderId: row.order.id, decision: "accepted" })}>
             <Check /> Send to kitchen
           </Button>
           {row.state === "pending" && (
             <Button
               variant="outline"
-              className="h-12 text-sm font-bold"
+              className="h-12 touch-manipulation select-none text-sm font-bold"
               onClick={() => decideMutation.mutate({ orderId: row.order.id, decision: "delayed", note: "The kitchen is busy — this will take a little longer" })}
             >
               <Clock3 /> Delayed
@@ -142,7 +142,7 @@ function Waiter() {
           )}
           <Button
             variant="destructive"
-            className="h-12 text-sm font-bold"
+            className="h-12 touch-manipulation select-none text-sm font-bold"
             onClick={() => decideMutation.mutate({ orderId: row.order.id, decision: "unavailable", note: "Sorry, this order is not available right now" })}
           >
             <Ban /> Cancel order
@@ -153,7 +153,7 @@ function Waiter() {
     if (row.state === "ready") {
       return (
         <Button
-          className="h-12 w-full bg-emerald-600 text-sm font-bold text-primary-foreground hover:bg-emerald-700"
+          className="h-12 w-full touch-manipulation select-none bg-status-ready-foreground text-sm font-bold text-status-ready hover:bg-status-ready-foreground/90"
           disabled={serveMutation.isPending}
           onClick={() => serveMutation.mutate(row.order.id)}
         >
@@ -171,7 +171,7 @@ function Waiter() {
       title="Waiter order board"
       subtitle={`${orderRows.length} live ${orderRows.length === 1 ? "order" : "orders"} · ${urgentCount} need attention`}
       actions={
-        <Button onClick={() => { setTaking(true); setOpenTable(null); }}>
+        <Button className="h-12 touch-manipulation select-none px-5 text-base font-bold" onClick={() => { setTaking(true); setOpenTable(null); }}>
           <CirclePlus /> Take order
         </Button>
       }
