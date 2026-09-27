@@ -1,26 +1,41 @@
-import type { ReactNode } from "react";
-import { CheckCircle2, Clock3, Printer, ReceiptText, UtensilsCrossed } from "lucide-react";
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import {
+  Ban,
+  CheckCircle2,
+  ChefHat,
+  CircleDollarSign,
+  Clock3,
+  Hourglass,
+  PauseCircle,
+  Printer,
+  ReceiptText,
+  Send,
+  UtensilsCrossed,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { minutesSince, orderNumber, type Any } from "@/components/floor";
 
-export type StaffOrderState = "pending" | "queued" | "preparing" | "ready" | "served" | "delayed" | "cancelled";
+export type StaffOrderState = "pending" | "queued" | "preparing" | "ready" | "served" | "paid" | "delayed" | "cancelled";
 
-const stateDetails: Record<StaffOrderState, { label: string; className: string }> = {
-  pending: { label: "Needs approval", className: "border-amber-300 bg-amber-50 text-amber-950" },
-  queued: { label: "Queued", className: "border-amber-300 bg-amber-50 text-amber-950" },
-  preparing: { label: "Preparing", className: "border-sky-300 bg-sky-50 text-sky-950" },
-  ready: { label: "Ready to serve", className: "border-emerald-300 bg-emerald-50 text-emerald-950" },
-  served: { label: "Served", className: "border-border bg-muted text-muted-foreground" },
-  delayed: { label: "Delayed", className: "border-orange-300 bg-orange-50 text-orange-950" },
-  cancelled: { label: "Cancelled", className: "border-rose-300 bg-rose-50 text-rose-950" },
+const stateDetails: Record<StaffOrderState, { label: string; className: string; dot: string; icon: ComponentType<{ className?: string }>; active: boolean }> = {
+  pending: { label: "Needs approval", className: "border-status-pending-foreground/35 bg-status-pending text-status-pending-foreground", dot: "bg-status-pending-foreground", icon: Hourglass, active: true },
+  queued: { label: "Queued", className: "border-status-queued-foreground/35 bg-status-queued text-status-queued-foreground", dot: "bg-status-queued-foreground", icon: Send, active: true },
+  preparing: { label: "Preparing", className: "border-status-preparing-foreground/35 bg-status-preparing text-status-preparing-foreground", dot: "bg-status-preparing-foreground", icon: ChefHat, active: true },
+  ready: { label: "Ready to serve", className: "border-status-ready-foreground/35 bg-status-ready text-status-ready-foreground", dot: "bg-status-ready-foreground", icon: UtensilsCrossed, active: true },
+  served: { label: "Delivered", className: "border-status-complete-foreground/25 bg-status-complete text-status-complete-foreground", dot: "bg-status-complete-foreground", icon: CheckCircle2, active: false },
+  paid: { label: "Paid", className: "border-status-complete-foreground/25 bg-status-complete text-status-complete-foreground", dot: "bg-status-complete-foreground", icon: CircleDollarSign, active: false },
+  delayed: { label: "Delayed", className: "border-status-delayed-foreground/35 bg-status-delayed text-status-delayed-foreground", dot: "bg-status-delayed-foreground", icon: PauseCircle, active: true },
+  cancelled: { label: "Cancelled", className: "border-status-cancelled-foreground/30 bg-status-complete text-status-complete-foreground", dot: "bg-status-complete-foreground", icon: Ban, active: false },
 };
 
-const itemDetails: Record<string, { label: string; className: string }> = {
-  queued: { label: "Queued", className: "bg-amber-100 text-amber-900" },
-  preparing: { label: "Preparing", className: "bg-sky-100 text-sky-900" },
-  ready: { label: "Ready", className: "bg-emerald-100 text-emerald-900" },
-  served: { label: "Served", className: "bg-muted text-muted-foreground" },
+const itemDetails: Record<string, { label: string; className: string; dot: string; active: boolean }> = {
+  queued: { label: "Queued", className: "bg-status-queued text-status-queued-foreground", dot: "bg-status-queued-foreground", active: true },
+  preparing: { label: "Preparing", className: "bg-status-preparing text-status-preparing-foreground", dot: "bg-status-preparing-foreground", active: true },
+  ready: { label: "Ready", className: "bg-status-ready text-status-ready-foreground", dot: "bg-status-ready-foreground", active: true },
+  served: { label: "Delivered", className: "bg-status-complete text-status-complete-foreground", dot: "bg-status-complete-foreground", active: false },
 };
+
+type DisplayItem = Any & { changeState?: "new" | "removed" };
 
 export function StaffOrderCard({
   order,
@@ -28,6 +43,7 @@ export function StaffOrderCard({
   state,
   children,
   itemAction,
+  updateKey,
   className,
 }: {
   order: Any;
@@ -35,14 +51,38 @@ export function StaffOrderCard({
   state: StaffOrderState;
   children?: ReactNode;
   itemAction?: (item: Any) => ReactNode;
+  updateKey?: string;
   className?: string;
 }) {
   const details = stateDetails[state];
   const items = (order.order_items ?? []) as Any[];
+  const [displayItems, setDisplayItems] = useState<DisplayItem[]>(items);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const previousUpdateKey = useRef(updateKey);
   const submittedAt = order.submitted_at ?? order.created_at ?? null;
+  const StateIcon = details.icon;
+
+  useEffect(() => {
+    if (!updateKey || previousUpdateKey.current === updateKey) return;
+    previousUpdateKey.current = updateKey;
+    setIsUpdating(true);
+    setDisplayItems((current) => {
+      const currentIds = new Set(current.map((item) => item.id));
+      const nextIds = new Set(items.map((item) => item.id));
+      const incoming = items.map((item) => ({ ...item, changeState: currentIds.has(item.id) ? undefined : "new" as const }));
+      const removed = current.filter((item) => !nextIds.has(item.id)).map((item) => ({ ...item, changeState: "removed" as const }));
+      return [...incoming, ...removed];
+    });
+    const removeTimer = window.setTimeout(() => setDisplayItems(items), 450);
+    const updateTimer = window.setTimeout(() => setIsUpdating(false), 1150);
+    return () => {
+      window.clearTimeout(removeTimer);
+      window.clearTimeout(updateTimer);
+    };
+  }, [items, updateKey]);
 
   return (
-    <article className={cn("overflow-hidden rounded-lg border-2 bg-card text-card-foreground shadow-sm", details.className, className)}>
+    <article className={cn("overflow-hidden rounded-lg border-2 bg-card text-card-foreground shadow-sm transition-[border-color,background-color,box-shadow] duration-500", details.className, isUpdating && "staff-card-update", className)}>
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-current/15 px-5 py-4">
         <div>
           <div className="flex items-center gap-2 text-xs font-bold uppercase text-current/65">
@@ -57,7 +97,13 @@ export function StaffOrderCard({
           <p className="mt-1 text-3xl font-black leading-none">{tableNumber}</p>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 pt-1">
-          <span className="rounded-full bg-current/10 px-3 py-1 text-sm font-bold">{details.label}</span>
+          <span className="inline-flex min-h-10 items-center gap-2 rounded-full bg-card/65 px-3 py-1.5 text-sm font-bold">
+            <span className="relative grid h-6 w-6 shrink-0 place-items-center">
+              {details.active && <span className={cn("absolute h-5 w-5 rounded-full opacity-25 staff-status-pulse", details.dot)} />}
+              <StateIcon className="relative h-4 w-4" />
+            </span>
+            {details.label}
+          </span>
           <span className="flex items-center gap-1.5 text-sm font-semibold text-current/70">
             <Clock3 className="h-4 w-4" /> {minutesSince(submittedAt)} min
           </span>
@@ -73,20 +119,25 @@ export function StaffOrderCard({
       </header>
 
       <div className="divide-y divide-current/10 bg-card">
-        {items.map((item) => {
-          const itemState = itemDetails[item.status] ?? { label: "Queued", className: "bg-amber-100 text-amber-900" };
+        {displayItems.map((item) => {
+          const itemState = itemDetails[item.status] ?? itemDetails.queued;
           return (
-            <div key={item.id} className="flex min-h-20 items-center gap-3 px-5 py-3 text-card-foreground">
+            <div key={item.id} className={cn("min-w-0 overflow-hidden", item.changeState === "new" && "staff-item-in", item.changeState === "removed" && "staff-item-out")}>
+            <div className="flex min-h-24 min-w-0 items-center gap-3 px-5 py-3 text-card-foreground">
               <span className="w-10 shrink-0 text-2xl font-black">{item.quantity}×</span>
               <div className="min-w-0 flex-1">
                 <p className="text-lg font-bold leading-tight">{item.item_name}</p>
                 {item.variant_name && <p className="mt-1 text-sm text-muted-foreground">{item.variant_name}</p>}
-                <span className={cn("mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-bold", itemState.className)}>
+                <span className={cn("mt-2 inline-flex min-h-8 items-center gap-2 rounded-full px-2.5 py-1 text-xs font-bold", itemState.className)}>
+                  <span className={cn("h-2.5 w-2.5 rounded-full", itemState.dot, itemState.active && "staff-status-pulse")} />
                   {itemState.label}
                 </span>
+                {item.changeState === "new" && <span className="ml-2 inline-flex min-h-8 items-center rounded-full bg-primary px-2.5 py-1 text-xs font-black text-primary-foreground">New</span>}
+                {item.changeState === "removed" && <span className="ml-2 text-xs font-bold text-destructive">Removed</span>}
               </div>
               {itemAction?.(item)}
               {item.status === "served" && <CheckCircle2 className="h-6 w-6 shrink-0 text-muted-foreground" />}
+            </div>
             </div>
           );
         })}
@@ -105,24 +156,23 @@ export function StaffOrderCard({
 export function OrderLane({
   title,
   count,
-  tone,
+  state,
   children,
 }: {
   title: string;
   count: number;
-  tone: "amber" | "sky" | "emerald" | "slate";
+  state: StaffOrderState;
   children: ReactNode;
 }) {
-  const tones = {
-    amber: "bg-amber-500",
-    sky: "bg-sky-500",
-    emerald: "bg-emerald-500",
-    slate: "bg-muted-foreground",
-  };
+  const details = stateDetails[state];
+  const Icon = details.icon;
   return (
     <section className="min-w-0">
       <div className="mb-3 flex items-center gap-2">
-        <span className={cn("h-3 w-3 rounded-full", tones[tone])} />
+        <span className="relative grid h-8 w-8 shrink-0 place-items-center">
+          {details.active && <span className={cn("absolute h-7 w-7 rounded-full opacity-20 staff-status-pulse", details.dot)} />}
+          <Icon className={cn("relative h-5 w-5", details.active ? "text-current" : "text-muted-foreground")} />
+        </span>
         <h2 className="text-lg font-black">{title}</h2>
         <span className="rounded-full bg-muted px-2.5 py-0.5 text-sm font-bold text-muted-foreground">{count}</span>
       </div>
