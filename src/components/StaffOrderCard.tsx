@@ -44,6 +44,8 @@ export function StaffOrderCard({
   children,
   itemAction,
   updateKey,
+  newItemIds,
+  removedItems = [],
   className,
 }: {
   order: Any;
@@ -52,13 +54,15 @@ export function StaffOrderCard({
   children?: ReactNode;
   itemAction?: (item: Any) => ReactNode;
   updateKey?: string;
+  newItemIds?: string[];
+  removedItems?: Any[];
   className?: string;
 }) {
   const details = stateDetails[state];
   const items = (order.order_items ?? []) as Any[];
   const [displayItems, setDisplayItems] = useState<DisplayItem[]>(items);
   const [isUpdating, setIsUpdating] = useState(false);
-  const previousUpdateKey = useRef(updateKey);
+  const previousUpdateKey = useRef<string>();
   const submittedAt = order.submitted_at ?? order.created_at ?? null;
   const StateIcon = details.icon;
 
@@ -66,20 +70,17 @@ export function StaffOrderCard({
     if (!updateKey || previousUpdateKey.current === updateKey) return;
     previousUpdateKey.current = updateKey;
     setIsUpdating(true);
-    setDisplayItems((current) => {
-      const currentIds = new Set(current.map((item) => item.id));
-      const nextIds = new Set(items.map((item) => item.id));
-      const incoming = items.map((item) => ({ ...item, changeState: currentIds.has(item.id) ? undefined : "new" as const }));
-      const removed = current.filter((item) => !nextIds.has(item.id)).map((item) => ({ ...item, changeState: "removed" as const }));
-      return [...incoming, ...removed];
-    });
+    const additions = new Set(newItemIds ?? []);
+    const incoming = items.map((item) => ({ ...item, changeState: additions.has(item.id) ? "new" as const : undefined }));
+    const removed = removedItems.map((item) => ({ ...item, changeState: "removed" as const }));
+    setDisplayItems([...incoming, ...removed]);
     const removeTimer = window.setTimeout(() => setDisplayItems(items), 450);
     const updateTimer = window.setTimeout(() => setIsUpdating(false), 1150);
     return () => {
       window.clearTimeout(removeTimer);
       window.clearTimeout(updateTimer);
     };
-  }, [items, updateKey]);
+  }, [items, newItemIds, removedItems, updateKey]);
 
   return (
     <article className={cn("overflow-hidden rounded-lg border-2 bg-card text-card-foreground shadow-sm transition-[border-color,background-color,box-shadow] duration-500", details.className, isUpdating && "staff-card-update", className)}>
