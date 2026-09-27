@@ -46,7 +46,7 @@ function Waiter() {
 
   const floor = useQuery({
     queryKey: ["floor", branchId],
-    queryFn: () => load({ data: { restaurantId, branchId } }),
+    queryFn: () => load({ data: { restaurantId, branchId, includeClosed: true } }),
     refetchInterval: 5000,
   });
   const menu = useQuery({
@@ -55,16 +55,21 @@ function Waiter() {
     enabled: taking,
   });
 
+  const activeSessions = ((floor.data?.sessions ?? []) as Any[]).filter((session) => session.status === "active");
   const rows = buildFloor(
     (floor.data?.tables ?? []) as Any[],
-    (floor.data?.sessions ?? []) as Any[],
+    activeSessions,
     (floor.data?.orders ?? []) as Any[],
   );
   const orderRows = buildOrderRows(
     (floor.data?.tables ?? []) as Any[],
     (floor.data?.sessions ?? []) as Any[],
     (floor.data?.orders ?? []) as Any[],
-  ).map((row) => ({ ...row, state: orderState(row.order) }));
+  )
+    .filter((row) => row.session.status === "active" || (row.session.closed_at && Date.now() - new Date(row.session.closed_at).getTime() < 12 * 60 * 60 * 1000))
+    .map((row) => ({ ...row, state: (row.session.status === "closed" ? "paid" : orderState(row.order)) as StaffOrderState }));
+
+  const orderChanges = useOrderChanges((floor.data?.orders ?? []) as Any[]);
 
   const urgentCount = orderRows.filter((row) => row.state === "pending" || row.state === "ready").length;
   const previousUrgent = useRef(urgentCount);
@@ -106,16 +111,15 @@ function Waiter() {
     onError: (cause: Error) => setError(cause.message),
   });
 
-  const states: StaffOrderState[] = ["pending", "ready", "preparing", "queued", "delayed", "served", "cancelled"];
+  const states: StaffOrderState[] = ["pending", "ready", "preparing", "queued", "delayed", "served", "paid", "cancelled"];
   const activeStates = states.filter((state) => orderRows.some((row) => row.state === state));
-  const toneFor = (state: StaffOrderState): "amber" | "sky" | "emerald" | "slate" =>
-    state === "pending" || state === "delayed" ? "amber" : state === "ready" ? "emerald" : state === "preparing" ? "sky" : "slate";
   const laneLabel: Record<StaffOrderState, string> = {
     pending: "Needs approval",
     queued: "Sent to kitchen",
     preparing: "Preparing",
     ready: "Ready to serve",
-    served: "Served",
+    served: "Delivered",
+    paid: "Paid",
     delayed: "Delayed",
     cancelled: "Cancelled",
   };
@@ -124,13 +128,13 @@ function Waiter() {
     if (row.state === "pending" || row.state === "delayed") {
       return (
         <div className={`grid gap-2 ${row.state === "pending" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
-          <Button className="h-12 text-sm font-bold" onClick={() => decideMutation.mutate({ orderId: row.order.id, decision: "accepted" })}>
+          <Button className="h-12 touch-manipulation select-none text-sm font-bold" onClick={() => decideMutation.mutate({ orderId: row.order.id, decision: "accepted" })}>
             <Check /> Send to kitchen
           </Button>
           {row.state === "pending" && (
             <Button
               variant="outline"
-              className="h-12 text-sm font-bold"
+              className="h-12 touch-manipulation select-none text-sm font-bold"
               onClick={() => decideMutation.mutate({ orderId: row.order.id, decision: "delayed", note: "The kitchen is busy — this will take a little longer" })}
             >
               <Clock3 /> Delayed
@@ -138,7 +142,7 @@ function Waiter() {
           )}
           <Button
             variant="destructive"
-            className="h-12 text-sm font-bold"
+            className="h-12 touch-manipulation select-none text-sm font-bold"
             onClick={() => decideMutation.mutate({ orderId: row.order.id, decision: "unavailable", note: "Sorry, this order is not available right now" })}
           >
             <Ban /> Cancel order
@@ -149,7 +153,7 @@ function Waiter() {
     if (row.state === "ready") {
       return (
         <Button
-          className="h-12 w-full bg-emerald-600 text-sm font-bold text-primary-foreground hover:bg-emerald-700"
+          className="h-12 w-full touch-manipulation select-none bg-status-ready-foreground text-sm font-bold text-status-ready hover:bg-status-ready-foreground/90"
           disabled={serveMutation.isPending}
           onClick={() => serveMutation.mutate(row.order.id)}
         >
@@ -167,7 +171,7 @@ function Waiter() {
       title="Waiter order board"
       subtitle={`${orderRows.length} live ${orderRows.length === 1 ? "order" : "orders"} · ${urgentCount} need attention`}
       actions={
-        <Button onClick={() => { setTaking(true); setOpenTable(null); }}>
+        <Button className="h-12 touch-manipulation select-none px-5 text-base font-bold" onClick={() => { setTaking(true); setOpenTable(null); }}>
           <CirclePlus /> Take order
         </Button>
       }
@@ -190,17 +194,20 @@ function Waiter() {
         </div>
       )}
 
-      <div className="grid items-start gap-6 xl:grid-cols-2">
+      <div className="grid items-start gap-6 md:grid-flow-col md:auto-cols-[minmax(22rem,46vw)] md:overflow-x-auto md:overscroll-x-contain md:pb-4 xl:grid-flow-row xl:grid-cols-2 xl:auto-cols-auto xl:overflow-visible">
         {activeStates.map((state) => {
           const list = orderRows.filter((row) => row.state === state);
           return (
-            <OrderLane key={state} title={laneLabel[state]} count={list.length} tone={toneFor(state)}>
+            <OrderLane key={state} title={laneLabel[state]} count={list.length} state={state}>
               {list.map((row) => (
                 <StaffOrderCard
                   key={row.order.id}
                   order={row.order}
                   tableNumber={row.table.table_number}
                   state={row.state}
+                  updateKey={orderChanges[row.order.id]?.key}
+                  newItemIds={orderChanges[row.order.id]?.newItemIds}
+                  removedItems={orderChanges[row.order.id]?.removedItems}
                 >
                   {controls(row)}
                 </StaffOrderCard>
@@ -250,9 +257,9 @@ function Waiter() {
                   <p className="truncate text-sm font-bold">{item.name}</p>
                   <p className="text-xs text-muted-foreground">{money(Number(item.base_price))}</p>
                 </div>
-                <Button size="icon" variant="outline" aria-label={`Remove ${item.name}`} onClick={() => setLines({ ...lines, [item.id]: Math.max(0, (lines[item.id] ?? 0) - 1) })}>−</Button>
-                <span className="w-5 text-center text-sm font-bold">{lines[item.id] ?? 0}</span>
-                <Button size="icon" aria-label={`Add ${item.name}`} onClick={() => setLines({ ...lines, [item.id]: (lines[item.id] ?? 0) + 1 })}><Plus /></Button>
+                <Button size="icon" variant="outline" className="h-12 w-12 touch-manipulation select-none text-xl" aria-label={`Remove ${item.name}`} onClick={() => setLines({ ...lines, [item.id]: Math.max(0, (lines[item.id] ?? 0) - 1) })}>−</Button>
+                <span className="w-8 text-center text-base font-bold">{lines[item.id] ?? 0}</span>
+                <Button size="icon" className="h-12 w-12 touch-manipulation select-none" aria-label={`Add ${item.name}`} onClick={() => setLines({ ...lines, [item.id]: (lines[item.id] ?? 0) + 1 })}><Plus /></Button>
               </div>
             ))}
           </div>
@@ -275,10 +282,42 @@ function Sheet({ title, children, onClose }: { title: string; children: React.Re
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg bg-popover p-5 text-popover-foreground shadow-xl" onClick={(event) => event.stopPropagation()}>
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-black">{title}</h2>
-          <Button size="icon" variant="ghost" aria-label="Close" onClick={onClose}>×</Button>
+          <Button size="icon" variant="ghost" className="h-12 w-12 touch-manipulation select-none text-xl" aria-label="Close" onClick={onClose}>×</Button>
         </div>
         <div className="mt-3">{children}</div>
       </div>
     </div>
   );
+}
+
+type OrderChange = { key: string; newItemIds: string[]; removedItems: Any[] };
+
+function useOrderChanges(orders: Any[]) {
+  const previous = useRef<Map<string, Any[]>>(new Map());
+  const [changes, setChanges] = useState<Record<string, OrderChange>>({});
+
+  useEffect(() => {
+    const next = new Map<string, Any[]>();
+    const detected: Record<string, OrderChange> = {};
+    orders.forEach((order) => {
+      const items = (order.order_items ?? []) as Any[];
+      next.set(order.id, items);
+      const before = previous.current.get(order.id);
+      if (!before) return;
+      const beforeIds = new Set(before.map((item) => item.id));
+      const nextIds = new Set(items.map((item) => item.id));
+      const newItemIds = items.filter((item) => !beforeIds.has(item.id)).map((item) => item.id);
+      const removedItems = before.filter((item) => !nextIds.has(item.id));
+      if (newItemIds.length || removedItems.length) {
+        detected[order.id] = { key: `${Date.now()}-${newItemIds.join("-")}-${removedItems.map((item) => item.id).join("-")}`, newItemIds, removedItems };
+      }
+    });
+    previous.current = next;
+    if (!Object.keys(detected).length) return;
+    setChanges(detected);
+    const timer = window.setTimeout(() => setChanges({}), 1400);
+    return () => window.clearTimeout(timer);
+  }, [orders]);
+
+  return changes;
 }

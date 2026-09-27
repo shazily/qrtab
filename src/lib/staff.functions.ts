@@ -61,7 +61,7 @@ export const getBranches = createServerFn({ method: "POST" })
 
 export const getFloor = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { restaurantId: string; branchId: string }) => d)
+  .inputValidator((d: { restaurantId: string; branchId: string; includeClosed?: boolean }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const roles = await requireRole(supabase, userId, data.restaurantId, ["manager", "waiter", "kitchen", "cashier"]);
@@ -72,11 +72,16 @@ export const getFloor = createServerFn({ method: "POST" })
       .eq("branch_id", data.branchId)
       .order("table_number");
 
-    const { data: sessions } = await supabase
+    let sessionsQuery = supabase
       .from("table_sessions")
       .select("*")
       .eq("branch_id", data.branchId)
-      .eq("status", "active");
+      .order("created_at", { ascending: false })
+      .limit(data.includeClosed ? 100 : 50);
+    sessionsQuery = data.includeClosed
+      ? sessionsQuery.in("status", ["active", "closed"])
+      : sessionsQuery.eq("status", "active");
+    const { data: sessions } = await sessionsQuery;
 
     const sessionIds = (sessions ?? []).map((s: { id: string }) => s.id);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

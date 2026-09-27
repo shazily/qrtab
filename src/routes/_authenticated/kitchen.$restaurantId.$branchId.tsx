@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChefHat, CircleCheck, Flame, Play } from "lucide-react";
 import { StaffShell } from "@/components/StaffShell";
 import { StaffOrderCard, OrderLane, type StaffOrderState } from "@/components/StaffOrderCard";
@@ -58,6 +58,7 @@ function Kitchen() {
   )
     .map((row) => ({ ...row, kitchenState: kitchenState(row.items) }))
     .filter((row) => row.kitchenState !== null);
+  const orderChanges = useOrderChanges((floor.data?.orders ?? []) as Any[]);
 
   const queued = rows.filter((row) => row.kitchenState === "queued");
   const preparing = rows.filter((row) => row.kitchenState === "preparing");
@@ -99,7 +100,7 @@ function Kitchen() {
       <Button
         size="lg"
         variant={item.status === "queued" ? "default" : "secondary"}
-        className="h-14 shrink-0 px-4 text-base font-bold"
+        className="h-14 min-w-14 shrink-0 touch-manipulation select-none px-4 text-base font-bold"
         disabled={advanceMutation.isPending}
         onClick={() => advanceMutation.mutate({ itemId: item.id, status: next })}
       >
@@ -117,6 +118,9 @@ function Kitchen() {
         tableNumber={row.table.table_number}
         state={state}
         itemAction={itemAction}
+        updateKey={orderChanges[row.order.id]?.key}
+        newItemIds={orderChanges[row.order.id]?.newItemIds}
+        removedItems={orderChanges[row.order.id]?.removedItems}
       />
     ));
   }
@@ -150,12 +154,44 @@ function Kitchen() {
       )}
 
       {rows.length > 0 && (
-        <div className="grid items-start gap-6 xl:grid-cols-3">
-          <OrderLane title="Queued" count={queued.length} tone="amber">{tickets(queued, "queued")}</OrderLane>
-          <OrderLane title="Preparing" count={preparing.length} tone="sky">{tickets(preparing, "preparing")}</OrderLane>
-          <OrderLane title="Ready" count={ready.length} tone="emerald">{tickets(ready, "ready")}</OrderLane>
+        <div className="grid items-start gap-6 md:grid-flow-col md:auto-cols-[minmax(22rem,46vw)] md:overflow-x-auto md:overscroll-x-contain md:pb-4 xl:grid-flow-row xl:grid-cols-3 xl:auto-cols-auto xl:overflow-visible">
+          <OrderLane title="Queued" count={queued.length} state="queued">{tickets(queued, "queued")}</OrderLane>
+          <OrderLane title="Preparing" count={preparing.length} state="preparing">{tickets(preparing, "preparing")}</OrderLane>
+          <OrderLane title="Ready" count={ready.length} state="ready">{tickets(ready, "ready")}</OrderLane>
         </div>
       )}
     </StaffShell>
   );
+}
+
+type OrderChange = { key: string; newItemIds: string[]; removedItems: Any[] };
+
+function useOrderChanges(orders: Any[]) {
+  const previous = useRef<Map<string, Any[]>>(new Map());
+  const [changes, setChanges] = useState<Record<string, OrderChange>>({});
+
+  useEffect(() => {
+    const next = new Map<string, Any[]>();
+    const detected: Record<string, OrderChange> = {};
+    orders.forEach((order) => {
+      const items = (order.order_items ?? []) as Any[];
+      next.set(order.id, items);
+      const before = previous.current.get(order.id);
+      if (!before) return;
+      const beforeIds = new Set(before.map((item) => item.id));
+      const nextIds = new Set(items.map((item) => item.id));
+      const newItemIds = items.filter((item) => !beforeIds.has(item.id)).map((item) => item.id);
+      const removedItems = before.filter((item) => !nextIds.has(item.id));
+      if (newItemIds.length || removedItems.length) {
+        detected[order.id] = { key: `${Date.now()}-${newItemIds.join("-")}-${removedItems.map((item) => item.id).join("-")}`, newItemIds, removedItems };
+      }
+    });
+    previous.current = next;
+    if (!Object.keys(detected).length) return;
+    setChanges(detected);
+    const timer = window.setTimeout(() => setChanges({}), 1400);
+    return () => window.clearTimeout(timer);
+  }, [orders]);
+
+  return changes;
 }
