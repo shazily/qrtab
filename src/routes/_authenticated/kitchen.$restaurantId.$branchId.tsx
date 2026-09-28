@@ -6,6 +6,7 @@ import { ChefHat, CircleCheck, Flame, Play } from "lucide-react";
 import { StaffShell } from "@/components/StaffShell";
 import { StaffOrderCard, OrderLane, type StaffOrderState } from "@/components/StaffOrderCard";
 import { Button } from "@/components/ui/button";
+import { OrderStaffActions } from "@/components/OrderStaffActions";
 import { getFloor, advanceItem } from "@/lib/staff.functions";
 import { buildOrderRows, type Any } from "@/components/floor";
 
@@ -121,7 +122,9 @@ function Kitchen() {
         updateKey={orderChanges[row.order.id]?.key}
         newItemIds={orderChanges[row.order.id]?.newItemIds}
         removedItems={orderChanges[row.order.id]?.removedItems}
-      />
+      >
+        <OrderStaffActions restaurantId={restaurantId} branchId={branchId} order={row.order} tableNumber={row.table.table_number} current={state} />
+      </StaffOrderCard>
     ));
   }
 

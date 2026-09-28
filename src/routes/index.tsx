@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -31,9 +32,11 @@ export const Route = createFileRoute("/")({
 function Landing() {
   const fetchDemo = useServerFn(getDemoTable);
   const { data: demo } = useQuery({ queryKey: ["demo-table"], queryFn: () => fetchDemo() });
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const picked = demo?.tables.find((t) => t.id === pickedId) ?? (demo ? { id: demo.tableId, number: demo.tableNumber, token: demo.token } : null);
 
-  const demoPath = demo
-    ? `/order/${demo.slug}/${demo.branchId}/${demo.tableId}?token=${demo.token}`
+  const demoPath = demo && picked
+    ? `/order/${demo.slug}/${demo.branchId}/${picked.id}?token=${picked.token}`
     : null;
   const demoUrl =
     demoPath && typeof window !== "undefined" ? `${window.location.origin}${demoPath}` : demoPath ?? "";
@@ -74,8 +77,22 @@ function Landing() {
         <div className="rounded-lg border border-border bg-card p-8 text-center shadow-lg">
           <h2 className="text-lg font-semibold">Scan to see the guest view</h2>
            <p className="mt-1 text-sm text-muted-foreground">
-            {demo ? `${demo.restaurantName} · ${demo.branchName} · Table ${demo.tableNumber}` : "Loading demo table…"}
+            {demo && picked ? `${demo.restaurantName} · ${demo.branchName} · Table ${picked.number}` : "Loading demo table…"}
           </p>
+          {demo && demo.tables.length > 1 && (
+            <div className="mt-4 flex flex-wrap justify-center gap-2" aria-label="Choose a table">
+              {demo.tables.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setPickedId(t.id)}
+                  className={`h-11 min-w-11 rounded-md border px-3 text-sm font-semibold ${picked?.id === t.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-accent"}`}
+                >
+                  {t.number}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="mt-6 flex justify-center">
             <div className="rounded-lg border border-border p-4">
               {demoUrl ? (
