@@ -45,7 +45,7 @@ export function OrderStaffActions({
   branchId: string;
   order: Any;
   tableNumber: string;
-  current?: string;
+  current?: string | undefined;
 }) {
   const qc = useQueryClient();
   const setStatus = useServerFn(setOrderStatus);
