@@ -53,9 +53,9 @@ export function StaffOrderCard({
   state: StaffOrderState;
   children?: ReactNode;
   itemAction?: (item: Any) => ReactNode;
-  updateKey?: string;
-  newItemIds?: string[];
-  removedItems?: Any[];
+  updateKey?: string | undefined;
+  newItemIds?: string[] | undefined;
+  removedItems?: Any[] | undefined;
   className?: string;
 }) {
   const details = stateDetails[state];
@@ -121,7 +121,7 @@ export function StaffOrderCard({
 
       <div className="divide-y divide-current/10 bg-card">
         {displayItems.map((item) => {
-          const itemState = itemDetails[item.status] ?? itemDetails.queued;
+          const itemState = itemDetails[item.status] ?? { label: "Queued", className: "bg-status-queued text-status-queued-foreground", dot: "bg-status-queued-foreground", active: true };
           return (
             <div key={item.id} className={cn("min-w-0 overflow-hidden", item.changeState === "new" && "staff-item-in", item.changeState === "removed" && "staff-item-out")}>
             <div className="flex min-h-24 min-w-0 items-center gap-3 px-5 py-3 text-card-foreground">
