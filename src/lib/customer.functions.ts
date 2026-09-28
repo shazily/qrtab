@@ -494,7 +494,15 @@ export const getDemoTable = createServerFn({ method: "GET" }).handler(async () =
     .maybeSingle();
   if (!table) return null;
   const { data: branch } = await db.from("branches").select("name").eq("id", table.branch_id).maybeSingle();
+  const { data: allTables } = await db
+    .from("restaurant_tables")
+    .select("id, table_number, qr_token")
+    .eq("branch_id", table.branch_id);
+  const tables = (allTables ?? [])
+    .map((t) => ({ id: t.id as string, number: t.table_number as string, token: t.qr_token as string }))
+    .sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }));
   return {
+    tables,
     slug: restaurant.slug as string,
     restaurantName: restaurant.name as string,
     branchId: table.branch_id as string,

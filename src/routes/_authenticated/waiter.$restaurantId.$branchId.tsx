@@ -6,6 +6,7 @@ import { Ban, BellRing, Check, CirclePlus, Clock3, Plus, Utensils } from "lucide
 import { StaffShell } from "@/components/StaffShell";
 import { StaffOrderCard, OrderLane, type StaffOrderState } from "@/components/StaffOrderCard";
 import { Button } from "@/components/ui/button";
+import { OrderStaffActions } from "@/components/OrderStaffActions";
 import {
   getFloor,
   serveOrderItems,
@@ -210,6 +211,9 @@ function Waiter() {
                   removedItems={orderChanges[row.order.id]?.removedItems}
                 >
                   {controls(row)}
+                  {row.state !== "paid" && (
+                    <OrderStaffActions restaurantId={restaurantId} branchId={branchId} order={row.order} tableNumber={row.table.table_number} current={row.state === "pending" || row.state === "delayed" ? undefined : row.state} />
+                  )}
                 </StaffOrderCard>
               ))}
             </OrderLane>

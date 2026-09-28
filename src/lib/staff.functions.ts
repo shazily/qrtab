@@ -191,7 +191,7 @@ export const markPrinted = createServerFn({ method: "POST" })
   .inputValidator((d: { restaurantId: string; sessionId: string }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    await requireRole(supabase, userId, data.restaurantId, ["cashier", "manager"]);
+    await requireRole(supabase, userId, data.restaurantId, ["cashier", "manager", "waiter", "kitchen"]);
     const { data: orders } = await supabase
       .from("orders")
       .update({ is_printed: true })
@@ -470,5 +470,54 @@ export const assignWaiterToTable = createServerFn({ method: "POST" })
       .eq("id", data.sessionId)
       .eq("restaurant_id", data.restaurantId);
     if (error) throw error;
+    return { ok: true };
+  });
+
+export const setOrderStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (d: { restaurantId: string; orderId: string; status: "queued" | "preparing" | "ready" | "served" | "cancelled" }) => d,
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireRole(supabase, userId, data.restaurantId, ["waiter", "kitchen", "cashier", "manager"]);
+    if (data.status === "cancelled") {
+      const { error } = await supabase
+        .from("orders")
+        .update({ approval_status: "unavailable", status_note: "Cancelled by staff" })
+        .eq("id", data.orderId)
+        .eq("restaurant_id", data.restaurantId);
+      if (error) throw error;
+    } else {
+      const { error: orderError } = await supabase
+        .from("orders")
+        .update({ approval_status: "accepted" })
+        .eq("id", data.orderId)
+        .eq("restaurant_id", data.restaurantId);
+      if (orderError) throw orderError;
+      const { error } = await supabase
+        .from("order_items")
+        .update({ status: data.status })
+        .eq("order_id", data.orderId)
+        .eq("restaurant_id", data.restaurantId);
+      if (error) throw error;
+    }
+    await logEvents(supabase, data.restaurantId, [data.orderId], data.status, `Order set to ${data.status}`, userId);
+    return { ok: true };
+  });
+
+export const markOrderPrinted = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string; orderId: string }) => d)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireRole(supabase, userId, data.restaurantId, ["waiter", "kitchen", "cashier", "manager"]);
+    const { error } = await supabase
+      .from("orders")
+      .update({ is_printed: true })
+      .eq("id", data.orderId)
+      .eq("restaurant_id", data.restaurantId);
+    if (error) throw error;
+    await logEvents(supabase, data.restaurantId, [data.orderId], "printed", "Order ticket printed", userId);
     return { ok: true };
   });
