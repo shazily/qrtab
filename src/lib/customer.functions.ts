@@ -512,3 +512,28 @@ export const getDemoTable = createServerFn({ method: "GET" }).handler(async () =
     token: table.qr_token as string,
   };
 });
+
+export const rateVisit = createServerFn({ method: "POST" })
+  .inputValidator((d: Ctx & { rating: number; comment?: string }) => {
+    ctxValidator(d);
+    const rating = Math.round(Number(d.rating));
+    if (!(rating >= 1 && rating <= 5)) throw new Error("Rating must be 1 to 5");
+    return { ...d, rating, comment: d.comment?.slice(0, 500) };
+  })
+  .handler(async ({ data }) => {
+    const db = await getAdmin();
+    const { restaurant, branch, table } = await resolveTable(db, data);
+    const session = await ensureSession(db, restaurant.id, branch.id, table.id);
+    const { error } = await db.from("order_ratings").upsert(
+      {
+        restaurant_id: restaurant.id,
+        branch_id: branch.id,
+        table_session_id: session.id,
+        rating: data.rating,
+        comment: data.comment || null,
+      },
+      { onConflict: "table_session_id" },
+    );
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
