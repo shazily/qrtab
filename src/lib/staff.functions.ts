@@ -521,3 +521,24 @@ export const markOrderPrinted = createServerFn({ method: "POST" })
     await logEvents(supabase, data.restaurantId, [data.orderId], "printed", "Order ticket printed", userId);
     return { ok: true };
   });
+
+export const getOrderActivity = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string; orderId: string }) => d)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireRole(supabase, userId, data.restaurantId, ["manager", "waiter", "cashier", "kitchen"]);
+    const { data: e } = await supabase
+      .from("order_events")
+      .select("id, status, note, actor_label, created_at")
+      .eq("restaurant_id", data.restaurantId)
+      .eq("order_id", data.orderId)
+      .order("created_at", { ascending: false });
+    return (e ?? []).map((x) => ({
+      id: x.id as string,
+      status: x.status as string,
+      note: (x.note ?? null) as string | null,
+      actor: (x.actor_label ?? null) as string | null,
+      createdAt: x.created_at as string,
+    }));
+  });
