@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { OrderActivity } from "@/components/OrderActivity";
 import { markOrderPrinted, setOrderStatus } from "@/lib/staff.functions";
 import { money, orderNumber, type Any } from "@/components/floor";
 
@@ -53,11 +54,11 @@ export function OrderStaffActions({
   const refresh = () => qc.invalidateQueries({ queryKey: ["floor", branchId] });
   const statusMutation = useMutation({
     mutationFn: (status: Status) => setStatus({ data: { restaurantId, orderId: order.id, status } }),
-    onSuccess: refresh,
+    onSuccess: () => { refresh(); qc.invalidateQueries({ queryKey: ["order-activity", order.id] }); },
   });
   const printMutation = useMutation({
     mutationFn: () => markPrinted({ data: { restaurantId, orderId: order.id } }),
-    onSuccess: refresh,
+    onSuccess: () => { refresh(); qc.invalidateQueries({ queryKey: ["order-activity", order.id] }); },
   });
 
   return (
@@ -86,6 +87,7 @@ export function OrderStaffActions({
       >
         <Printer /> Print
       </Button>
+      <OrderActivity restaurantId={restaurantId} orderId={order.id} tableNumber={tableNumber} />
       {statusMutation.isError && <p className="w-full text-xs text-destructive">Status could not be changed.</p>}
     </div>
   );
