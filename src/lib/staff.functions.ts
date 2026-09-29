@@ -542,3 +542,55 @@ export const getOrderActivity = createServerFn({ method: "POST" })
       createdAt: x.created_at as string,
     }));
   });
+
+export const getManagerAnalytics = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string; days: number; branchId?: string }) => ({
+    ...d,
+    days: Math.min(365, Math.max(1, Math.round(Number(d.days) || 30))),
+  }))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireRole(supabase, userId, data.restaurantId, ["manager"]);
+    const since = new Date(Date.now() - data.days * 86400000).toISOString();
+    let oq = supabase
+      .from("orders")
+      .select(
+        "id, branch_id, submitted_at, approval_status, source, table_session_id, order_items(item_name, quantity, unit_price, status, menu_item_id)",
+      )
+      .eq("restaurant_id", data.restaurantId)
+      .not("submitted_at", "is", null)
+      .gte("submitted_at", since)
+      .limit(5000);
+    if (data.branchId) oq = oq.eq("branch_id", data.branchId);
+    const { data: orders } = await oq;
+    const ids = (orders ?? []).map((o) => o.id);
+    const sessionIds = Array.from(new Set((orders ?? []).map((o) => o.table_session_id)));
+    const [events, sessions, ratings, branches] = await Promise.all([
+      ids.length
+        ? supabase.from("order_events").select("order_id, status, created_at").in("order_id", ids.slice(0, 1000))
+        : Promise.resolve({ data: [] }),
+      sessionIds.length
+        ? supabase
+            .from("table_sessions")
+            .select("id, created_at, closed_at, party_size, guest_profile_id, table_id, restaurant_tables(table_number)")
+            .in("id", sessionIds.slice(0, 1000))
+        : Promise.resolve({ data: [] }),
+      supabase
+        .from("order_ratings")
+        .select("rating, comment, created_at, branch_id")
+        .eq("restaurant_id", data.restaurantId)
+        .gte("created_at", since)
+        .order("created_at", { ascending: false }),
+      supabase.from("branches").select("id, name").eq("restaurant_id", data.restaurantId),
+    ]);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const out: { orders: any[]; events: any[]; sessions: any[]; ratings: any[]; branches: any[] } = {
+      orders: orders ?? [],
+      events: events.data ?? [],
+      sessions: sessions.data ?? [],
+      ratings: (ratings.data ?? []).filter((r) => !data.branchId || r.branch_id === data.branchId),
+      branches: branches.data ?? [],
+    };
+    return out;
+  });
