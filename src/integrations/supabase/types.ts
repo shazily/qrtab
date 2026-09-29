@@ -516,6 +516,58 @@ export type Database = {
           },
         ]
       }
+      order_ratings: {
+        Row: {
+          branch_id: string
+          comment: string | null
+          created_at: string
+          id: string
+          rating: number
+          restaurant_id: string
+          table_session_id: string
+        }
+        Insert: {
+          branch_id: string
+          comment?: string | null
+          created_at?: string
+          id?: string
+          rating: number
+          restaurant_id: string
+          table_session_id: string
+        }
+        Update: {
+          branch_id?: string
+          comment?: string | null
+          created_at?: string
+          id?: string
+          rating?: number
+          restaurant_id?: string
+          table_session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_ratings_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_ratings_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_ratings_table_session_id_fkey"
+            columns: ["table_session_id"]
+            isOneToOne: true
+            referencedRelation: "table_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           approval_status: string
