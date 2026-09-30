@@ -70,13 +70,13 @@ function AnalyticsPage() {
       }
       const t = total(o);
       revenue += t;
-      daily[k].orders += 1;
-      daily[k].revenue += t;
+      daily[k]!.orders += 1;
+      daily[k]!.revenue += t;
       heat[d.getDay()]![d.getHours()]! += 1;
       hourly[d.getHours()]! += t;
       ((o.order_items ?? []) as Any[]).forEach((i) => {
         itemCount += i.quantity;
-        daily[k].items += i.quantity;
+        daily[k]!.items += i.quantity;
         const it = (items[i.item_name] ??= { qty: 0, revenue: 0, orders: 0, hours: Array(24).fill(0), dates: {} });
         it.qty += i.quantity;
         it.revenue += Number(i.unit_price) * i.quantity;
