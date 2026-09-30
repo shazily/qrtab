@@ -72,8 +72,8 @@ function AnalyticsPage() {
       revenue += t;
       daily[k].orders += 1;
       daily[k].revenue += t;
-      heat[d.getDay()][d.getHours()] += 1;
-      hourly[d.getHours()] += t;
+      heat[d.getDay()]![d.getHours()]! += 1;
+      hourly[d.getHours()]! += t;
       ((o.order_items ?? []) as Any[]).forEach((i) => {
         itemCount += i.quantity;
         daily[k].items += i.quantity;
@@ -81,7 +81,7 @@ function AnalyticsPage() {
         it.qty += i.quantity;
         it.revenue += Number(i.unit_price) * i.quantity;
         it.orders += 1;
-        it.hours[d.getHours()] += i.quantity;
+        it.hours[d.getHours()]! += i.quantity;
         it.dates[k] = (it.dates[k] ?? 0) + i.quantity;
       });
     });
@@ -426,7 +426,7 @@ function AnalyticsPage() {
   );
 }
 
-function Kpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function Kpi({ label, value, hint }: { label: string; value: string; hint?: string | undefined }) {
   return (
     <Card className="p-4">
       <p className="text-xs text-muted-foreground">{label}</p>
