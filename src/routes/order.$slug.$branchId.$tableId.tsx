@@ -27,6 +27,7 @@ import {
   savePreferences,
   requestGuestOtp,
   verifyGuestOtp,
+  rateVisit,
 } from "@/lib/customer.functions";
 
 export const Route = createFileRoute("/order/$slug/$branchId/$tableId")({
@@ -1109,6 +1110,7 @@ function PostOrderExperience({
           </Button>
         ))}
       </div>
+      <RateVisit accent={accent} />
       <div className="mt-3 grid grid-cols-2 gap-2">
         <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={onMoreItems}>
           <UtensilsCrossed className="mr-2 h-4 w-4" /> Add more items
@@ -1175,6 +1177,51 @@ function CenterMessage({ children }: { children: React.ReactNode }) {
       style={{ backgroundColor: "#F7F4EE", color: "#201B17" }}
     >
       {children}
+    </div>
+  );
+}
+
+function RateVisit({ accent }: { accent: string }) {
+  const params = Route.useParams();
+  const { token } = Route.useSearch();
+  const rate = useServerFn(rateVisit);
+  const [stars, setStars] = useState(0);
+  const [comment, setComment] = useState("");
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (sent) return <p className="mt-4 rounded-xl bg-[#F7F4EE] p-3 text-center text-sm">Thank you for your rating!</p>;
+  return (
+    <div className="mt-4 rounded-xl border border-[#E7E0D5] p-3">
+      <p className="text-sm font-medium">How was your visit?</p>
+      <div className="mt-2 flex gap-1">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button key={n} type="button" aria-label={`${n} stars`} onClick={() => setStars(n)} className="p-1.5 text-2xl leading-none" style={{ color: n <= stars ? accent : "#D6CFC4" }}>
+            ★
+          </button>
+        ))}
+      </div>
+      {stars > 0 && (
+        <div className="mt-2 flex gap-2">
+          <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Anything to add? (optional)" className="h-11 min-w-0 flex-1 rounded-lg border border-[#E7E0D5] px-3 text-sm" />
+          <Button
+            type="button"
+            className="h-11 rounded-lg"
+            style={{ backgroundColor: accent }}
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await rate({ data: { ...params, token, rating: stars, ...(comment ? { comment } : {}) } });
+                setSent(true);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            Send
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

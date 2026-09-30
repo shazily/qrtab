@@ -118,6 +118,14 @@ function ManagerFloor() {
       title="Manager floor"
       subtitle="Every station in one view"
       actions={
+        <div className="flex gap-2">
+        <Link
+          to="/analytics/$restaurantId"
+          params={{ restaurantId }}
+          className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+        >
+          Analytics
+        </Link>
         <Link
           to="/admin/$restaurantId"
           params={{ restaurantId }}
@@ -125,6 +133,7 @@ function ManagerFloor() {
         >
           Setup
         </Link>
+        </div>
       }
     >
       <div className="mb-4 flex flex-wrap gap-2">
