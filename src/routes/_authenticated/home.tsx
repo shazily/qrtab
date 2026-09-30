@@ -88,6 +88,15 @@ function Home() {
                   Setup & QR codes
                 </Link>
               )}
+              {s.role === "manager" && (
+                <Link
+                  to="/analytics/$restaurantId"
+                  params={{ restaurantId: s.restaurant_id }}
+                  className="rounded-md border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-accent"
+                >
+                  Sales & analytics
+                </Link>
+              )}
             </div>
           </Card>
         ))}
