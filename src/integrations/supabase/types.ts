@@ -842,6 +842,7 @@ export type Database = {
           dessert_nudge_threshold: number
           guest_status_message: string | null
           id: string
+          is_demo: boolean
           logo_url: string | null
           loyalty_points_per_currency: number
           max_branches: number
@@ -862,6 +863,7 @@ export type Database = {
           dessert_nudge_threshold?: number
           guest_status_message?: string | null
           id?: string
+          is_demo?: boolean
           logo_url?: string | null
           loyalty_points_per_currency?: number
           max_branches?: number
@@ -882,6 +884,7 @@ export type Database = {
           dessert_nudge_threshold?: number
           guest_status_message?: string | null
           id?: string
+          is_demo?: boolean
           logo_url?: string | null
           loyalty_points_per_currency?: number
           max_branches?: number
