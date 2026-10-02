@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
-import { ChefHat, CircleCheck, Flame, Play } from "lucide-react";
+import { ChefHat, CircleCheck, Flame, Play, Radio, Sparkles } from "lucide-react";
 import { StaffShell } from "@/components/StaffShell";
 import { StaffOrderCard, OrderLane, type StaffOrderState } from "@/components/StaffOrderCard";
 import { Button } from "@/components/ui/button";
@@ -52,13 +52,33 @@ function Kitchen() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["floor", branchId] }),
   });
 
-  const rows = buildOrderRows(
+  const [demoTickets, setDemoTickets] = useState<DemoTicket[]>(() => initialDemoTickets());
+  useEffect(() => {
+    if (!floor.data?.demoMode) return;
+    const timer = window.setInterval(() => {
+      setDemoTickets((current) => advanceDemoTickets(current));
+    }, 7000);
+    return () => window.clearInterval(timer);
+  }, [floor.data?.demoMode]);
+
+  const realRows = buildOrderRows(
     (floor.data?.tables ?? []) as Any[],
     (floor.data?.sessions ?? []) as Any[],
     ((floor.data?.orders ?? []) as Any[]).filter((order) => order.approval_status === "accepted"),
   )
     .map((row) => ({ ...row, kitchenState: kitchenState(row.items) }))
     .filter((row) => row.kitchenState !== null);
+  const demoRows = floor.data?.demoMode
+    ? demoTickets.map((ticket) => ({
+        order: ticket.order,
+        session: { id: `demo-session-${ticket.order.id}`, status: "active" },
+        table: { id: `demo-table-${ticket.tableNumber}`, table_number: ticket.tableNumber },
+        items: ticket.order.order_items,
+        kitchenState: kitchenState(ticket.order.order_items),
+        simulated: true,
+      }))
+    : [];
+  const rows = [...realRows, ...demoRows].filter((row) => row.kitchenState !== null);
   const orderChanges = useOrderChanges((floor.data?.orders ?? []) as Any[]);
 
   const queued = rows.filter((row) => row.kitchenState === "queued");
@@ -97,6 +117,19 @@ function Kitchen() {
   function itemAction(item: Any) {
     const next = NEXT[item.status];
     if (!next) return null;
+    if (item.demo_simulated) {
+      return (
+        <Button
+          size="lg"
+          variant={item.status === "queued" ? "default" : "secondary"}
+          className="h-14 min-w-14 shrink-0 touch-manipulation select-none px-4 text-base font-bold"
+          onClick={() => setDemoTickets((current) => updateDemoItem(current, item.id, next))}
+        >
+          {item.status === "queued" ? <Play /> : <CircleCheck />}
+          <span className="hidden sm:inline">{item.status === "queued" ? "Start" : "Ready"}</span>
+        </Button>
+      );
+    }
     return (
       <Button
         size="lg"
@@ -123,7 +156,13 @@ function Kitchen() {
         newItemIds={orderChanges[row.order.id]?.newItemIds}
         removedItems={orderChanges[row.order.id]?.removedItems}
       >
-        <OrderStaffActions restaurantId={restaurantId} branchId={branchId} order={row.order} tableNumber={row.table.table_number} current={state} />
+        {"simulated" in row && row.simulated ? (
+          <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
+            <Sparkles className="h-4 w-4" /> Demo ticket · use the dish controls above
+          </div>
+        ) : (
+          <OrderStaffActions restaurantId={restaurantId} branchId={branchId} order={row.order} tableNumber={row.table.table_number} current={state} />
+        )}
       </StaffOrderCard>
     ));
   }
@@ -133,6 +172,21 @@ function Kitchen() {
       title="Kitchen order board"
       subtitle={`${rows.length} active ${rows.length === 1 ? "order" : "orders"} · updates every 5 seconds`}
     >
+      {floor.data?.demoMode && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3">
+          <div className="flex items-center gap-3">
+            <span className="relative grid h-9 w-9 place-items-center rounded-full bg-primary/10 text-primary">
+              <span className="absolute h-9 w-9 rounded-full bg-primary/20 staff-status-pulse" />
+              <Radio className="relative h-5 w-5" />
+            </span>
+            <div>
+              <p className="font-bold">Live demo feed</p>
+              <p className="text-sm text-muted-foreground">New tickets arrive and progress automatically. Your taps work instantly.</p>
+            </div>
+          </div>
+          <span className="rounded-full bg-primary px-3 py-1 text-xs font-black text-primary-foreground">SIMULATED LIVE</span>
+        </div>
+      )}
       {queuedDishCount > 0 && (
         <div className="mb-5 flex items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 font-bold text-amber-950">
           <Flame className="h-5 w-5" /> {queuedDishCount} new {queuedDishCount === 1 ? "dish" : "dishes"} to start
@@ -165,6 +219,73 @@ function Kitchen() {
       )}
     </StaffShell>
   );
+}
+
+type DemoTicket = { tableNumber: string; order: Any; step: number };
+
+const DEMO_DISHES = [
+  ["Butter Chicken", "Butter Naan", "Fresh Mint Lemonade"],
+  ["Mixed Grill Platter", "Fattoush Salad", "Arabic Bread Basket"],
+  ["Chicken Biryani", "Cucumber Raita", "Sweet Lassi"],
+  ["Lamb Rogan Josh", "Saffron Pulao", "Garlic Cheese Naan"],
+  ["Charcoal Chicken Tikka", "Hummus & Pita", "Kunafa"],
+] as const;
+
+function makeDemoTicket(sequence: number, ageSeconds = 0): DemoTicket {
+  const dishes = DEMO_DISHES[sequence % DEMO_DISHES.length] ?? DEMO_DISHES[0];
+  const id = `demo-live-${sequence}-${Date.now()}`;
+  return {
+    tableNumber: String(((sequence * 3) % 12) + 1),
+    step: 0,
+    order: {
+      id,
+      submitted_at: new Date(Date.now() - ageSeconds * 1000).toISOString(),
+      approval_status: "accepted",
+      is_printed: sequence % 3 === 0,
+      demo_simulated: true,
+      order_items: dishes.map((name, index) => ({
+        id: `${id}-dish-${index}`,
+        item_name: name,
+        quantity: index === 0 && sequence % 2 === 0 ? 2 : 1,
+        status: "queued",
+        demo_simulated: true,
+      })),
+    },
+  };
+}
+
+function initialDemoTickets(): DemoTicket[] {
+  const first = makeDemoTicket(1, 8 * 60);
+  first.step = 1;
+  first.order.order_items = first.order.order_items.map((item: Any) => ({ ...item, status: "preparing" }));
+  const second = makeDemoTicket(2, 3 * 60);
+  return [first, second];
+}
+
+function updateDemoItem(tickets: DemoTicket[], itemId: string, status: "preparing" | "ready") {
+  return tickets.map((ticket) => ({
+    ...ticket,
+    order: {
+      ...ticket.order,
+      order_items: ticket.order.order_items.map((item: Any) => item.id === itemId ? { ...item, status } : item),
+    },
+  }));
+}
+
+function advanceDemoTickets(tickets: DemoTicket[]) {
+  const advanced = tickets
+    .map((ticket) => {
+      const step = ticket.step + 1;
+      const status = step >= 3 ? "ready" : step >= 1 ? "preparing" : "queued";
+      return {
+        ...ticket,
+        step,
+        order: { ...ticket.order, order_items: ticket.order.order_items.map((item: Any) => ({ ...item, status })) },
+      };
+    })
+    .filter((ticket) => ticket.step < 5);
+  const sequence = Math.floor(Date.now() / 7000);
+  return [makeDemoTicket(sequence), ...advanced].slice(0, 7);
 }
 
 type OrderChange = { key: string; newItemIds: string[]; removedItems: Any[] };
