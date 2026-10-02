@@ -85,7 +85,7 @@ function Kitchen() {
   const preparing = rows.filter((row) => row.kitchenState === "preparing");
   const ready = rows.filter((row) => row.kitchenState === "ready");
   const queuedDishCount = rows.reduce(
-    (total, row) => total + row.items.filter((item) => item.status === "queued").length,
+    (total, row) => total + row.items.filter((item: Any) => item.status === "queued").length,
     0,
   );
   const previous = useRef(queuedDishCount);
