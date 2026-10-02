@@ -14,6 +14,69 @@ export type Database = {
   }
   public: {
     Tables: {
+      bookings: {
+        Row: {
+          booking_at: string
+          branch_id: string | null
+          created_at: string
+          created_by: string | null
+          guest_name: string
+          id: string
+          kind: string
+          notes: string | null
+          party_size: number
+          phone: string | null
+          restaurant_id: string
+          status: string
+          tables_note: string | null
+        }
+        Insert: {
+          booking_at: string
+          branch_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          guest_name: string
+          id?: string
+          kind?: string
+          notes?: string | null
+          party_size?: number
+          phone?: string | null
+          restaurant_id: string
+          status?: string
+          tables_note?: string | null
+        }
+        Update: {
+          booking_at?: string
+          branch_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          guest_name?: string
+          id?: string
+          kind?: string
+          notes?: string | null
+          party_size?: number
+          phone?: string | null
+          restaurant_id?: string
+          status?: string
+          tables_note?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bookings_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       branches: {
         Row: {
           address: string | null
@@ -39,6 +102,68 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "branches_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      catering_events: {
+        Row: {
+          checklist: Json
+          client_name: string
+          created_at: string
+          created_by: string | null
+          deposit: number
+          estimated_value: number
+          event_at: string
+          guests: number
+          id: string
+          menu_notes: string | null
+          phone: string | null
+          restaurant_id: string
+          status: string
+          venue: string
+          venue_address: string | null
+        }
+        Insert: {
+          checklist?: Json
+          client_name: string
+          created_at?: string
+          created_by?: string | null
+          deposit?: number
+          estimated_value?: number
+          event_at: string
+          guests?: number
+          id?: string
+          menu_notes?: string | null
+          phone?: string | null
+          restaurant_id: string
+          status?: string
+          venue?: string
+          venue_address?: string | null
+        }
+        Update: {
+          checklist?: Json
+          client_name?: string
+          created_at?: string
+          created_by?: string | null
+          deposit?: number
+          estimated_value?: number
+          event_at?: string
+          guests?: number
+          id?: string
+          menu_notes?: string | null
+          phone?: string | null
+          restaurant_id?: string
+          status?: string
+          venue?: string
+          venue_address?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "catering_events_restaurant_id_fkey"
             columns: ["restaurant_id"]
             isOneToOne: false
             referencedRelation: "restaurants"
