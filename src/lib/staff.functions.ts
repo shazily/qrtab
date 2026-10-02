@@ -95,7 +95,12 @@ export const getFloor = createServerFn({ method: "POST" })
         .order("submitted_at");
       orders = o ?? [];
     }
-    return { tables: tables ?? [], sessions: sessions ?? [], orders, roles };
+    const [{ data: restaurant }, { data: profile }] = await Promise.all([
+      supabase.from("restaurants").select("is_demo").eq("id", data.restaurantId).maybeSingle(),
+      supabase.from("profiles").select("email").eq("id", userId).maybeSingle(),
+    ]);
+    const demoMode = restaurant?.is_demo === true && profile?.email?.endsWith("@tableqr-demo.app") === true;
+    return { tables: tables ?? [], sessions: sessions ?? [], orders, roles, demoMode };
   });
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

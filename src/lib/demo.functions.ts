@@ -18,7 +18,7 @@ export const startDemoSession = createServerFn({ method: "POST" })
     const { data: restaurant } = await db
       .from("restaurants")
       .select("id")
-      .order("created_at")
+      .eq("is_demo", true)
       .limit(1)
       .maybeSingle();
     if (!restaurant) throw new Error("Demo restaurant not available");
