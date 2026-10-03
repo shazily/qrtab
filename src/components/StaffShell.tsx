@@ -1,24 +1,32 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import type { ReactNode } from "react";
-import { ExternalLink, LogOut, PanelsTopLeft } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { ExternalLink, LogOut, Menu, PanelsTopLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { BrandMark } from "@/components/PublicChrome";
+import { ManagerNav, useManagerRestaurant } from "@/components/ManagerNav";
 
 export function StaffShell({
   title,
   subtitle,
   actions,
   children,
+  managerRestaurantId,
 }: {
   title: string;
   subtitle?: string;
   actions?: ReactNode;
   children: ReactNode;
+  managerRestaurantId?: string;
 }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const ctxRestaurant = useManagerRestaurant();
+  const navRestaurant = managerRestaurantId ?? ctxRestaurant;
+  const embed = useRouterState({ select: (s) => s.location.searchStr.includes("embed=1") });
+  const [open, setOpen] = useState(false);
 
   async function signOut() {
     await queryClient.cancelQueries();
@@ -27,11 +35,22 @@ export function StaffShell({
     navigate({ to: "/auth", replace: true });
   }
 
+  if (embed) {
+    return <div className="min-h-screen bg-background p-3 text-foreground">{children}</div>;
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="sticky top-0 z-40 border-b border-border/70 bg-card/95 backdrop-blur-md">
-        <div className="mx-auto grid max-w-6xl grid-cols-[auto_1fr_auto] items-center gap-3 px-4 py-3">
-          <Link to="/home" aria-label="Staff screens"><BrandMark compact /></Link>
+        <div className={`mx-auto grid ${navRestaurant ? "max-w-[1600px]" : "max-w-6xl"} grid-cols-[auto_1fr_auto] items-center gap-3 px-4 py-3`}>
+          <div className="flex items-center gap-2">
+            {navRestaurant && (
+              <Button variant="ghost" size="icon" className="size-11 lg:hidden" aria-label="Open manager menu" onClick={() => setOpen(true)}>
+                <Menu />
+              </Button>
+            )}
+            <Link to="/home" aria-label="Staff screens"><BrandMark compact /></Link>
+          </div>
           <div className="col-span-3 min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1">
             <h1 className="text-lg font-semibold">{title}</h1>
             {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
@@ -46,7 +65,23 @@ export function StaffShell({
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
+      {navRestaurant ? (
+        <div className="mx-auto flex w-full max-w-[1600px] flex-1">
+          <aside className="sticky top-[65px] hidden h-[calc(100vh-65px)] w-60 shrink-0 overflow-y-auto border-r border-border/70 bg-card/60 p-3 lg:block">
+            <p className="px-3 pb-2 pt-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Manager</p>
+            <ManagerNav restaurantId={navRestaurant} />
+          </aside>
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetContent side="left" className="w-72 p-4">
+              <SheetHeader><SheetTitle>Manager menu</SheetTitle></SheetHeader>
+              <div className="mt-4"><ManagerNav restaurantId={navRestaurant} onNavigate={() => setOpen(false)} /></div>
+            </SheetContent>
+          </Sheet>
+          <main className="min-w-0 flex-1 px-4 py-6">{children}</main>
+        </div>
+      ) : (
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
+      )}
       <footer className="border-t border-border/70 bg-card px-4 py-4 text-center text-xs text-muted-foreground">
         TableQR staff operations · <Link to="/home" className="font-medium text-foreground hover:text-primary">All screens</Link>
       </footer>
