@@ -179,7 +179,7 @@ function AnalyticsPage() {
     `min-h-11 rounded-md px-3 text-sm font-medium ${on ? "bg-primary text-primary-foreground" : "border border-border text-foreground hover:bg-accent"}`;
 
   return (
-    <StaffShell
+    <StaffShell managerRestaurantId={restaurantId}
       title="Sales & analytics"
       subtitle="How your restaurant is performing"
       actions={
