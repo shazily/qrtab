@@ -64,8 +64,8 @@ function Bookings() {
     { title: "This week", rows: all.filter((b) => { const t = new Date(b.booking_at).getTime(); return t >= today.getTime() + dayMs && t < today.getTime() + 7 * dayMs; }) },
     { title: "Later", rows: all.filter((b) => new Date(b.booking_at).getTime() >= today.getTime() + 7 * dayMs) },
   ];
-  const largeToday = groups[0].rows.filter((b) => b.party_size >= 8 && b.status !== "cancelled");
-  const guestsToday = groups[0].rows.filter((b) => !["cancelled", "no_show"].includes(b.status)).reduce((s, b) => s + b.party_size, 0);
+  const largeToday = groups[0]!.rows.filter((b) => b.party_size >= 8 && b.status !== "cancelled");
+  const guestsToday = groups[0]!.rows.filter((b) => !["cancelled", "no_show"].includes(b.status)).reduce((s, b) => s + b.party_size, 0);
 
   return (
     <StaffShell
@@ -74,7 +74,7 @@ function Bookings() {
       actions={<Button className="h-11" onClick={() => setOpen(true)}><Plus /> New booking</Button>}
     >
       <div className="grid gap-3 sm:grid-cols-3">
-        <Card><div className="text-sm text-muted-foreground">Bookings today</div><div className="text-3xl font-bold">{groups[0].rows.length}</div></Card>
+        <Card><div className="text-sm text-muted-foreground">Bookings today</div><div className="text-3xl font-bold">{groups[0]!.rows.length}</div></Card>
         <Card><div className="text-sm text-muted-foreground">Guests expected today</div><div className="text-3xl font-bold">{guestsToday}</div></Card>
         <Card className={largeToday.length ? "border-primary bg-primary/5" : ""}><div className="text-sm text-muted-foreground">Large parties today (8+)</div><div className="text-3xl font-bold">{largeToday.length}</div></Card>
       </div>
