@@ -115,8 +115,8 @@ export function OrderHistoryView({
     <StaffShell
       title="Order history"
       subtitle="Status changes, times, staff activity and printed tickets"
-      managerRestaurantId={managerRestaurantId}
-      actions={actions}
+      {...(managerRestaurantId ? { managerRestaurantId } : {})}
+      {...(actions ? { actions } : {})}
     >
       <div className="mb-4 flex flex-wrap gap-2">
         {(["all", "unprinted", "printed"] as const).map((f) => (
