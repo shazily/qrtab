@@ -30,7 +30,7 @@ import {
   removeStaff,
 } from "@/lib/menu.functions";
 
-export const Route = createFileRoute("/_authenticated/admin/$restaurantId/")({
+export const Route = createFileRoute("/_authenticated/admin/$restaurantId/setup")({
   head: () => ({
     meta: [
       { title: "Restaurant setup · TableQR" },
