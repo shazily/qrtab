@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { startDemoSession } from "@/lib/demo.functions";
-import { ChefHat, CircleDollarSign, Settings2, Utensils } from "lucide-react";
+import { ChefHat, CircleDollarSign, MonitorCog, Utensils } from "lucide-react";
 import { PublicShell } from "@/components/PublicChrome";
 import { Button } from "@/components/ui/button";
 
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/demo")({
 });
 
 const OPTIONS = [
-  { role: "manager", title: "Restaurant manager", icon: Settings2, body: "Set up branding, menu, tables & QR codes, staff, offers and the live floor." },
+  { role: "manager", title: "Restaurant manager", icon: MonitorCog, body: "Oversee live waiter and kitchen activity, tables, bookings, catering, reports and setup." },
   { role: "waiter", title: "Waiter", icon: Utensils, body: "Confirm guest orders, send them to the kitchen and serve ready dishes." },
   { role: "kitchen", title: "Kitchen", icon: ChefHat, body: "Big order screen: start and finish each dish as tickets arrive." },
   { role: "cashier", title: "Front desk", icon: CircleDollarSign, body: "See every table, print tickets and close tables." },
@@ -44,7 +44,7 @@ function DemoPage() {
       const { error } = await supabase.auth.verifyOtp({ token_hash: res.tokenHash, type: "magiclink" });
       if (error) throw error;
       const p = { restaurantId: res.restaurantId, branchId: res.branchId };
-      if (role === "manager") navigate({ to: "/admin/$restaurantId", params: { restaurantId: res.restaurantId } });
+      if (role === "manager") navigate({ to: "/admin/$restaurantId/live", params: { restaurantId: res.restaurantId } });
       else if (role === "waiter") navigate({ to: "/waiter/$restaurantId/$branchId", params: p });
       else if (role === "kitchen") navigate({ to: "/kitchen/$restaurantId/$branchId", params: p });
       else navigate({ to: "/front-desk/$restaurantId/$branchId", params: p });
@@ -73,7 +73,7 @@ function DemoPage() {
               variant="outline"
               onClick={() => go(o.role)}
               disabled={!!busy}
-              className="group h-auto min-h-48 justify-start rounded-lg border-border bg-card p-6 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-primary/35 hover:bg-card hover:shadow-md disabled:opacity-60"
+               className={`group h-auto min-h-48 justify-start rounded-lg border-border bg-card p-6 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-primary/35 hover:bg-card hover:shadow-md disabled:opacity-60 ${o.role === "manager" ? "sm:col-span-2" : ""}`}
             >
               <div className="whitespace-normal">
               <span className="mb-5 grid h-10 w-10 place-items-center rounded-md bg-primary/10 text-primary"><o.icon /></span>
@@ -86,6 +86,9 @@ function DemoPage() {
             </Button>
           ))}
         </div>
+        <p className="mt-5 text-sm text-muted-foreground">
+          Restaurant manager covers oversight, planning, reports and setup. Front desk is the branch host and cashier view for tables, tickets, payment and close-out.
+        </p>
         {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
       </div>
     </main>

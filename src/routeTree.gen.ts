@@ -22,6 +22,7 @@ import { Route as AuthenticatedAdminRestaurantIdIndexRouteImport } from './route
 import { Route as AuthenticatedAdminRestaurantIdBookingsRouteImport } from './routes/_authenticated/admin.$restaurantId.bookings'
 import { Route as AuthenticatedAdminRestaurantIdEventsRouteImport } from './routes/_authenticated/admin.$restaurantId.events'
 import { Route as AuthenticatedAdminRestaurantIdFloorRouteImport } from './routes/_authenticated/admin.$restaurantId.floor'
+import { Route as AuthenticatedAdminRestaurantIdHistoryRouteImport } from './routes/_authenticated/admin.$restaurantId.history'
 import { Route as AuthenticatedAdminRestaurantIdLiveRouteImport } from './routes/_authenticated/admin.$restaurantId.live'
 import { Route as AuthenticatedAdminRestaurantIdSetupRouteImport } from './routes/_authenticated/admin.$restaurantId.setup'
 import { Route as AuthenticatedAdminRestaurantIdTablesRouteImport } from './routes/_authenticated/admin.$restaurantId.tables'
@@ -102,6 +103,12 @@ const AuthenticatedAdminRestaurantIdFloorRoute =
     path: '/floor',
     getParentRoute: () => AuthenticatedAdminRestaurantIdRoute,
   } as any)
+const AuthenticatedAdminRestaurantIdHistoryRoute =
+  AuthenticatedAdminRestaurantIdHistoryRouteImport.update({
+    id: '/history',
+    path: '/history',
+    getParentRoute: () => AuthenticatedAdminRestaurantIdRoute,
+  } as any)
 const AuthenticatedAdminRestaurantIdLiveRoute =
   AuthenticatedAdminRestaurantIdLiveRouteImport.update({
     id: '/live',
@@ -163,6 +170,7 @@ export interface FileRoutesByFullPath {
   '/admin/$restaurantId/bookings': typeof AuthenticatedAdminRestaurantIdBookingsRoute
   '/admin/$restaurantId/events': typeof AuthenticatedAdminRestaurantIdEventsRoute
   '/admin/$restaurantId/floor': typeof AuthenticatedAdminRestaurantIdFloorRoute
+  '/admin/$restaurantId/history': typeof AuthenticatedAdminRestaurantIdHistoryRoute
   '/admin/$restaurantId/live': typeof AuthenticatedAdminRestaurantIdLiveRoute
   '/admin/$restaurantId/setup': typeof AuthenticatedAdminRestaurantIdSetupRoute
   '/admin/$restaurantId/tables': typeof AuthenticatedAdminRestaurantIdTablesRoute
@@ -184,6 +192,7 @@ export interface FileRoutesByTo {
   '/admin/$restaurantId/bookings': typeof AuthenticatedAdminRestaurantIdBookingsRoute
   '/admin/$restaurantId/events': typeof AuthenticatedAdminRestaurantIdEventsRoute
   '/admin/$restaurantId/floor': typeof AuthenticatedAdminRestaurantIdFloorRoute
+  '/admin/$restaurantId/history': typeof AuthenticatedAdminRestaurantIdHistoryRoute
   '/admin/$restaurantId/live': typeof AuthenticatedAdminRestaurantIdLiveRoute
   '/admin/$restaurantId/setup': typeof AuthenticatedAdminRestaurantIdSetupRoute
   '/admin/$restaurantId/tables': typeof AuthenticatedAdminRestaurantIdTablesRoute
@@ -208,6 +217,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/$restaurantId/bookings': typeof AuthenticatedAdminRestaurantIdBookingsRoute
   '/_authenticated/admin/$restaurantId/events': typeof AuthenticatedAdminRestaurantIdEventsRoute
   '/_authenticated/admin/$restaurantId/floor': typeof AuthenticatedAdminRestaurantIdFloorRoute
+  '/_authenticated/admin/$restaurantId/history': typeof AuthenticatedAdminRestaurantIdHistoryRoute
   '/_authenticated/admin/$restaurantId/live': typeof AuthenticatedAdminRestaurantIdLiveRoute
   '/_authenticated/admin/$restaurantId/setup': typeof AuthenticatedAdminRestaurantIdSetupRoute
   '/_authenticated/admin/$restaurantId/tables': typeof AuthenticatedAdminRestaurantIdTablesRoute
@@ -232,6 +242,7 @@ export interface FileRouteTypes {
     | '/admin/$restaurantId/bookings'
     | '/admin/$restaurantId/events'
     | '/admin/$restaurantId/floor'
+    | '/admin/$restaurantId/history'
     | '/admin/$restaurantId/live'
     | '/admin/$restaurantId/setup'
     | '/admin/$restaurantId/tables'
@@ -253,6 +264,7 @@ export interface FileRouteTypes {
     | '/admin/$restaurantId/bookings'
     | '/admin/$restaurantId/events'
     | '/admin/$restaurantId/floor'
+    | '/admin/$restaurantId/history'
     | '/admin/$restaurantId/live'
     | '/admin/$restaurantId/setup'
     | '/admin/$restaurantId/tables'
@@ -276,6 +288,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/$restaurantId/bookings'
     | '/_authenticated/admin/$restaurantId/events'
     | '/_authenticated/admin/$restaurantId/floor'
+    | '/_authenticated/admin/$restaurantId/history'
     | '/_authenticated/admin/$restaurantId/live'
     | '/_authenticated/admin/$restaurantId/setup'
     | '/_authenticated/admin/$restaurantId/tables'
@@ -389,6 +402,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRestaurantIdFloorRouteImport
       parentRoute: typeof AuthenticatedAdminRestaurantIdRoute
     }
+    '/_authenticated/admin/$restaurantId/history': {
+      id: '/_authenticated/admin/$restaurantId/history'
+      path: '/history'
+      fullPath: '/admin/$restaurantId/history'
+      preLoaderRoute: typeof AuthenticatedAdminRestaurantIdHistoryRouteImport
+      parentRoute: typeof AuthenticatedAdminRestaurantIdRoute
+    }
     '/_authenticated/admin/$restaurantId/live': {
       id: '/_authenticated/admin/$restaurantId/live'
       path: '/live'
@@ -452,6 +472,7 @@ interface AuthenticatedAdminRestaurantIdRouteChildren {
   AuthenticatedAdminRestaurantIdBookingsRoute: typeof AuthenticatedAdminRestaurantIdBookingsRoute
   AuthenticatedAdminRestaurantIdEventsRoute: typeof AuthenticatedAdminRestaurantIdEventsRoute
   AuthenticatedAdminRestaurantIdFloorRoute: typeof AuthenticatedAdminRestaurantIdFloorRoute
+  AuthenticatedAdminRestaurantIdHistoryRoute: typeof AuthenticatedAdminRestaurantIdHistoryRoute
   AuthenticatedAdminRestaurantIdLiveRoute: typeof AuthenticatedAdminRestaurantIdLiveRoute
   AuthenticatedAdminRestaurantIdSetupRoute: typeof AuthenticatedAdminRestaurantIdSetupRoute
   AuthenticatedAdminRestaurantIdTablesRoute: typeof AuthenticatedAdminRestaurantIdTablesRoute
@@ -466,6 +487,8 @@ const AuthenticatedAdminRestaurantIdRouteChildren: AuthenticatedAdminRestaurantI
       AuthenticatedAdminRestaurantIdEventsRoute,
     AuthenticatedAdminRestaurantIdFloorRoute:
       AuthenticatedAdminRestaurantIdFloorRoute,
+    AuthenticatedAdminRestaurantIdHistoryRoute:
+      AuthenticatedAdminRestaurantIdHistoryRoute,
     AuthenticatedAdminRestaurantIdLiveRoute:
       AuthenticatedAdminRestaurantIdLiveRoute,
     AuthenticatedAdminRestaurantIdSetupRoute:
