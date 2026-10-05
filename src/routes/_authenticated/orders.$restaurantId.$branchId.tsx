@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { StaffShell, Card } from "@/components/StaffShell";
 import { getOrderHistory } from "@/lib/staff.functions";
 import { money } from "@/components/floor";
@@ -69,6 +69,20 @@ function Badge({ status }: { status: string }) {
 
 function OrderHistory() {
   const { restaurantId, branchId } = Route.useParams();
+  return <OrderHistoryView restaurantId={restaurantId} branchId={branchId} />;
+}
+
+export function OrderHistoryView({
+  restaurantId,
+  branchId,
+  managerRestaurantId,
+  actions,
+}: {
+  restaurantId: string;
+  branchId: string;
+  managerRestaurantId?: string;
+  actions?: ReactNode;
+}) {
   const load = useServerFn(getOrderHistory);
   const [open, setOpen] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "printed" | "unprinted">("all");
@@ -98,7 +112,12 @@ function OrderHistory() {
   );
 
   return (
-    <StaffShell title="Order history" subtitle="Status changes, times, who acted and ticket state">
+    <StaffShell
+      title="Order history"
+      subtitle="Status changes, times, staff activity and printed tickets"
+      {...(managerRestaurantId ? { managerRestaurantId } : {})}
+      {...(actions ? { actions } : {})}
+    >
       <div className="mb-4 flex flex-wrap gap-2">
         {(["all", "unprinted", "printed"] as const).map((f) => (
           <button

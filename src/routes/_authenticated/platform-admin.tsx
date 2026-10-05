@@ -99,7 +99,7 @@ function PlatformAdmin() {
                     {countBy(data?.orders, r.id)} orders
                   </div>
                   <Link
-                    to="/admin/$restaurantId"
+                    to="/admin/$restaurantId/live"
                     params={{ restaurantId: r.id }}
                     className="rounded-xl border border-slate-200 px-3 py-1.5 text-sm hover:bg-slate-50"
                   >

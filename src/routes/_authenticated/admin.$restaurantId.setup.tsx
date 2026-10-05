@@ -1,0 +1,1003 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
+import { StaffShell, Card } from "@/components/StaffShell";
+import {
+  getRestaurantSetup,
+  createBranch,
+  addTables,
+  regenerateTableCode,
+  updateBranding,
+  getGuestExperience,
+  saveGuestExperience,
+  saveOffer,
+  deleteOffer,
+} from "@/lib/admin.functions";
+import {
+  getMenuBuilder,
+  saveCategory,
+  deleteCategory,
+  saveItem,
+  deleteItem,
+  saveVariant,
+  deleteVariant,
+  savePairing,
+  deletePairing,
+  setSpecial,
+  inviteStaff,
+  removeStaff,
+} from "@/lib/menu.functions";
+
+export const Route = createFileRoute("/_authenticated/admin/$restaurantId/setup")({
+  head: () => ({
+    meta: [
+      { title: "Restaurant setup · TableQR" },
+      { name: "description", content: "Branding, branches, tables, printable QR codes, menu builder and staff." },
+      { property: "og:title", content: "Restaurant setup · TableQR" },
+      { property: "og:description", content: "Set up your menu, tables and QR codes in one place." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: AdminSetup,
+});
+
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+type Tab = "branding" | "tables" | "menu" | "specials" | "pairings" | "guest" | "staff";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Any = any;
+
+function AdminSetup() {
+  const { restaurantId } = Route.useParams();
+  const qc = useQueryClient();
+  const [tab, setTab] = useState<Tab>("branding");
+  const [error, setError] = useState<string | null>(null);
+
+  const loadSetup = useServerFn(getRestaurantSetup);
+  const loadMenu = useServerFn(getMenuBuilder);
+
+  const setup = useQuery({
+    queryKey: ["setup", restaurantId],
+    queryFn: () => loadSetup({ data: { restaurantId } }),
+  });
+  const menu = useQuery({
+    queryKey: ["menu-builder", restaurantId],
+    queryFn: () => loadMenu({ data: { restaurantId } }),
+  });
+
+  const refetchAll = () => {
+    void qc.invalidateQueries({ queryKey: ["setup", restaurantId] });
+    void qc.invalidateQueries({ queryKey: ["menu-builder", restaurantId] });
+  };
+
+  const restaurant = setup.data?.restaurant as Any;
+  const branches = (setup.data?.branches ?? []) as Any[];
+  const tables = (setup.data?.tables ?? []) as Any[];
+  const staff = (setup.data?.staff ?? []) as Any[];
+  const categories = (menu.data?.categories ?? []) as Any[];
+  const items = (menu.data?.items ?? []) as Any[];
+  const variants = (menu.data?.variants ?? []) as Any[];
+  const pairings = (menu.data?.pairings ?? []) as Any[];
+  const specials = (menu.data?.specials ?? []) as Any[];
+
+  const run = <T,>(fn: (v: T) => Promise<unknown>) =>
+    async function (v: T) {
+      setError(null);
+      try {
+        await fn(v);
+        refetchAll();
+      } catch (e) {
+        setError((e as Error).message);
+      }
+    };
+
+  return (
+    <StaffShell
+      title={restaurant?.name ?? "Restaurant setup"}
+      subtitle="Branding, tables, QR codes, menu and staff"
+      actions={
+        <Link
+          to="/admin/$restaurantId/live"
+          params={{ restaurantId }}
+          className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+        >
+          Live orders
+        </Link>
+      }
+    >
+      <div className="mb-5 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {(
+          [
+            ["branding", "Branding"],
+            ["tables", "Branches & QR codes"],
+            ["menu", "Menu builder"],
+            ["specials", "Daily specials"],
+            ["pairings", "Pairing rules"],
+            ["guest", "Guest experience"],
+            ["staff", "Staff"],
+          ] as [Tab, string][]
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            onClick={() => setTab(key)}
+            className={`shrink-0 rounded-xl px-4 py-2 text-sm font-medium ${
+              tab === key ? "bg-indigo-700 text-white" : "bg-white text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {error && <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {(setup.isLoading || menu.isLoading) && <p className="text-sm text-slate-500">Loading…</p>}
+
+      {tab === "branding" && restaurant && (
+        <BrandingTab restaurantId={restaurantId} restaurant={restaurant} onSaved={refetchAll} setError={setError} />
+      )}
+
+      {tab === "tables" && (
+        <TablesTab
+          restaurantId={restaurantId}
+          slug={restaurant?.slug ?? ""}
+          branches={branches}
+          tables={tables}
+          run={run}
+        />
+      )}
+
+      {tab === "menu" && (
+        <MenuTab restaurantId={restaurantId} categories={categories} items={items} variants={variants} run={run} />
+      )}
+
+      {tab === "specials" && (
+        <SpecialsTab restaurantId={restaurantId} items={items} specials={specials} run={run} />
+      )}
+
+      {tab === "pairings" && <PairingsTab restaurantId={restaurantId} pairings={pairings} run={run} />}
+
+      {tab === "guest" && <GuestTab restaurantId={restaurantId} />}
+
+      {tab === "staff" && <StaffTab restaurantId={restaurantId} staff={staff} branches={branches} run={run} />}
+    </StaffShell>
+  );
+}
+
+/* ---------------- Branding ---------------- */
+
+function BrandingTab({
+  restaurantId,
+  restaurant,
+  onSaved,
+  setError,
+}: {
+  restaurantId: string;
+  restaurant: Any;
+  onSaved: () => void;
+  setError: (v: string | null) => void;
+}) {
+  const save = useServerFn(updateBranding);
+  const [name, setName] = useState(restaurant.name ?? "");
+  const [description, setDescription] = useState(restaurant.description ?? "");
+  const [primary, setPrimary] = useState(restaurant.primary_color ?? "#6B1220");
+  const [accent, setAccent] = useState(restaurant.accent_color ?? "#B7862E");
+  const [logoUrl, setLogoUrl] = useState(restaurant.logo_url ?? "");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await save({
+        data: { restaurantId, name, description, primaryColor: primary, accentColor: accent, logoUrl },
+      });
+      onSaved();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+    setBusy(false);
+  }
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
+      <Card>
+        <form onSubmit={submit} className="space-y-4">
+          <Field label="Restaurant name">
+            <input className={input} value={name} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field label="Short description">
+            <textarea
+              className={`${input} min-h-20`}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </Field>
+          <Field label="Logo image URL (optional)">
+            <input className={input} value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} />
+          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Primary colour">
+              <div className="flex items-center gap-2">
+                <input type="color" value={primary} onChange={(e) => setPrimary(e.target.value)} className="h-10 w-14" />
+                <input className={input} value={primary} onChange={(e) => setPrimary(e.target.value)} />
+              </div>
+            </Field>
+            <Field label="Accent colour (prices)">
+              <div className="flex items-center gap-2">
+                <input type="color" value={accent} onChange={(e) => setAccent(e.target.value)} className="h-10 w-14" />
+                <input className={input} value={accent} onChange={(e) => setAccent(e.target.value)} />
+              </div>
+            </Field>
+          </div>
+          <button className={primaryBtn} disabled={busy}>
+            {busy ? "Saving…" : "Save branding"}
+          </button>
+        </form>
+      </Card>
+
+      <Card>
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">Guest view preview</p>
+        <div className="mt-3 overflow-hidden rounded-2xl border border-slate-200">
+          <div className="flex items-center gap-3 p-4" style={{ backgroundColor: primary, color: "#fff" }}>
+            <div
+              className="grid h-10 w-10 place-items-center rounded-full font-semibold"
+              style={{ backgroundColor: accent }}
+            >
+              {(name || "R").charAt(0)}
+            </div>
+            <div>
+              <p className="text-base font-semibold" style={{ fontFamily: "Georgia, serif" }}>
+                {name || "Your restaurant"}
+              </p>
+              <p className="text-[10px] uppercase tracking-[0.18em] opacity-80">Branch · Table 1</p>
+            </div>
+          </div>
+          <div className="space-y-2 p-4" style={{ backgroundColor: "#F7F4EE" }}>
+            <div className="flex items-center justify-between rounded-xl bg-white p-3">
+              <span className="text-sm">Sample dish</span>
+              <span className="text-sm font-semibold" style={{ color: accent }}>
+                AED 45
+              </span>
+            </div>
+          </div>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+/* ---------------- Branches, tables & QR ---------------- */
+
+function TablesTab({
+  restaurantId,
+  slug,
+  branches,
+  tables,
+  run,
+}: {
+  restaurantId: string;
+  slug: string;
+  branches: Any[];
+  tables: Any[];
+  run: Any;
+}) {
+  const addBranch = useServerFn(createBranch);
+  const addTablesFn = useServerFn(addTables);
+  const regen = useServerFn(regenerateTableCode);
+
+  const [branchName, setBranchName] = useState("");
+  const [branchAddress, setBranchAddress] = useState("");
+  const [selectedBranch, setSelectedBranch] = useState<string>(branches[0]?.id ?? "");
+  const [count, setCount] = useState(4);
+
+  const branchId = selectedBranch || branches[0]?.id || "";
+  const branchTables = tables.filter((t) => t.branch_id === branchId);
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const urlFor = (t: Any) => `${origin}/order/${slug}/${t.branch_id}/${t.id}?token=${t.qr_token}`;
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <h2 className="text-base font-semibold">Branches</h2>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {branches.map((b) => (
+            <button
+              key={b.id}
+              onClick={() => setSelectedBranch(b.id)}
+              className={`rounded-xl px-3 py-2 text-sm ${
+                b.id === branchId ? "bg-slate-900 text-white" : "border border-slate-200 text-slate-700"
+              }`}
+            >
+              {b.name}
+            </button>
+          ))}
+        </div>
+        <form
+          className="mt-4 flex flex-wrap items-end gap-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            await run(() => addBranch({ data: { restaurantId, name: branchName, address: branchAddress } }))(null);
+            setBranchName("");
+            setBranchAddress("");
+          }}
+        >
+          <Field label="New branch name">
+            <input className={input} value={branchName} onChange={(e) => setBranchName(e.target.value)} />
+          </Field>
+          <Field label="Address">
+            <input className={input} value={branchAddress} onChange={(e) => setBranchAddress(e.target.value)} />
+          </Field>
+          <button className={primaryBtn}>Add branch</button>
+        </form>
+      </Card>
+
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold">Tables & printable QR codes</h2>
+            <p className="text-sm text-slate-500">
+              {branchTables.length} table{branchTables.length === 1 ? "" : "s"} in this branch
+            </p>
+          </div>
+          <div className="flex items-end gap-2">
+            <Field label="Add tables">
+              <input
+                type="number"
+                min={1}
+                max={50}
+                className={`${input} w-24`}
+                value={count}
+                onChange={(e) => setCount(Number(e.target.value))}
+              />
+            </Field>
+            <button
+              className={primaryBtn}
+              onClick={() => run(() => addTablesFn({ data: { restaurantId, branchId, count } }))(null)}
+            >
+              Add
+            </button>
+            <button className={secondaryBtn} onClick={() => window.print()}>
+              Print all QR codes
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {branchTables.map((t) => (
+            <div key={t.id} className="rounded-2xl border border-slate-200 p-4 text-center">
+              <p className="text-sm font-semibold">Table {t.table_number}</p>
+              <div className="mt-3 flex justify-center">
+                <QRCodeSVG value={urlFor(t)} size={148} level="M" />
+              </div>
+              <p className="mt-3 break-all text-[10px] text-slate-400">{urlFor(t)}</p>
+              <button
+                className="mt-2 text-xs font-medium text-indigo-700 hover:underline print:hidden"
+                onClick={() => run(() => regen({ data: { restaurantId, tableId: t.id } }))(null)}
+              >
+                Regenerate code
+              </button>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+/* ---------------- Menu builder ---------------- */
+
+function MenuTab({
+  restaurantId,
+  categories,
+  items,
+  variants,
+  run,
+}: {
+  restaurantId: string;
+  categories: Any[];
+  items: Any[];
+  variants: Any[];
+  run: Any;
+}) {
+  const saveCat = useServerFn(saveCategory);
+  const delCat = useServerFn(deleteCategory);
+  const saveIt = useServerFn(saveItem);
+  const delIt = useServerFn(deleteItem);
+  const saveVar = useServerFn(saveVariant);
+  const delVar = useServerFn(deleteVariant);
+
+  const [catName, setCatName] = useState("");
+  const [catIcon, setCatIcon] = useState("");
+  const [openItem, setOpenItem] = useState<string | null>(null);
+  const [draft, setDraft] = useState({
+    name: "",
+    basePrice: 0,
+    categoryId: categories[0]?.id ?? "",
+    groupTag: "",
+    notes: "",
+    isSpicy: false,
+    isVeg: false,
+    isPopular: false,
+  });
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <h2 className="text-base font-semibold">Categories</h2>
+        <div className="mt-3 space-y-2">
+          {categories.map((c) => (
+            <div key={c.id} className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2">
+              <span className="text-sm">
+                {c.icon} {c.name}
+              </span>
+              <button
+                className="text-xs text-red-600 hover:underline"
+                onClick={() => run(() => delCat({ data: { restaurantId, id: c.id } }))(null)}
+              >
+                Remove
+              </button>
+            </div>
+          ))}
+        </div>
+        <form
+          className="mt-4 flex flex-wrap items-end gap-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            await run(() =>
+              saveCat({ data: { restaurantId, name: catName, icon: catIcon, sortOrder: categories.length } }),
+            )(null);
+            setCatName("");
+            setCatIcon("");
+          }}
+        >
+          <Field label="Category name">
+            <input className={input} value={catName} onChange={(e) => setCatName(e.target.value)} />
+          </Field>
+          <Field label="Icon (emoji)">
+            <input className={`${input} w-20`} value={catIcon} onChange={(e) => setCatIcon(e.target.value)} />
+          </Field>
+          <button className={primaryBtn}>Add category</button>
+        </form>
+      </Card>
+
+      <Card>
+        <h2 className="text-base font-semibold">Add a dish</h2>
+        <form
+          className="mt-3 grid gap-3 sm:grid-cols-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            await run(() =>
+              saveIt({
+                data: {
+                  restaurantId,
+                  categoryId: draft.categoryId || null,
+                  name: draft.name,
+                  basePrice: Number(draft.basePrice),
+                  notes: draft.notes,
+                  groupTag: draft.groupTag,
+                  isSpicy: draft.isSpicy,
+                  isVeg: draft.isVeg,
+                  isPopular: draft.isPopular,
+                  isActive: true,
+                  dayTags: [],
+                },
+              }),
+            )(null);
+            setDraft({ ...draft, name: "", basePrice: 0, notes: "" });
+          }}
+        >
+          <Field label="Name">
+            <input className={input} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+          </Field>
+          <Field label="Base price">
+            <input
+              type="number"
+              className={input}
+              value={draft.basePrice}
+              onChange={(e) => setDraft({ ...draft, basePrice: Number(e.target.value) })}
+            />
+          </Field>
+          <Field label="Category">
+            <select
+              className={input}
+              value={draft.categoryId}
+              onChange={(e) => setDraft({ ...draft, categoryId: e.target.value })}
+            >
+              <option value="">No category</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Group tag (powers recommendations)">
+            <input
+              className={input}
+              placeholder="grilled, rice, drink, dessert…"
+              value={draft.groupTag}
+              onChange={(e) => setDraft({ ...draft, groupTag: e.target.value })}
+            />
+          </Field>
+          <Field label="Availability note">
+            <input className={input} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} />
+          </Field>
+          <div className="flex items-end gap-4 text-sm">
+            <Check label="Spicy" v={draft.isSpicy} on={(v) => setDraft({ ...draft, isSpicy: v })} />
+            <Check label="Veg" v={draft.isVeg} on={(v) => setDraft({ ...draft, isVeg: v })} />
+            <Check label="Popular" v={draft.isPopular} on={(v) => setDraft({ ...draft, isPopular: v })} />
+          </div>
+          <div className="sm:col-span-2">
+            <button className={primaryBtn}>Add dish</button>
+          </div>
+        </form>
+      </Card>
+
+      <Card>
+        <h2 className="text-base font-semibold">Dishes</h2>
+        <div className="mt-3 space-y-2">
+          {items.map((i) => {
+            const vs = variants.filter((v) => v.menu_item_id === i.id);
+            const open = openItem === i.id;
+            return (
+              <div key={i.id} className="rounded-xl border border-slate-200">
+                <div className="flex items-center gap-3 px-3 py-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">
+                      {i.name} {!i.is_active && <span className="text-xs text-slate-400">(hidden)</span>}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      AED {Number(i.base_price).toFixed(0)}
+                      {i.group_tag ? ` · ${i.group_tag}` : ""}
+                      {vs.length ? ` · ${vs.length} variants` : ""}
+                    </p>
+                  </div>
+                  <button className="text-xs text-indigo-700" onClick={() => setOpenItem(open ? null : i.id)}>
+                    Variants
+                  </button>
+                  <button
+                    className="text-xs text-red-600"
+                    onClick={() => run(() => delIt({ data: { restaurantId, id: i.id } }))(null)}
+                  >
+                    Hide
+                  </button>
+                </div>
+                {open && (
+                  <div className="space-y-2 border-t border-slate-100 px-3 py-3">
+                    {vs.map((v) => (
+                      <div key={v.id} className="flex items-center justify-between text-sm">
+                        <span>
+                          {v.variant_name} — AED {Number(v.price).toFixed(0)}
+                        </span>
+                        <button
+                          className="text-xs text-red-600"
+                          onClick={() => run(() => delVar({ data: { restaurantId, id: v.id } }))(null)}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+                    <VariantForm
+                      onAdd={(variantName, price) =>
+                        run(() => saveVar({ data: { restaurantId, menuItemId: i.id, variantName, price } }))(null)
+                      }
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function VariantForm({ onAdd }: { onAdd: (name: string, price: number) => void }) {
+  const [name, setName] = useState("");
+  const [price, setPrice] = useState(0);
+  return (
+    <form
+      className="flex flex-wrap items-end gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onAdd(name, price);
+        setName("");
+        setPrice(0);
+      }}
+    >
+      <Field label="Variant">
+        <input className={input} placeholder="Half / Full" value={name} onChange={(e) => setName(e.target.value)} />
+      </Field>
+      <Field label="Price">
+        <input
+          type="number"
+          className={`${input} w-24`}
+          value={price}
+          onChange={(e) => setPrice(Number(e.target.value))}
+        />
+      </Field>
+      <button className={secondaryBtn}>Add variant</button>
+    </form>
+  );
+}
+
+/* ---------------- Specials ---------------- */
+
+function SpecialsTab({
+  restaurantId,
+  items,
+  specials,
+  run,
+}: {
+  restaurantId: string;
+  items: Any[];
+  specials: Any[];
+  run: Any;
+}) {
+  const setSp = useServerFn(setSpecial);
+  const [day, setDay] = useState(new Date().getDay());
+  const chosen = specials.filter((s) => s.day_of_week === day).map((s) => s.menu_item_id);
+
+  return (
+    <Card>
+      <h2 className="text-base font-semibold">Today's special, by day</h2>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {DAYS.map((d, idx) => (
+          <button
+            key={d}
+            onClick={() => setDay(idx)}
+            className={`rounded-xl px-3 py-2 text-sm ${
+              idx === day ? "bg-slate-900 text-white" : "border border-slate-200 text-slate-700"
+            }`}
+          >
+            {d}
+          </button>
+        ))}
+      </div>
+      <div className="mt-4 space-y-2">
+        {items
+          .filter((i) => i.is_active)
+          .map((i) => {
+            const on = chosen.includes(i.id);
+            return (
+              <label key={i.id} className="flex items-center gap-3 rounded-xl border border-slate-200 px-3 py-2">
+                <input
+                  type="checkbox"
+                  checked={on}
+                  onChange={() =>
+                    run(() => setSp({ data: { restaurantId, dayOfWeek: day, menuItemId: i.id, add: !on } }))(null)
+                  }
+                />
+                <span className="text-sm">{i.name}</span>
+              </label>
+            );
+          })}
+      </div>
+    </Card>
+  );
+}
+
+/* ---------------- Pairings ---------------- */
+
+function PairingsTab({ restaurantId, pairings, run }: { restaurantId: string; pairings: Any[]; run: Any }) {
+  const add = useServerFn(savePairing);
+  const del = useServerFn(deletePairing);
+  const [source, setSource] = useState("");
+  const [target, setTarget] = useState("");
+  const [reason, setReason] = useState("");
+
+  return (
+    <Card>
+      <h2 className="text-base font-semibold">Pairing rules</h2>
+      <p className="text-sm text-slate-500">
+        When a guest adds a dish from the first group, suggest something from the second.
+      </p>
+      <div className="mt-3 space-y-2">
+        {pairings.map((p) => (
+          <div key={p.id} className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2">
+            <span className="text-sm">
+              {p.source_group} → {p.target_group}
+              <span className="ml-2 text-xs text-slate-500">{p.reason}</span>
+            </span>
+            <button
+              className="text-xs text-red-600"
+              onClick={() => run(() => del({ data: { restaurantId, id: p.id } }))(null)}
+            >
+              Remove
+            </button>
+          </div>
+        ))}
+      </div>
+      <form
+        className="mt-4 flex flex-wrap items-end gap-2"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          await run(() => add({ data: { restaurantId, sourceGroup: source, targetGroup: target, reason } }))(null);
+          setSource("");
+          setTarget("");
+          setReason("");
+        }}
+      >
+        <Field label="When they add">
+          <input className={input} value={source} onChange={(e) => setSource(e.target.value)} />
+        </Field>
+        <Field label="Suggest">
+          <input className={input} value={target} onChange={(e) => setTarget(e.target.value)} />
+        </Field>
+        <Field label="Reason shown to guests">
+          <input className={input} value={reason} onChange={(e) => setReason(e.target.value)} />
+        </Field>
+        <button className={primaryBtn}>Add rule</button>
+      </form>
+    </Card>
+  );
+}
+
+/* ---------------- Staff ---------------- */
+
+function StaffTab({
+  restaurantId,
+  staff,
+  branches,
+  run,
+}: {
+  restaurantId: string;
+  staff: Any[];
+  branches: Any[];
+  run: Any;
+}) {
+  const invite = useServerFn(inviteStaff);
+  const remove = useServerFn(removeStaff);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [role, setRole] = useState<"manager" | "waiter" | "kitchen" | "cashier">("waiter");
+  const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <h2 className="text-base font-semibold">Staff accounts</h2>
+        <div className="mt-3 space-y-2">
+          {staff.map((s) => (
+            <div key={s.id} className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2">
+              <span className="text-sm">
+                {s.email ?? "Staff member"}
+                <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs capitalize">{s.role}</span>
+              </span>
+              <button
+                className="text-xs text-red-600"
+                onClick={() => run(() => remove({ data: { restaurantId, id: s.id } }))(null)}
+              >
+                Remove
+              </button>
+            </div>
+          ))}
+          {staff.length === 0 && <p className="text-sm text-slate-500">No staff added yet.</p>}
+        </div>
+      </Card>
+
+      <Card>
+        <h2 className="text-base font-semibold">Create a staff login</h2>
+        <p className="text-sm text-slate-500">
+          Share the email and password with them — kitchen devices usually use one shared login per branch.
+        </p>
+        <form
+          className="mt-3 grid gap-3 sm:grid-cols-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            await run(() => invite({ data: { restaurantId, email, password, role, branchId: branchId || null } }))(null);
+            setEmail("");
+            setPassword("");
+          }}
+        >
+          <Field label="Email">
+            <input className={input} value={email} onChange={(e) => setEmail(e.target.value)} />
+          </Field>
+          <Field label="Temporary password">
+            <input className={input} value={password} onChange={(e) => setPassword(e.target.value)} />
+          </Field>
+          <Field label="Role">
+            <select className={input} value={role} onChange={(e) => setRole(e.target.value as typeof role)}>
+              <option value="manager">Manager</option>
+              <option value="waiter">Waiter</option>
+              <option value="kitchen">Kitchen</option>
+              <option value="cashier">Cashier</option>
+            </select>
+          </Field>
+          <Field label="Branch">
+            <select className={input} value={branchId} onChange={(e) => setBranchId(e.target.value)}>
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <div className="sm:col-span-2">
+            <button className={primaryBtn}>Create login</button>
+          </div>
+        </form>
+      </Card>
+    </div>
+  );
+}
+
+/* ---------------- shared bits ---------------- */
+
+const input =
+  "w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500";
+const primaryBtn = "rounded-xl bg-indigo-700 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-800";
+const secondaryBtn =
+  "rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50";
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block text-sm">
+      <span className="mb-1 block text-xs font-medium text-slate-500">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function Check({ label, v, on }: { label: string; v: boolean; on: (v: boolean) => void }) {
+  return (
+    <label className="flex items-center gap-2">
+      <input type="checkbox" checked={v} onChange={(e) => on(e.target.checked)} />
+      {label}
+    </label>
+  );
+}
+
+/* ---------------- Guest experience ---------------- */
+
+function GuestTab({ restaurantId }: { restaurantId: string }) {
+  const qc = useQueryClient();
+  const load = useServerFn(getGuestExperience);
+  const saveSettings = useServerFn(saveGuestExperience);
+  const addOffer = useServerFn(saveOffer);
+  const removeOffer = useServerFn(deleteOffer);
+
+  const q = useQuery({
+    queryKey: ["guest-experience", restaurantId],
+    queryFn: () => load({ data: { restaurantId } }),
+  });
+
+  const [form, setForm] = useState<Any>(null);
+  const [offer, setOffer] = useState({ kind: "promotion", title: "", body: "" });
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const settings = form ?? q.data?.settings;
+  const offers = (q.data?.offers ?? []) as Any[];
+  const refresh = () => qc.invalidateQueries({ queryKey: ["guest-experience", restaurantId] });
+
+  if (!settings) return <p className="text-sm text-slate-500">Loading…</p>;
+
+  return (
+    <div className="space-y-5">
+      <Card>
+        <h2 className="text-base font-semibold">How orders reach the kitchen</h2>
+        <div className="mt-3 flex gap-2">
+          {[
+            [true, "Straight to the kitchen"],
+            [false, "A waiter confirms first"],
+          ].map(([value, label]) => (
+            <button
+              key={String(value)}
+              onClick={() => setForm({ ...settings, autoSendToKitchen: value })}
+              className={`rounded-xl px-4 py-2 text-sm font-medium ${
+                settings.autoSendToKitchen === value ? "bg-indigo-700 text-white" : "bg-slate-100 text-slate-600"
+              }`}
+            >
+              {label as string}
+            </button>
+          ))}
+        </div>
+
+        <h3 className="mt-6 text-sm font-semibold">Free WiFi shown after ordering</h3>
+        <div className="mt-2 grid gap-3 sm:grid-cols-2">
+          <input
+            value={settings.wifiSsid}
+            onChange={(e) => setForm({ ...settings, wifiSsid: e.target.value })}
+            placeholder="Network name"
+            className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+          />
+          <input
+            value={settings.wifiPassword}
+            onChange={(e) => setForm({ ...settings, wifiPassword: e.target.value })}
+            placeholder="Password"
+            className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+          />
+        </div>
+
+        <h3 className="mt-6 text-sm font-semibold">Reward points per AED spent</h3>
+        <input
+          type="number"
+          step="0.1"
+          value={settings.loyaltyPointsPerCurrency}
+          onChange={(e) => setForm({ ...settings, loyaltyPointsPerCurrency: Number(e.target.value) })}
+          className="mt-2 w-32 rounded-xl border border-slate-200 px-3 py-2 text-sm"
+        />
+
+        <div className="mt-6 flex items-center gap-3">
+          <button
+            onClick={async () => {
+              await saveSettings({ data: { restaurantId, ...settings } });
+              setMsg("Saved");
+              setForm(null);
+              void refresh();
+            }}
+            className="rounded-xl bg-indigo-700 px-4 py-2 text-sm font-semibold text-white"
+          >
+            Save settings
+          </button>
+          {msg && <span className="text-sm text-emerald-700">{msg}</span>}
+        </div>
+      </Card>
+
+      <Card>
+        <h2 className="text-base font-semibold">Offers shown after guests order</h2>
+        <p className="mt-1 text-sm text-slate-500">Promotions, catering, private parties and events.</p>
+        <div className="mt-4 space-y-2">
+          {offers.map((o) => (
+            <div key={o.id} className="flex items-start gap-3 rounded-xl border border-slate-200 p-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs uppercase tracking-[0.14em] text-slate-400">{o.kind}</p>
+                <p className="text-sm font-medium">{o.title}</p>
+                {o.body && <p className="text-sm text-slate-500">{o.body}</p>}
+              </div>
+              <button
+                onClick={async () => {
+                  await removeOffer({ data: { restaurantId, id: o.id } });
+                  void refresh();
+                }}
+                className="text-sm text-red-700"
+              >
+                Remove
+              </button>
+            </div>
+          ))}
+          {offers.length === 0 && <p className="text-sm text-slate-500">No offers yet.</p>}
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-[160px_1fr]">
+          <select
+            value={offer.kind}
+            onChange={(e) => setOffer({ ...offer, kind: e.target.value })}
+            className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+          >
+            <option value="promotion">Promotion</option>
+            <option value="catering">Catering</option>
+            <option value="events">Parties & events</option>
+          </select>
+          <input
+            value={offer.title}
+            onChange={(e) => setOffer({ ...offer, title: e.target.value })}
+            placeholder="Title"
+            className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+          />
+          <textarea
+            value={offer.body}
+            onChange={(e) => setOffer({ ...offer, body: e.target.value })}
+            placeholder="Details"
+            className="rounded-xl border border-slate-200 px-3 py-2 text-sm sm:col-span-2"
+          />
+        </div>
+        <button
+          onClick={async () => {
+            await addOffer({ data: { restaurantId, ...offer } });
+            setOffer({ kind: "promotion", title: "", body: "" });
+            void refresh();
+          }}
+          className="mt-3 rounded-xl bg-indigo-700 px-4 py-2 text-sm font-semibold text-white"
+        >
+          Add offer
+        </button>
+      </Card>
+    </div>
+  );
+}

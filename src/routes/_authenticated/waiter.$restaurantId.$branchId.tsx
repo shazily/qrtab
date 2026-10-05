@@ -171,6 +171,7 @@ function Waiter() {
     <StaffShell
       title="Waiter order board"
       subtitle={`${orderRows.length} live ${orderRows.length === 1 ? "order" : "orders"} · ${urgentCount} need attention`}
+      history={{ restaurantId, branchId }}
       actions={
         <Button className="h-12 touch-manipulation select-none px-5 text-base font-bold" onClick={() => { setTaking(true); setOpenTable(null); }}>
           <CirclePlus /> Take order
