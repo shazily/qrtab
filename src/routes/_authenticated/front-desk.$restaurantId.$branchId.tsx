@@ -52,7 +52,11 @@ function FrontDesk() {
   });
 
   return (
-    <StaffShell title="Front desk" subtitle="Every table in this branch">
+    <StaffShell
+      title="Front desk"
+      subtitle="Tickets, payments and closing tables for this branch"
+      history={{ restaurantId, branchId }}
+    >
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 print:hidden">
         {rows.map((r) => (
           <button

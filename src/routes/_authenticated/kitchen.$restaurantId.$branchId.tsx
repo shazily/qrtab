@@ -171,6 +171,7 @@ function Kitchen() {
     <StaffShell
       title="Kitchen order board"
       subtitle={`${rows.length} active ${rows.length === 1 ? "order" : "orders"} · updates every 5 seconds`}
+      history={{ restaurantId, branchId }}
     >
       {floor.data?.demoMode && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3">

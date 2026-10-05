@@ -127,7 +127,7 @@ function ManagerFloor() {
           Analytics
         </Link>
         <Link
-          to="/admin/$restaurantId"
+          to="/admin/$restaurantId/setup"
           params={{ restaurantId }}
           className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
         >

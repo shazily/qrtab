@@ -2,7 +2,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useState, type ReactNode } from "react";
-import { ExternalLink, LogOut, Menu, PanelsTopLeft } from "lucide-react";
+import { ExternalLink, History, LogOut, Menu, PanelsTopLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { BrandMark } from "@/components/PublicChrome";
@@ -14,12 +14,14 @@ export function StaffShell({
   actions,
   children,
   managerRestaurantId,
+  history,
 }: {
   title: string;
   subtitle?: string;
   actions?: ReactNode;
   children: ReactNode;
   managerRestaurantId?: string;
+  history?: { restaurantId: string; branchId: string };
 }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -57,6 +59,11 @@ export function StaffShell({
           </div>
           <div className="col-start-3 row-start-1 flex items-center gap-2">
             <div className="hidden items-center gap-1 md:flex">
+              {history && (
+                <Button asChild variant="ghost" size="sm">
+                  <Link to="/orders/$restaurantId/$branchId" params={history}><History /> Order history</Link>
+                </Button>
+              )}
               <Button asChild variant="ghost" size="sm"><Link to="/home"><PanelsTopLeft /> Screens</Link></Button>
               <Button asChild variant="ghost" size="sm"><Link to="/"><ExternalLink /> Public site</Link></Button>
             </div>
