@@ -37,6 +37,8 @@ export const Route = createFileRoute("/_authenticated/admin/$restaurantId/setup"
       { name: "description", content: "Branding, branches, tables, printable QR codes, menu builder and staff." },
       { property: "og:title", content: "Restaurant setup · TableQR" },
       { property: "og:description", content: "Set up your menu, tables and QR codes in one place." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AdminSetup,
@@ -98,11 +100,11 @@ function AdminSetup() {
       subtitle="Branding, tables, QR codes, menu and staff"
       actions={
         <Link
-          to="/admin/$restaurantId/floor"
+          to="/admin/$restaurantId/live"
           params={{ restaurantId }}
           className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
         >
-          Manager floor
+          Live orders
         </Link>
       }
     >
