@@ -120,7 +120,7 @@ export function StaffOrderCard({
       </header>
 
       <div className="divide-y divide-current/10 bg-card">
-        {displayItems.map((item) => {
+        {(isUpdating ? displayItems : items).map((item: DisplayItem) => {
           const itemState = itemDetails[item.status] ?? { label: "Queued", className: "bg-status-queued text-status-queued-foreground", dot: "bg-status-queued-foreground", active: true };
           return (
             <div key={item.id} className={cn("min-w-0 overflow-hidden", item.changeState === "new" && "staff-item-in", item.changeState === "removed" && "staff-item-out")}>

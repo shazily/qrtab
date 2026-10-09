@@ -2,7 +2,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useState, type ReactNode } from "react";
-import { ExternalLink, History, LogOut, Menu, PanelsTopLeft } from "lucide-react";
+import { ExternalLink, History, LogOut, Menu, PanelLeftClose, PanelLeftOpen, PanelsTopLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { BrandMark } from "@/components/PublicChrome";
@@ -29,6 +29,7 @@ export function StaffShell({
   const navRestaurant = managerRestaurantId ?? ctxRestaurant;
   const embed = useRouterState({ select: (s) => s.location.searchStr.includes("embed=1") });
   const [open, setOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   async function signOut() {
     await queryClient.cancelQueries();
@@ -47,8 +48,13 @@ export function StaffShell({
         <div className={`mx-auto grid ${navRestaurant ? "max-w-[1600px]" : "max-w-6xl"} grid-cols-[auto_1fr_auto] items-center gap-3 px-4 py-3`}>
           <div className="flex items-center gap-2">
             {navRestaurant && (
-              <Button variant="ghost" size="icon" className="size-11 lg:hidden" aria-label="Open manager menu" onClick={() => setOpen(true)}>
-                <Menu />
+              <Button variant="outline" className="h-12 gap-2 px-3 lg:hidden" aria-label="Open manager menu" aria-expanded={open} aria-controls="manager-drawer" onClick={() => setOpen(true)}>
+                <Menu /> Menu
+              </Button>
+            )}
+            {navRestaurant && (
+              <Button variant="outline" size="icon" className="hidden size-12 lg:inline-flex" title={sidebarOpen ? "Close manager menu" : "Open manager menu"} aria-label={sidebarOpen ? "Close manager menu" : "Open manager menu"} aria-expanded={sidebarOpen} aria-controls="manager-sidebar" onClick={() => setSidebarOpen((value) => !value)}>
+                {sidebarOpen ? <PanelLeftClose /> : <PanelLeftOpen />}
               </Button>
             )}
             <Link to="/home" aria-label="Staff screens"><BrandMark compact /></Link>
@@ -74,12 +80,15 @@ export function StaffShell({
       </header>
       {navRestaurant ? (
         <div className="mx-auto flex w-full max-w-[1600px] flex-1">
-          <aside className="sticky top-[65px] hidden h-[calc(100vh-65px)] w-60 shrink-0 overflow-y-auto border-r border-border/70 bg-card/60 p-3 lg:block">
-            <p className="px-3 pb-2 pt-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Manager</p>
+          <aside id="manager-sidebar" className={`sticky top-[65px] hidden h-[calc(100vh-65px)] w-60 shrink-0 overflow-y-auto border-r border-border/70 bg-card/60 p-3 ${sidebarOpen ? "lg:block" : ""}`}>
+            <div className="mb-2 flex items-center justify-between px-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Manager menu</p>
+              <Button variant="ghost" size="icon" className="size-10" title="Close manager menu" aria-label="Collapse manager sidebar" onClick={() => setSidebarOpen(false)}><PanelLeftClose /></Button>
+            </div>
             <ManagerNav restaurantId={navRestaurant} />
           </aside>
           <Sheet open={open} onOpenChange={setOpen}>
-            <SheetContent side="left" className="w-72 p-4">
+            <SheetContent id="manager-drawer" side="left" className="w-72 p-4">
               <SheetHeader><SheetTitle>Manager menu</SheetTitle></SheetHeader>
               <div className="mt-4"><ManagerNav restaurantId={navRestaurant} onNavigate={() => setOpen(false)} /></div>
             </SheetContent>
