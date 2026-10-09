@@ -7,6 +7,7 @@ import { StaffShell, Card } from "@/components/StaffShell";
 import { getFloor } from "@/lib/staff.functions";
 import { getBookings } from "@/lib/manager.functions";
 import { minutesSince, money, type Any } from "@/components/floor";
+import { withDemoFloor } from "@/components/demo-floor";
 import { useBranchPicker } from "./admin.$restaurantId.live";
 
 export const Route = createFileRoute("/_authenticated/admin/$restaurantId/tables")({
@@ -46,9 +47,10 @@ function TablesView() {
   });
   const bookings = useQuery({ queryKey: ["bookings", restaurantId], queryFn: () => loadBookings({ data: { restaurantId } }) });
 
-  const tables = (floor.data?.tables ?? []) as Any[];
-  const sessions = (floor.data?.sessions ?? []) as Any[];
-  const orders = (floor.data?.orders ?? []) as Any[];
+  const data = withDemoFloor(floor.data as Any, floor.data?.demoMode === true);
+  const tables = (data?.tables ?? []) as Any[];
+  const sessions = (data?.sessions ?? []) as Any[];
+  const orders = (data?.orders ?? []) as Any[];
 
   const rows = tables.map((table) => {
     const active = sessions.find((s) => s.table_id === table.id && s.status === "active");
@@ -61,6 +63,7 @@ function TablesView() {
     const total = items.reduce((s, i) => s + Number(i.unit_price) * i.quantity, 0);
     let state: TState = "free";
     if (!active && recentClosed) state = "leaving";
+    else if (active && active.demo_simulated && own.every((o) => o.is_printed)) state = "billed";
     else if (active) {
       const allServed = items.length > 0 && items.every((i) => i.status === "served");
       if (own.length === 0 || own.some((o) => o.approval_status === "pending")) state = "ordering";
