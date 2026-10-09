@@ -14,3 +14,5 @@
 - Demo behavior must require both `restaurants.is_demo = true` and a `@tableqr-demo.app` account so simulations can never run for real tenants.
 - Manager pages share a side menu via ManagerNavContext (admin layout) or StaffShell's managerRestaurantId prop; staff boards render chrome-less with ?embed=1 so the Live orders page can show them side by side.
 - Manager entry links open Live orders; restaurant setup is the final sidebar destination so operational screens remain primary.
+- Demo waiter and kitchen boards share a browser-local feed in `demo-orders`; only enable it from the server's dual-gated demoMode so simulated actions never reach real-order endpoints.
+- StaffShell owns manager navigation open/close controls on every screen so entry and navigation remain consistent.
