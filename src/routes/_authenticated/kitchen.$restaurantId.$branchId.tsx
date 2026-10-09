@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { OrderStaffActions } from "@/components/OrderStaffActions";
 import { getFloor, advanceItem } from "@/lib/staff.functions";
 import { buildOrderRows, type Any } from "@/components/floor";
+import { useDemoOrders } from "@/components/demo-orders";
 
 export const Route = createFileRoute("/_authenticated/kitchen/$restaurantId/$branchId")({
   head: () => ({
@@ -52,14 +53,7 @@ function Kitchen() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["floor", branchId] }),
   });
 
-  const [demoTickets, setDemoTickets] = useState<DemoTicket[]>(() => initialDemoTickets());
-  useEffect(() => {
-    if (!floor.data?.demoMode) return;
-    const timer = window.setInterval(() => {
-      setDemoTickets((current) => advanceDemoTickets(current));
-    }, 7000);
-    return () => window.clearInterval(timer);
-  }, [floor.data?.demoMode]);
+  const { tickets: demoTickets, change: changeDemo } = useDemoOrders(floor.data?.demoMode === true, restaurantId, branchId);
 
   const realRows = buildOrderRows(
     (floor.data?.tables ?? []) as Any[],
@@ -69,7 +63,7 @@ function Kitchen() {
     .map((row) => ({ ...row, kitchenState: kitchenState(row.items) }))
     .filter((row) => row.kitchenState !== null);
   const demoRows = floor.data?.demoMode
-    ? demoTickets.map((ticket) => ({
+    ? demoTickets.filter((ticket) => ticket.order.approval_status === "accepted").map((ticket) => ({
         order: ticket.order,
         session: { id: `demo-session-${ticket.order.id}`, status: "active" },
         table: { id: `demo-table-${ticket.tableNumber}`, table_number: ticket.tableNumber },
@@ -123,7 +117,7 @@ function Kitchen() {
           size="lg"
           variant={item.status === "queued" ? "default" : "secondary"}
           className="h-14 min-w-14 shrink-0 touch-manipulation select-none px-4 text-base font-bold"
-          onClick={() => setDemoTickets((current) => updateDemoItem(current, item.id, next))}
+          onClick={() => { const ticket = demoTickets.find((entry) => entry.order.order_items.some((dish: Any) => dish.id === item.id)); if (ticket) changeDemo(ticket.order.id, next, item.id); }}
         >
           {item.status === "queued" ? <Play /> : <CircleCheck />}
           <span className="hidden sm:inline">{item.status === "queued" ? "Start" : "Ready"}</span>
@@ -158,7 +152,7 @@ function Kitchen() {
       >
         {"simulated" in row && row.simulated ? (
           <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
-            <Sparkles className="h-4 w-4" /> Demo ticket · use the dish controls above
+            <Sparkles className="h-4 w-4" /> Simulated order
           </div>
         ) : (
           <OrderStaffActions restaurantId={restaurantId} branchId={branchId} order={row.order} tableNumber={row.table.table_number} current={state} />

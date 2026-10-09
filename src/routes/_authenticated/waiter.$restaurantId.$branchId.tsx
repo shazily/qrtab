@@ -2,11 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
-import { Ban, BellRing, Check, CirclePlus, Clock3, Plus, Utensils } from "lucide-react";
+import { Ban, BellRing, Check, CirclePlus, Clock3, Plus, Radio, Utensils } from "lucide-react";
 import { StaffShell } from "@/components/StaffShell";
 import { StaffOrderCard, OrderLane, type StaffOrderState } from "@/components/StaffOrderCard";
 import { Button } from "@/components/ui/button";
 import { OrderStaffActions } from "@/components/OrderStaffActions";
+import { useDemoOrders } from "@/components/demo-orders";
 import {
   getFloor,
   serveOrderItems,
@@ -62,13 +63,19 @@ function Waiter() {
     activeSessions,
     (floor.data?.orders ?? []) as Any[],
   );
-  const orderRows = buildOrderRows(
+  const { tickets: demoTickets, change: changeDemo } = useDemoOrders(floor.data?.demoMode === true, restaurantId, branchId);
+  const realOrderRows = buildOrderRows(
     (floor.data?.tables ?? []) as Any[],
     (floor.data?.sessions ?? []) as Any[],
     (floor.data?.orders ?? []) as Any[],
   )
     .filter((row) => row.session.status === "active" || (row.session.closed_at && Date.now() - new Date(row.session.closed_at).getTime() < 12 * 60 * 60 * 1000))
     .map((row) => ({ ...row, state: (row.session.status === "closed" ? "paid" : orderState(row.order)) as StaffOrderState }));
+  const orderRows = [...realOrderRows, ...demoTickets.map((ticket) => ({
+    order: ticket.order, session: { id: `demo-session-${ticket.order.id}`, status: "active" },
+    table: { id: `demo-table-${ticket.tableNumber}`, table_number: ticket.tableNumber },
+    items: ticket.order.order_items, state: orderState(ticket.order) as StaffOrderState,
+  }))];
 
   const orderChanges = useOrderChanges((floor.data?.orders ?? []) as Any[]);
 
@@ -126,6 +133,13 @@ function Waiter() {
   };
 
   function controls(row: (typeof orderRows)[number]) {
+    if (row.order.demo_simulated) {
+      const next = row.state === "pending" ? "queued" : row.state === "queued" ? "preparing" : row.state === "preparing" ? "ready" : row.state === "ready" ? "served" : null;
+      return <div className="space-y-2">
+        {next && <Button className="h-12 w-full" onClick={() => changeDemo(row.order.id, next)}><Check />{row.state === "pending" ? "Send to kitchen" : row.state === "queued" ? "Start preparing" : row.state === "preparing" ? "Mark ready" : "Mark served"}</Button>}
+        <p className="text-xs font-medium text-muted-foreground">Simulated order</p>
+      </div>;
+    }
     if (row.state === "pending" || row.state === "delayed") {
       return (
         <div className={`grid gap-2 ${row.state === "pending" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
@@ -178,6 +192,7 @@ function Waiter() {
         </Button>
       }
     >
+      {floor.data?.demoMode && <div className="mb-4 flex items-center gap-2 border-b border-border pb-3 text-sm font-semibold"><Radio className="size-5 text-status-ready-foreground staff-status-pulse" /> Live demo feed · Simulated service</div>}
       {banner && (
         <Button variant="outline" onClick={() => setBanner(null)} className="mb-5 h-auto w-full justify-start border-amber-300 bg-amber-50 px-4 py-3 text-amber-950">
           <BellRing /> {banner} · tap to dismiss
@@ -212,7 +227,7 @@ function Waiter() {
                   removedItems={orderChanges[row.order.id]?.removedItems}
                 >
                   {controls(row)}
-                  {row.state !== "paid" && (
+                  {row.state !== "paid" && !row.order.demo_simulated && (
                     <OrderStaffActions restaurantId={restaurantId} branchId={branchId} order={row.order} tableNumber={row.table.table_number} current={row.state === "pending" || row.state === "delayed" ? undefined : row.state} />
                   )}
                 </StaffOrderCard>

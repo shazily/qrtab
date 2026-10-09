@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ChefHat, ConciergeBell, Radio } from "lucide-react";
 import { StaffShell } from "@/components/StaffShell";
 import { Button } from "@/components/ui/button";
-import { getBranches } from "@/lib/staff.functions";
+import { getBranches, getFloor } from "@/lib/staff.functions";
 import type { Any } from "@/components/floor";
 
 export const Route = createFileRoute("/_authenticated/admin/$restaurantId/live")({
@@ -34,12 +34,15 @@ export function useBranchPicker(restaurantId: string) {
         {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
       </select>
     ) : branches[0] ? <span className="text-sm text-muted-foreground">{branches[0].name}</span> : null;
-  return { branchId: active, picker, restaurant: q.data?.restaurant as Any, demoMode: q.data?.demoMode === true, isLoading: q.isLoading, isError: q.isError };
+  return { branchId: active, picker, restaurant: q.data?.restaurant as Any, isLoading: q.isLoading, isError: q.isError };
 }
 
 function LiveOrders() {
   const { restaurantId } = Route.useParams();
-  const { branchId, picker, demoMode, isLoading, isError } = useBranchPicker(restaurantId);
+  const { branchId, picker, isLoading, isError } = useBranchPicker(restaurantId);
+  const loadFloor = useServerFn(getFloor);
+  const floor = useQuery({ queryKey: ["manager-live-floor", restaurantId, branchId], queryFn: () => loadFloor({ data: { restaurantId, branchId } }), enabled: Boolean(branchId) });
+  const demoMode = floor.data?.demoMode === true;
   const [mobile, setMobile] = useState<"waiter" | "kitchen">("waiter");
   const src = (kind: string) => `/${kind}/${restaurantId}/${branchId}?embed=1`;
 
