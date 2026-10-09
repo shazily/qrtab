@@ -2,6 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
+import { withDemoFloor, isDemoId } from "@/components/demo-floor";
+import { toast } from "sonner";
 import { StaffShell, Card } from "@/components/StaffShell";
 import {
   getBranches,
@@ -65,27 +67,28 @@ function ManagerFloor() {
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ["floor", activeBranch] });
   const advanceMutation = useMutation({
-    mutationFn: (v: { itemId: string; status: "preparing" | "ready" | "served" }) =>
-      advance({ data: { restaurantId, ...v } }),
+    mutationFn: async (v: { itemId: string; status: "preparing" | "ready" | "served" }) =>
+      isDemoId(v.itemId) ? (toast.success("Demo dish updated — simulated"), null) : advance({ data: { restaurantId, ...v } }),
     onSuccess: invalidate,
   });
   const serveMutation = useMutation({
-    mutationFn: (sessionId: string) => serve({ data: { restaurantId, sessionId } }),
+    mutationFn: async (sessionId: string) => isDemoId(sessionId) ? (toast.success("Demo table updated — simulated, nothing saved"), null) : serve({ data: { restaurantId, sessionId } }),
     onSuccess: invalidate,
   });
   const printMutation = useMutation({
-    mutationFn: (sessionId: string) => print({ data: { restaurantId, sessionId } }),
+    mutationFn: async (sessionId: string) => isDemoId(sessionId) ? (toast.success("Demo table updated — simulated, nothing saved"), null) : print({ data: { restaurantId, sessionId } }),
     onSuccess: invalidate,
   });
   const closeMutation = useMutation({
-    mutationFn: (sessionId: string) => close({ data: { restaurantId, sessionId } }),
+    mutationFn: async (sessionId: string) => isDemoId(sessionId) ? (toast.success("Demo table updated — simulated, nothing saved"), null) : close({ data: { restaurantId, sessionId } }),
     onSuccess: invalidate,
   });
 
+  const demoData = withDemoFloor(floor.data as Any, (floor.data as Any)?.demoMode === true);
   const rows = buildFloor(
-    (floor.data?.tables ?? []) as Any[],
-    (floor.data?.sessions ?? []) as Any[],
-    (floor.data?.orders ?? []) as Any[],
+    (demoData?.tables ?? []) as Any[],
+    (demoData?.sessions ?? []) as Any[],
+    (demoData?.orders ?? []) as Any[],
   );
 
   const stats = useMemo(() => {

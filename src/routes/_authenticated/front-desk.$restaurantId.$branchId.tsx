@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
+import { withDemoFloor, isDemoId } from "@/components/demo-floor";
+import { toast } from "sonner";
 import { StaffShell, Card } from "@/components/StaffShell";
 import { getFloor, markPrinted, closeTable } from "@/lib/staff.functions";
 import { buildFloor, minutesSince, money, stateLabel, stateStyles, type Any } from "@/components/floor";
@@ -32,19 +34,20 @@ function FrontDesk() {
     refetchInterval: 5000,
   });
 
+  const demoData = withDemoFloor(floor.data as Any, (floor.data as Any)?.demoMode === true);
   const rows = buildFloor(
-    (floor.data?.tables ?? []) as Any[],
-    (floor.data?.sessions ?? []) as Any[],
-    (floor.data?.orders ?? []) as Any[],
+    (demoData?.tables ?? []) as Any[],
+    (demoData?.sessions ?? []) as Any[],
+    (demoData?.orders ?? []) as Any[],
   );
   const selected = rows.find((r) => r.table.id === openTable) ?? null;
 
   const printMutation = useMutation({
-    mutationFn: (sessionId: string) => print({ data: { restaurantId, sessionId } }),
+    mutationFn: async (sessionId: string) => isDemoId(sessionId) ? (toast.success("Demo table updated — simulated, nothing saved"), null) : print({ data: { restaurantId, sessionId } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["floor", branchId] }),
   });
   const closeMutation = useMutation({
-    mutationFn: (sessionId: string) => close({ data: { restaurantId, sessionId } }),
+    mutationFn: async (sessionId: string) => isDemoId(sessionId) ? (toast.success("Demo table updated — simulated, nothing saved"), null) : close({ data: { restaurantId, sessionId } }),
     onSuccess: () => {
       setOpenTable(null);
       void qc.invalidateQueries({ queryKey: ["floor", branchId] });
