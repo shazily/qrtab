@@ -2,10 +2,11 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useState, type ReactNode } from "react";
-import { ExternalLink, History, LogOut, Menu, PanelLeftClose, PanelLeftOpen, PanelsTopLeft } from "lucide-react";
+import { ExternalLink, GraduationCap, History, LogOut, Menu, PanelLeftClose, PanelLeftOpen, PanelsTopLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { BrandMark } from "@/components/PublicChrome";
+import { ManagerTour } from "@/components/ManagerTour";
 import { ManagerNav, useManagerRestaurant } from "@/components/ManagerNav";
 
 export function StaffShell({
@@ -30,6 +31,7 @@ export function StaffShell({
   const embed = useRouterState({ select: (s) => s.location.searchStr.includes("embed=1") });
   const [open, setOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [tourSignal, setTourSignal] = useState(0);
 
   async function signOut() {
     await queryClient.cancelQueries();
@@ -73,11 +75,13 @@ export function StaffShell({
               <Button asChild variant="ghost" size="sm"><Link to="/home"><PanelsTopLeft /> Screens</Link></Button>
               <Button asChild variant="ghost" size="sm"><Link to="/"><ExternalLink /> Public site</Link></Button>
             </div>
+            {navRestaurant && <Button variant="outline" size="sm" className="h-10" onClick={() => setTourSignal((n) => n + 1)}><GraduationCap /><span className="hidden sm:inline">Tour</span></Button>}
             {actions}
             <Button onClick={signOut} variant="ghost" size="sm" aria-label="Sign out"><LogOut /><span className="hidden sm:inline">Sign out</span></Button>
           </div>
         </div>
       </header>
+      {navRestaurant && <ManagerTour openSignal={tourSignal} />}
       {navRestaurant ? (
         <div className="mx-auto flex w-full max-w-[1600px] flex-1">
           <aside id="manager-sidebar" className={`sticky top-[65px] hidden h-[calc(100vh-65px)] w-60 shrink-0 overflow-y-auto border-r border-border/70 bg-card/60 p-3 ${sidebarOpen ? "lg:block" : ""}`}>
