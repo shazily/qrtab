@@ -10,7 +10,7 @@ const WAITERS = ["Aisha", "Ravi", "Maria"];
 
 export const isDemoId = (id?: string | null) => !!id && id.startsWith("demo-");
 
-export function withDemoFloor<T extends Any>(data: T | undefined, demoMode: boolean): T | undefined {
+export function withDemoFloor(data: Any, demoMode: boolean): Any {
   if (!data || !demoMode) return data;
   const tables = (data.tables ?? []) as Any[];
   const busy = new Set(((data.sessions ?? []) as Any[]).filter((s) => s.status === "active").map((s) => s.table_id));
@@ -32,5 +32,5 @@ export function withDemoFloor<T extends Any>(data: T | undefined, demoMode: bool
       order_items: picks.map(([name, price], i) => ({ id: `${sid}-item-${i}`, item_name: name, unit_price: price,
         quantity: i === 0 ? 2 : 1, status, demo_simulated: true })) });
   });
-  return { ...data, sessions: [...((data.sessions ?? []) as Any[]), ...sessions], orders: [...((data.orders ?? []) as Any[]), ...orders] } as T;
+  return { ...data, sessions: [...((data.sessions ?? []) as Any[]), ...sessions], orders: [...((data.orders ?? []) as Any[]), ...orders] };
 }
