@@ -67,7 +67,7 @@ export const generateInsights = createServerFn({ method: "POST" })
     };
     if (!summary.orders && !data.notes?.trim()) throw new Error("No orders in this period — paste your own sales data to analyse.");
 
-    const key = process.env.LOVABLE_API_KEY;
+    const key = process.env['LOVABLE_API_KEY'];
     if (!key) throw new Error("AI is not configured for this app.");
     const res = await fetch("https://ai.gateway.lovable.dev/v1/responses", {
       method: "POST",
