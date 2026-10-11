@@ -16,3 +16,4 @@
 - Manager entry links open Live orders; restaurant setup is the final sidebar destination so operational screens remain primary.
 - Demo waiter and kitchen boards share a browser-local feed in `demo-orders`; only enable it from the server's dual-gated demoMode so simulated actions never reach real-order endpoints.
 - StaffShell owns manager navigation open/close controls on every screen so entry and navigation remain consistent.
+- AI insights call the AI Gateway only from a manager-checked server function; the app summarises orders server-side before sending, so raw guest data never leaves in bulk.
