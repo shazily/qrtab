@@ -45,7 +45,7 @@ function InsightsPage() {
   const run = useServerFn(generateInsights);
   const [days, setDays] = useState(30);
   const [notes, setNotes] = useState("");
-  const m = useMutation({ mutationFn: () => run({ data: { restaurantId, days, notes: notes.trim() || undefined } }) });
+  const m = useMutation({ mutationFn: () => run({ data: { restaurantId, days, ...(notes.trim() ? { notes: notes.trim() } : {}) } }) });
 
   async function onFile(f?: File) {
     if (!f) return;
