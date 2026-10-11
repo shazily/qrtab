@@ -49,7 +49,8 @@ function InsightsPage() {
 
   async function onFile(f?: File) {
     if (!f) return;
-    setNotes((n) => `${n ? n + "\n\n" : ""}${(await f.text()).slice(0, 18000)}`);
+    const text = (await f.text()).slice(0, 18000);
+    setNotes((n) => `${n ? n + "\n\n" : ""}${text}`);
   }
 
   return (
