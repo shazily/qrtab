@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { createContext, useContext } from "react";
-import { BarChart3, CalendarDays, ChefHat, History, LayoutGrid, MonitorPlay, Settings2, Users } from "lucide-react";
+import { Sparkles, BarChart3, CalendarDays, ChefHat, History, LayoutGrid, MonitorPlay, Settings2, Users } from "lucide-react";
 
 export const ManagerNavContext = createContext<string | null>(null);
 export const useManagerRestaurant = () => useContext(ManagerNavContext);
@@ -17,6 +17,7 @@ export function ManagerNav({ restaurantId, onNavigate }: { restaurantId: string;
     { to: "/admin/$restaurantId/bookings", label: "Bookings & parties", icon: Users },
     { to: "/admin/$restaurantId/events", label: "Events & catering", icon: CalendarDays },
     { to: "/analytics/$restaurantId", label: "Sales & analytics", icon: BarChart3 },
+    { to: "/admin/$restaurantId/insights", label: "AI insights", icon: Sparkles },
     { to: "/admin/$restaurantId/history", label: "Order history", icon: History },
     { to: "/admin/$restaurantId/floor", label: "Manager floor", icon: ChefHat },
     { to: "/admin/$restaurantId/setup", label: "Setup & admin", icon: Settings2 },
