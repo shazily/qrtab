@@ -62,7 +62,7 @@ function Home() {
 }
 
 function RestaurantWorkspace({ membership }: { membership: StaffRow }) {
-  const isManager = membership.role === "manager";
+  const isManager = membership.role === "manager" || membership.role === "owner";
   const branchId = membership.branch_id;
   const params = branchId ? { restaurantId: membership.restaurant_id, branchId } : null;
 
