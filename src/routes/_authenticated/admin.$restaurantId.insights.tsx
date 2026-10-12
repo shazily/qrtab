@@ -6,6 +6,7 @@ import { Loader2, Sparkles, TrendingUp, UsersRound, UtensilsCrossed, Upload } fr
 import { StaffShell, Card } from "@/components/StaffShell";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { useMyAccess } from "@/components/useMyAccess";
 import { generateInsights, type Insights } from "@/lib/insights.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/$restaurantId/insights")({
@@ -44,6 +45,7 @@ function InsightsPage() {
   const { restaurantId } = Route.useParams();
   const run = useServerFn(generateInsights);
   const [days, setDays] = useState(30);
+  const access = useMyAccess(restaurantId);
   const [notes, setNotes] = useState("");
   const m = useMutation({ mutationFn: () => run({ data: { restaurantId, days, ...(notes.trim() ? { notes: notes.trim() } : {}) } }) });
 
@@ -69,10 +71,11 @@ function InsightsPage() {
             <Upload className="size-4" /> Upload CSV / text
             <input type="file" accept=".csv,.txt,.tsv,text/*" className="sr-only" onChange={(e) => void onFile(e.target.files?.[0])} />
           </label>
-          <Button className="h-11" disabled={m.isPending} onClick={() => m.mutate()}>
+          <Button className="h-11" disabled={m.isPending || (access.loaded && !access.isManager)} onClick={() => m.mutate()}>
             {m.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />} {m.isPending ? "Analysing… this can take a minute" : "Generate insights"}
           </Button>
         </div>
+        {access.loaded && !access.isManager && <p className="mt-3 text-sm text-muted-foreground">Only managers and owners can run AI insights.</p>}
         {m.isError && <p role="alert" className="mt-3 text-sm text-destructive">{(m.error as Error).message}</p>}
       </Card>
 

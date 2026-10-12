@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useMyAccess } from "@/components/useMyAccess";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getCateringEvents, saveCateringEvent } from "@/lib/manager.functions";
 import { money, type Any } from "@/components/floor";
@@ -43,6 +44,7 @@ function Events() {
   const load = useServerFn(getCateringEvents);
   const save = useServerFn(saveCateringEvent);
   const [open, setOpen] = useState(false);
+  const { isManager } = useMyAccess(restaurantId);
   const [form, setForm] = useState(blank);
   const q = useQuery({ queryKey: ["catering", restaurantId], queryFn: () => load({ data: { restaurantId } }) });
   const refresh = () => qc.invalidateQueries({ queryKey: ["catering", restaurantId] });
@@ -73,7 +75,7 @@ function Events() {
   const guests = upcoming.reduce((s, e) => s + e.guests, 0);
 
   return (
-    <StaffShell title="Events & catering" subtitle="Large orders and events to plan" actions={<Button className="h-11" onClick={() => setOpen(true)}><Plus /> New event</Button>}>
+    <StaffShell title="Events & catering" subtitle="Large orders and events to plan" actions={isManager ? <Button className="h-11" onClick={() => setOpen(true)}><Plus /> New event</Button> : null}>
       <div className="grid gap-3 sm:grid-cols-3">
         <Card><div className="text-sm text-muted-foreground">Upcoming events</div><div className="text-3xl font-bold">{upcoming.length}</div></Card>
         <Card><div className="text-sm text-muted-foreground">Guests to cater</div><div className="text-3xl font-bold">{guests}</div></Card>
@@ -98,6 +100,7 @@ function Events() {
                 </div>
                 <select
                   aria-label="Event status"
+                  disabled={!isManager}
                   value={e.status}
                   onChange={(ev) => updateM.mutate(toPayload(e, { status: ev.target.value as Status }))}
                   className={`h-10 rounded-full border-0 px-3 text-sm font-semibold ${STATUS[e.status as Status]?.cls ?? ""}`}
