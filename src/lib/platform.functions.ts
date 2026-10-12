@@ -121,7 +121,7 @@ export const onboardRestaurant = createServerFn({ method: "POST" })
         user_id: managerUserId,
         restaurant_id: restaurant.id,
         branch_id: branch.id,
-        role: "manager",
+        role: "owner",
         email: data.managerEmail,
       });
       if (error) throw error;

@@ -1,3 +1,4 @@
+import { listStaffAccounts, createStaffLogin, addStaffRole, removeStaffRole, ALL_ROLES, type StaffRole } from "@/lib/roles.functions";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -26,8 +27,6 @@ import {
   savePairing,
   deletePairing,
   setSpecial,
-  inviteStaff,
-  removeStaff,
 } from "@/lib/menu.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/$restaurantId/setup")({
@@ -740,89 +739,138 @@ function PairingsTab({ restaurantId, pairings, run }: { restaurantId: string; pa
 
 /* ---------------- Staff ---------------- */
 
+const ROLE_INFO: Record<StaffRole, { label: string; body: string }> = {
+  owner: { label: "Owner", body: "Super admin: everything, including owners and managers" },
+  manager: { label: "Manager", body: "Setup, bookings, events, AI insights, staff roles" },
+  waiter: { label: "Waiter", body: "Waiter board and order history" },
+  kitchen: { label: "Kitchen", body: "Kitchen board and order history" },
+  cashier: { label: "Front desk", body: "Tickets, payments and closing tables" },
+};
+
 function StaffTab({
   restaurantId,
-  staff,
   branches,
-  run,
 }: {
   restaurantId: string;
   staff: Any[];
   branches: Any[];
   run: Any;
 }) {
-  const invite = useServerFn(inviteStaff);
-  const remove = useServerFn(removeStaff);
+  const qc = useQueryClient();
+  const list = useServerFn(listStaffAccounts);
+  const create = useServerFn(createStaffLogin);
+  const add = useServerFn(addStaffRole);
+  const remove = useServerFn(removeStaffRole);
+  const q = useQuery({ queryKey: ["staff-accounts", restaurantId], queryFn: () => list({ data: { restaurantId } }) });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<"manager" | "waiter" | "kitchen" | "cashier">("waiter");
+  const [roles, setRoles] = useState<StaffRole[]>(["waiter"]);
   const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const assignable = (q.data?.me.assignable ?? []) as StaffRole[];
+
+  const act = useMutation({
+    mutationFn: (fn: () => Promise<unknown>) => fn(),
+    onSuccess: () => { setMsg({ ok: true, text: "Saved" }); void qc.invalidateQueries({ queryKey: ["staff-accounts", restaurantId] }); },
+    onError: (e) => setMsg({ ok: false, text: (e as Error).message }),
+  });
+
+  const people = Object.values(((q.data?.rows ?? []) as Any[]).reduce<Record<string, { userId: string; email: string; branch: string | null; rows: Any[] }>>((acc, r) => {
+    (acc[r.user_id] ??= { userId: r.user_id, email: r.email ?? "Staff member", branch: r.branches?.name ?? null, rows: [] }).rows.push(r);
+    return acc;
+  }, {}));
+
+  if (q.isError) return <Card><p className="text-sm text-muted-foreground">{(q.error as Error).message}</p></Card>;
 
   return (
     <div className="space-y-4">
       <Card>
-        <h2 className="text-base font-semibold">Staff accounts</h2>
-        <div className="mt-3 space-y-2">
-          {staff.map((s) => (
-            <div key={s.id} className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2">
-              <span className="text-sm">
-                {s.email ?? "Staff member"}
-                <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs capitalize">{s.role}</span>
-              </span>
-              <button
-                className="text-xs text-red-600"
-                onClick={() => run(() => remove({ data: { restaurantId, id: s.id } }))(null)}
-              >
-                Remove
-              </button>
-            </div>
+        <h2 className="text-base font-semibold">Who can do what</h2>
+        <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-5">
+          {ALL_ROLES.map((r) => (
+            <li key={r} className="rounded-md border border-border p-3"><p className="font-semibold">{ROLE_INFO[r].label}</p><p className="text-muted-foreground">{ROLE_INFO[r].body}</p></li>
           ))}
-          {staff.length === 0 && <p className="text-sm text-slate-500">No staff added yet.</p>}
+        </ul>
+        <p className="mt-3 text-xs text-muted-foreground">
+          {q.data?.me.isOwner ? "As owner you can give any role, including manager and owner." : "Managers can give waiter, kitchen and front desk roles. Only the owner can add managers or owners."}
+        </p>
+      </Card>
+
+      {msg && <p role="status" className={`text-sm ${msg.ok ? "text-primary" : "text-destructive"}`}>{msg.text}</p>}
+
+      <Card>
+        <h2 className="text-base font-semibold">Staff accounts</h2>
+        {q.isLoading && <p className="mt-3 text-sm text-muted-foreground">Loading…</p>}
+        <div className="mt-3 space-y-2">
+          {people.map((p) => {
+            const held = p.rows.map((r) => r.role as StaffRole);
+            const addable = assignable.filter((r) => !held.includes(r));
+            return (
+              <div key={p.userId} className="flex flex-wrap items-center gap-2 rounded-md border border-border px-3 py-2">
+                <div className="min-w-48 flex-1">
+                  <p className="text-sm font-medium">{p.email}{p.userId === q.data?.me.userId && <span className="ml-1 text-xs text-muted-foreground">(you)</span>}</p>
+                  {p.branch && <p className="text-xs text-muted-foreground">{p.branch}</p>}
+                </div>
+                {p.rows.map((r) => (
+                  <span key={r.id} className="inline-flex items-center gap-1 rounded-full bg-secondary px-3 py-1 text-xs font-semibold">
+                    {ROLE_INFO[r.role as StaffRole]?.label ?? r.role}
+                    {assignable.includes(r.role) && (
+                      <button aria-label={`Remove ${r.role} role from ${p.email}`} className="ml-1 grid size-6 place-items-center rounded-full hover:bg-destructive/15" onClick={() => act.mutate(() => remove({ data: { restaurantId, id: r.id } }))}>×</button>
+                    )}
+                  </span>
+                ))}
+                {addable.length > 0 && (
+                  <select aria-label={`Add role for ${p.email}`} value="" className="h-10 rounded-md border border-input bg-background px-2 text-sm"
+                    onChange={(e) => e.target.value && act.mutate(() => add({ data: { restaurantId, userId: p.userId, role: e.target.value as StaffRole } }))}>
+                    <option value="">+ Add role</option>
+                    {addable.map((r) => <option key={r} value={r}>{ROLE_INFO[r].label}</option>)}
+                  </select>
+                )}
+              </div>
+            );
+          })}
+          {!q.isLoading && people.length === 0 && <p className="text-sm text-muted-foreground">No staff added yet.</p>}
         </div>
       </Card>
 
-      <Card>
-        <h2 className="text-base font-semibold">Create a staff login</h2>
-        <p className="text-sm text-slate-500">
-          Share the email and password with them — kitchen devices usually use one shared login per branch.
-        </p>
-        <form
-          className="mt-3 grid gap-3 sm:grid-cols-2"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            await run(() => invite({ data: { restaurantId, email, password, role, branchId: branchId || null } }))(null);
-            setEmail("");
-            setPassword("");
-          }}
-        >
-          <Field label="Email">
-            <input className={input} value={email} onChange={(e) => setEmail(e.target.value)} />
-          </Field>
-          <Field label="Temporary password">
-            <input className={input} value={password} onChange={(e) => setPassword(e.target.value)} />
-          </Field>
-          <Field label="Role">
-            <select className={input} value={role} onChange={(e) => setRole(e.target.value as typeof role)}>
-              <option value="manager">Manager</option>
-              <option value="waiter">Waiter</option>
-              <option value="kitchen">Kitchen</option>
-              <option value="cashier">Cashier</option>
-            </select>
-          </Field>
-          <Field label="Branch">
-            <select className={input} value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <div className="sm:col-span-2">
-            <button className={primaryBtn}>Create login</button>
-          </div>
-        </form>
-      </Card>
+      {assignable.length > 0 && (
+        <Card>
+          <h2 className="text-base font-semibold">Create a staff login</h2>
+          <p className="text-sm text-muted-foreground">Share the email and password with them. If the email already has an account, the roles are added to it.</p>
+          <form
+            className="mt-3 grid gap-3 sm:grid-cols-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              act.mutate(async () => {
+                await create({ data: { restaurantId, email, password, roles, branchId: branchId || null } });
+                setEmail(""); setPassword("");
+              });
+            }}
+          >
+            <Field label="Email"><input className={input} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+            <Field label="Temporary password (8+ characters)"><input className={input} minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+            <fieldset className="sm:col-span-2">
+              <legend className="mb-1 text-xs font-medium text-muted-foreground">Roles</legend>
+              <div className="flex flex-wrap gap-2">
+                {assignable.map((r) => (
+                  <label key={r} className="flex min-h-11 items-center gap-2 rounded-md border border-border px-3 text-sm">
+                    <input type="checkbox" checked={roles.includes(r)} onChange={(e) => setRoles(e.target.checked ? [...roles, r] : roles.filter((x) => x !== r))} />
+                    {ROLE_INFO[r].label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <Field label="Branch">
+              <select className={input} value={branchId} onChange={(e) => setBranchId(e.target.value)}>
+                {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+              </select>
+            </Field>
+            <div className="sm:col-span-2">
+              <button className={primaryBtn} disabled={act.isPending || roles.length === 0}>{act.isPending ? "Saving…" : "Create login"}</button>
+            </div>
+          </form>
+        </Card>
+      )}
     </div>
   );
 }

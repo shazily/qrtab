@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.17"
   }
   public: {
     Tables: {
@@ -1153,6 +1153,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_assign_role: {
+        Args: { _restaurant_id: string; _role: string; _uid: string }
+        Returns: boolean
+      }
       claim_platform_owner: { Args: never; Returns: boolean }
       has_restaurant_role: {
         Args: {
@@ -1169,7 +1173,13 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "platform_admin" | "manager" | "waiter" | "kitchen" | "cashier"
+      app_role:
+        | "platform_admin"
+        | "manager"
+        | "waiter"
+        | "kitchen"
+        | "cashier"
+        | "owner"
       item_status: "queued" | "preparing" | "ready" | "served"
       session_status: "active" | "closed"
     }
@@ -1299,7 +1309,14 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["platform_admin", "manager", "waiter", "kitchen", "cashier"],
+      app_role: [
+        "platform_admin",
+        "manager",
+        "waiter",
+        "kitchen",
+        "cashier",
+        "owner",
+      ],
       item_status: ["queued", "preparing", "ready", "served"],
       session_status: ["active", "closed"],
     },

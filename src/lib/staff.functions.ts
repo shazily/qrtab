@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-export type Role = "manager" | "waiter" | "kitchen" | "cashier";
+export type Role = "owner" | "manager" | "waiter" | "kitchen" | "cashier";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function rolesFor(supabase: any, userId: string, restaurantId: string): Promise<Role[]> {
@@ -12,7 +12,9 @@ async function rolesFor(supabase: any, userId: string, restaurantId: string): Pr
     .select("role")
     .eq("user_id", userId)
     .eq("restaurant_id", restaurantId);
-  return (data ?? []).map((r: { role: Role }) => r.role);
+  const roles = (data ?? []).map((r: { role: Role }) => r.role);
+  // Owners implicitly hold every restaurant role.
+  return roles.includes("owner") ? ["owner", "manager", "waiter", "kitchen", "cashier"] : roles;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

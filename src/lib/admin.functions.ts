@@ -14,7 +14,8 @@ async function requireManager(supabase: any, userId: string, restaurantId: strin
     .select("role")
     .eq("user_id", userId)
     .eq("restaurant_id", restaurantId)
-    .eq("role", "manager")
+    .in("role", ["manager", "owner"])
+    .limit(1)
     .maybeSingle();
   if (!data) throw new Error("Only a manager can change this restaurant's setup");
 }

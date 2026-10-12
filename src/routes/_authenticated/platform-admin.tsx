@@ -159,7 +159,7 @@ function OnboardForm({ onDone }: { onDone: () => void }) {
     <Card className="max-w-2xl">
       <h2 className="text-base font-semibold">Onboard a new restaurant</h2>
       <p className="mt-1 text-sm text-slate-500">
-        Creates the restaurant, its first branch and tables, plus the manager login.
+        Creates the restaurant, its first branch and tables, plus the restaurant owner login (their super admin).
       </p>
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <Field label="Restaurant name">
@@ -196,10 +196,10 @@ function OnboardForm({ onDone }: { onDone: () => void }) {
         <Field label="Plan">
           <Input value={form.plan} onChange={(e) => set("plan", e.target.value)} />
         </Field>
-        <Field label="Manager email">
+        <Field label="Owner email">
           <Input type="email" value={form.managerEmail} onChange={(e) => set("managerEmail", e.target.value)} />
         </Field>
-        <Field label="Manager password">
+        <Field label="Owner password">
           <Input
             type="text"
             value={form.managerPassword}

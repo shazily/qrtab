@@ -8,6 +8,7 @@ import { StaffShell, Card } from "@/components/StaffShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useMyAccess } from "@/components/useMyAccess";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getBookings, saveBooking, setBookingStatus } from "@/lib/manager.functions";
 import type { Any } from "@/components/floor";
@@ -41,6 +42,7 @@ function Bookings() {
   const save = useServerFn(saveBooking);
   const setStatus = useServerFn(setBookingStatus);
   const [open, setOpen] = useState(false);
+  const { isManager } = useMyAccess(restaurantId);
   const [form, setForm] = useState(blank);
   const q = useQuery({ queryKey: ["bookings", restaurantId], queryFn: () => load({ data: { restaurantId } }) });
   const refresh = () => qc.invalidateQueries({ queryKey: ["bookings", restaurantId] });
@@ -71,7 +73,7 @@ function Bookings() {
     <StaffShell
       title="Bookings & large parties"
       subtitle={restaurant?.name}
-      actions={<Button className="h-11" onClick={() => setOpen(true)}><Plus /> New booking</Button>}
+      actions={isManager ? <Button className="h-11" onClick={() => setOpen(true)}><Plus /> New booking</Button> : <span className="text-sm text-muted-foreground">View only</span>}
     >
       <div className="grid gap-3 sm:grid-cols-3">
         <Card><div className="text-sm text-muted-foreground">Bookings today</div><div className="text-3xl font-bold">{groups[0]!.rows.length}</div></Card>
@@ -103,6 +105,7 @@ function Bookings() {
                   {b.notes && <p className="mt-2 text-sm">{b.notes}</p>}
                   <select
                     aria-label="Booking status"
+                    disabled={!isManager}
                     value={b.status}
                     onChange={(e) => statusM.mutate({ id: b.id, status: e.target.value })}
                     className="mt-3 h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
