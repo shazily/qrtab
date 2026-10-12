@@ -76,6 +76,7 @@ function Events() {
 
   return (
     <StaffShell title="Events & catering" subtitle="Large orders and events to plan" actions={isManager ? <Button className="h-11" onClick={() => setOpen(true)}><Plus /> New event</Button> : null}>
+      {q.isError && <p role="alert" className="mb-4 text-sm text-muted-foreground">Events and catering are visible to managers and owners only.</p>}
       <div className="grid gap-3 sm:grid-cols-3">
         <Card><div className="text-sm text-muted-foreground">Upcoming events</div><div className="text-3xl font-bold">{upcoming.length}</div></Card>
         <Card><div className="text-sm text-muted-foreground">Guests to cater</div><div className="text-3xl font-bold">{guests}</div></Card>
