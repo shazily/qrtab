@@ -32,7 +32,13 @@ type StaffRow = {
 function Home() {
   const fetchWorkspace = useServerFn(getMyWorkspace);
   const { data, isLoading } = useQuery({ queryKey: ["workspace"], queryFn: () => fetchWorkspace() });
-  const staff = (data?.staff ?? []) as unknown as StaffRow[];
+  const rawStaff = (data?.staff ?? []) as unknown as StaffRow[];
+  // One workspace per restaurant + branch, combining every role the person holds there.
+  const staff = Object.values(rawStaff.reduce<Record<string, StaffRow & { roles: string[] }>>((acc, row) => {
+    const k = `${row.restaurant_id}:${row.branch_id ?? ""}`;
+    (acc[k] ??= { ...row, roles: [] }).roles.push(row.role);
+    return acc;
+  }, {}));
 
   return (
     <StaffShell title="Your workspaces" subtitle={data?.profile?.email ?? ""}>
@@ -61,8 +67,9 @@ function Home() {
   );
 }
 
-function RestaurantWorkspace({ membership }: { membership: StaffRow }) {
-  const isManager = membership.role === "manager" || membership.role === "owner";
+function RestaurantWorkspace({ membership }: { membership: StaffRow & { roles: string[] } }) {
+  const has = (r: string) => membership.roles.includes(r);
+  const isManager = has("manager") || has("owner");
   const branchId = membership.branch_id;
   const params = branchId ? { restaurantId: membership.restaurant_id, branchId } : null;
 
@@ -73,7 +80,7 @@ function RestaurantWorkspace({ membership }: { membership: StaffRow }) {
           <p className="text-xs font-semibold uppercase tracking-wide text-primary">{membership.branches?.name ?? "All branches"}</p>
           <h2 id={`restaurant-${membership.id}`} className="mt-1 text-2xl font-semibold">{membership.restaurants?.name ?? "Restaurant"}</h2>
         </div>
-        <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold capitalize text-muted-foreground">{membership.role}</span>
+        <div className="flex flex-wrap gap-1">{membership.roles.map((r) => <span key={r} className="rounded-full bg-muted px-3 py-1 text-xs font-semibold capitalize text-muted-foreground">{r === "cashier" ? "Front desk" : r}</span>)}</div>
       </div>
 
       {isManager && (
@@ -91,13 +98,13 @@ function RestaurantWorkspace({ membership }: { membership: StaffRow }) {
 
       {params && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {(isManager || membership.role === "kitchen") && (
+          {(isManager || has("kitchen")) && (
             <WorkspaceTile icon={ChefHat} title="Kitchen" body="Prepare incoming tickets and mark dishes ready." to="/kitchen/$restaurantId/$branchId" params={params} />
           )}
-          {(isManager || membership.role === "waiter") && (
+          {(isManager || has("waiter")) && (
             <WorkspaceTile icon={ConciergeBell} title="Waiter" body="Approve orders, track service and deliver dishes." to="/waiter/$restaurantId/$branchId" params={params} />
           )}
-          {(isManager || membership.role === "cashier") && (
+          {(isManager || has("cashier")) && (
             <WorkspaceTile icon={ClipboardList} title="Front desk" body="Manage this branch’s tables, tickets, payments and close-out." to="/front-desk/$restaurantId/$branchId" params={params} />
           )}
           <WorkspaceTile icon={History} title="Order history" body="Review every status change, staff action and printed ticket." to="/orders/$restaurantId/$branchId" params={params} />
