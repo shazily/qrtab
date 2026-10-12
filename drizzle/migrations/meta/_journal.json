@@ -36,6 +36,13 @@
       "when": 1791820223068,
       "tag": "0004_add_owner_role",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1791820237351,
+      "tag": "0005_role_hierarchy",
+      "breakpoints": true
     }
   ]
 }

@@ -1153,6 +1153,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_assign_role: {
+        Args: { _restaurant_id: string; _role: string; _uid: string }
+        Returns: boolean
+      }
       claim_platform_owner: { Args: never; Returns: boolean }
       has_restaurant_role: {
         Args: {
