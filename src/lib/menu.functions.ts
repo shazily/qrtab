@@ -251,6 +251,9 @@ export const inviteStaff = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireManager(supabase, userId, data.restaurantId);
+    // Check before creating any login so a refused role never leaves an orphan account behind.
+    const { data: canAssign } = await supabase.rpc("can_assign_role", { _uid: userId, _restaurant_id: data.restaurantId, _role: data.role });
+    if (!canAssign) throw new Error("Only the restaurant owner can give owner or manager roles");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const email = data.email.trim().toLowerCase();
 
