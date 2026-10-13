@@ -17,3 +17,4 @@
 - Demo waiter and kitchen boards share a browser-local feed in `demo-orders`; only enable it from the server's dual-gated demoMode so simulated actions never reach real-order endpoints.
 - StaffShell owns manager navigation open/close controls on every screen so entry and navigation remain consistent.
 - AI insights call the AI Gateway only from a manager-checked server function; the app summarises orders server-side before sending, so raw guest data never leaves in bulk.
+- Restaurant roles form a hierarchy enforced in the database (has_restaurant_role treats owner as every role; can_assign_role limits who grants what); server checks mirror it and UI hiding is only a hint.
