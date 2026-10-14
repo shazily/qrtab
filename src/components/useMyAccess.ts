@@ -6,5 +6,5 @@ import { getMyAccess } from "@/lib/roles.functions";
 export function useMyAccess(restaurantId: string) {
   const load = useServerFn(getMyAccess);
   const q = useQuery({ queryKey: ["my-access", restaurantId], queryFn: () => load({ data: { restaurantId } }), staleTime: 60000 });
-  return { ...q.data, loaded: q.isSuccess, isManager: q.data?.isManager === true, isOwner: q.data?.isOwner === true };
+  return { ...q.data, loaded: q.isSuccess, isError: q.isError, isManager: q.data?.isManager === true, isOwner: q.data?.isOwner === true };
 }
