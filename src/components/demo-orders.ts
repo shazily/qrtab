@@ -90,3 +90,20 @@ export function useDemoOrders(enabled: boolean, restaurantId: string, branchId: 
   }
   return { tickets, change };
 }
+
+/** Turns live-feed tickets into sessions + orders so table views show the same busy tables as the boards. */
+export function demoFloorExtras(tickets: DemoTicket[], tables: Any[]) {
+  const sessions: Any[] = [];
+  const orders: Any[] = [];
+  const seated = new Set<string>();
+  for (const entry of tickets) {
+    const table = tables.find((t) => String(t.table_number) === entry.tableNumber);
+    if (!table || seated.has(table.id)) continue;
+    seated.add(table.id);
+    const sid = `demo-live-session-${entry.order.id}`;
+    sessions.push({ id: sid, table_id: table.id, status: "active", created_at: entry.order.submitted_at,
+      party_size: entry.partySize, demo_simulated: true });
+    orders.push({ ...entry.order, table_session_id: sid });
+  }
+  return { sessions, orders };
+}
