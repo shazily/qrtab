@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Any } from "@/components/floor";
 
-type DemoTicket = { tableNumber: string; order: Any; step: number };
+type DemoTicket = { tableNumber: string; partySize: number; order: Any; step: number };
 type Snapshot = { updatedAt: number; sequence: number; tickets: DemoTicket[] };
 const DISHES = [
   ["Butter Chicken", "Butter Naan", "Fresh Mint Lemonade"],
