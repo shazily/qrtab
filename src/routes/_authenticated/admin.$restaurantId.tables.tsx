@@ -8,6 +8,7 @@ import { getFloor } from "@/lib/staff.functions";
 import { getBookings } from "@/lib/manager.functions";
 import { minutesSince, money, type Any } from "@/components/floor";
 import { withDemoFloor } from "@/components/demo-floor";
+import { useDemoOrders, demoFloorExtras } from "@/components/demo-orders";
 import { useBranchPicker } from "./admin.$restaurantId.live";
 
 export const Route = createFileRoute("/_authenticated/admin/$restaurantId/tables")({
