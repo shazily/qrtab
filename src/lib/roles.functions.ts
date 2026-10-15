@@ -103,6 +103,7 @@ export const removeStaffRole = createServerFn({ method: "POST" })
   .inputValidator((d: { restaurantId: string; id: string }) => z.object({ restaurantId: z.string().uuid(), id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const me = await access(context.supabase, context.userId, data.restaurantId);
+    if (!me.isManager) throw new Error("You can't change staff roles");
     const { data: row } = await context.supabase
       .from("staff_users").select("id, user_id, role").eq("id", data.id).eq("restaurant_id", data.restaurantId).maybeSingle();
     if (!row) throw new Error("Role not found");
