@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Any } from "@/components/floor";
 
-type DemoTicket = { tableNumber: string; order: Any; step: number };
+type DemoTicket = { tableNumber: string; partySize: number; order: Any; step: number };
 type Snapshot = { updatedAt: number; sequence: number; tickets: DemoTicket[] };
 const DISHES = [
   ["Butter Chicken", "Butter Naan", "Fresh Mint Lemonade"],
@@ -15,7 +15,7 @@ function ticket(sequence: number, step = 0): DemoTicket {
   const id = `demo-live-${Date.now()}-${String(sequence).padStart(6, "0")}`;
   const status = step >= 4 ? "ready" : step >= 2 ? "preparing" : "queued";
   return {
-    tableNumber: String((sequence * 5) % 12 + 1), step,
+    tableNumber: String((sequence * 5) % 12 + 1), partySize: sequence % 4 === 1 ? 8 : 2 + (sequence % 4), step,
     order: {
       id, submitted_at: new Date(Date.now() - step * 60000).toISOString(),
       approval_status: step === 0 ? "pending" : "accepted", demo_simulated: true,
@@ -89,4 +89,21 @@ export function useDemoOrders(enabled: boolean, restaurantId: string, branchId: 
     window.dispatchEvent(new Event(key));
   }
   return { tickets, change };
+}
+
+/** Turns live-feed tickets into sessions + orders so table views show the same busy tables as the boards. */
+export function demoFloorExtras(tickets: DemoTicket[], tables: Any[]) {
+  const sessions: Any[] = [];
+  const orders: Any[] = [];
+  const seated = new Set<string>();
+  for (const entry of tickets) {
+    const table = tables.find((t) => String(t.table_number) === entry.tableNumber);
+    if (!table || seated.has(table.id)) continue;
+    seated.add(table.id);
+    const sid = `demo-live-session-${entry.order.id}`;
+    sessions.push({ id: sid, table_id: table.id, status: "active", created_at: entry.order.submitted_at,
+      party_size: entry.partySize, demo_simulated: true });
+    orders.push({ ...entry.order, table_session_id: sid });
+  }
+  return { sessions, orders };
 }

@@ -8,6 +8,7 @@ import { getFloor } from "@/lib/staff.functions";
 import { getBookings } from "@/lib/manager.functions";
 import { minutesSince, money, type Any } from "@/components/floor";
 import { withDemoFloor } from "@/components/demo-floor";
+import { useDemoOrders, demoFloorExtras } from "@/components/demo-orders";
 import { useBranchPicker } from "./admin.$restaurantId.live";
 
 export const Route = createFileRoute("/_authenticated/admin/$restaurantId/tables")({
@@ -47,10 +48,13 @@ function TablesView() {
   });
   const bookings = useQuery({ queryKey: ["bookings", restaurantId], queryFn: () => loadBookings({ data: { restaurantId } }) });
 
-  const data = withDemoFloor(floor.data as Any, floor.data?.demoMode === true);
+  const demoMode = floor.data?.demoMode === true;
+  const { tickets: demoTickets } = useDemoOrders(demoMode, restaurantId, branchId);
+  const data = withDemoFloor(floor.data as Any, demoMode);
   const tables = (data?.tables ?? []) as Any[];
-  const sessions = (data?.sessions ?? []) as Any[];
-  const orders = (data?.orders ?? []) as Any[];
+  const extras = demoMode ? demoFloorExtras(demoTickets, tables) : { sessions: [], orders: [] };
+  const sessions = [...((data?.sessions ?? []) as Any[]), ...extras.sessions];
+  const orders = [...((data?.orders ?? []) as Any[]), ...extras.orders];
 
   const rows = tables.map((table) => {
     const active = sessions.find((s) => s.table_id === table.id && s.status === "active");
