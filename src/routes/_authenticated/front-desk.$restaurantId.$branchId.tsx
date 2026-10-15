@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { withDemoFloor, isDemoId } from "@/components/demo-floor";
+import { useDemoOrders, demoFloorExtras } from "@/components/demo-orders";
 import { toast } from "sonner";
 import { StaffShell, Card } from "@/components/StaffShell";
 import { getFloor, markPrinted, closeTable } from "@/lib/staff.functions";
