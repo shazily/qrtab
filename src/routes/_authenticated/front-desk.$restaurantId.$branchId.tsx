@@ -35,11 +35,15 @@ function FrontDesk() {
     refetchInterval: 5000,
   });
 
-  const demoData = withDemoFloor(floor.data as Any, (floor.data as Any)?.demoMode === true);
+  const demoMode = (floor.data as Any)?.demoMode === true;
+  const { tickets: demoTickets } = useDemoOrders(demoMode, restaurantId, branchId);
+  const demoData = withDemoFloor(floor.data as Any, demoMode);
+  const demoTables = (demoData?.tables ?? []) as Any[];
+  const extras = demoMode ? demoFloorExtras(demoTickets, demoTables) : { sessions: [], orders: [] };
   const rows = buildFloor(
-    (demoData?.tables ?? []) as Any[],
-    (demoData?.sessions ?? []) as Any[],
-    (demoData?.orders ?? []) as Any[],
+    demoTables,
+    [...((demoData?.sessions ?? []) as Any[]), ...extras.sessions],
+    [...((demoData?.orders ?? []) as Any[]), ...extras.orders],
   );
   const selected = rows.find((r) => r.table.id === openTable) ?? null;
 
