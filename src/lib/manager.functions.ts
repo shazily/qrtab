@@ -12,6 +12,8 @@ export const getBookings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { restaurantId: string }) => z.object({ restaurantId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
+    const { data: isStaff } = await context.supabase.rpc("is_restaurant_staff", { _uid: context.userId, _restaurant_id: data.restaurantId });
+    if (!isStaff) throw new Error("You don't have access to this restaurant");
     const since = new Date();
     since.setHours(0, 0, 0, 0);
     const { data: rows, error } = await context.supabase
