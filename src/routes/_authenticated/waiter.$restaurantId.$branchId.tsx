@@ -7,7 +7,7 @@ import { StaffShell } from "@/components/StaffShell";
 import { StaffOrderCard, OrderLane, type StaffOrderState } from "@/components/StaffOrderCard";
 import { Button } from "@/components/ui/button";
 import { OrderStaffActions } from "@/components/OrderStaffActions";
-import { useDemoOrders } from "@/components/demo-orders";
+import { useDemoOrders, demoFloorExtras, demoTicketIds } from "@/components/demo-orders";
 import {
   getFloor,
   serveOrderItems,
@@ -57,27 +57,25 @@ function Waiter() {
     enabled: taking,
   });
 
-  const activeSessions = ((floor.data?.sessions ?? []) as Any[]).filter((session) => session.status === "active");
-  const rows = buildFloor(
-    (floor.data?.tables ?? []) as Any[],
-    activeSessions,
-    (floor.data?.orders ?? []) as Any[],
-  );
-  const { tickets: demoTickets, change: changeDemo } = useDemoOrders(floor.data?.demoMode === true, restaurantId, branchId);
-  const realOrderRows = buildOrderRows(
-    (floor.data?.tables ?? []) as Any[],
-    (floor.data?.sessions ?? []) as Any[],
-    (floor.data?.orders ?? []) as Any[],
-  )
+  const demoMode = floor.data?.demoMode === true;
+  const { tickets: demoTickets, change: changeDemo } = useDemoOrders(demoMode, restaurantId, branchId);
+  const tables = (floor.data?.tables ?? []) as Any[];
+  const extras = demoMode ? demoFloorExtras(demoTickets, tables) : { sessions: [], orders: [] };
+  const allSessions = [...((floor.data?.sessions ?? []) as Any[]), ...extras.sessions];
+  const allOrders = [...((floor.data?.orders ?? []) as Any[]), ...extras.orders];
+  const activeSessions = allSessions.filter((session) => session.status === "active");
+  const rows = buildFloor(tables, activeSessions, allOrders);
+  const realOrderRows = buildOrderRows(tables, allSessions, allOrders)
+    .filter((row) => !row.order.demo_simulated)
     .filter((row) => row.session.status === "active" || (row.session.closed_at && Date.now() - new Date(row.session.closed_at).getTime() < 12 * 60 * 60 * 1000))
     .map((row) => ({ ...row, state: (row.session.status === "closed" ? "paid" : orderState(row.order)) as StaffOrderState }));
   const orderRows = [...realOrderRows, ...demoTickets.map((ticket) => ({
-    order: ticket.order, session: { id: `demo-session-${ticket.order.id}`, status: "active" },
+    order: ticket.order, session: { id: `demo-live-session-${ticket.order.id}`, status: "active" },
     table: { id: `demo-table-${ticket.tableNumber}`, table_number: ticket.tableNumber },
     items: ticket.order.order_items, state: orderState(ticket.order) as StaffOrderState,
   }))];
 
-  const orderChanges = useOrderChanges((floor.data?.orders ?? []) as Any[]);
+  const orderChanges = useOrderChanges(allOrders, demoTicketIds(demoTickets));
 
   const urgentCount = orderRows.filter((row) => row.state === "pending" || row.state === "ready").length;
   const previousUrgent = useRef(urgentCount);
@@ -312,9 +310,10 @@ function Sheet({ title, children, onClose }: { title: string; children: React.Re
 
 type OrderChange = { key: string; newItemIds: string[]; removedItems: Any[] };
 
-function useOrderChanges(orders: Any[]) {
+function useOrderChanges(orders: Any[], extraIds: string[] = []) {
   const previous = useRef<Map<string, Any[]>>(new Map());
   const [changes, setChanges] = useState<Record<string, OrderChange>>({});
+  const extraKey = extraIds.join(",");
 
   useEffect(() => {
     const next = new Map<string, Any[]>();
@@ -337,7 +336,8 @@ function useOrderChanges(orders: Any[]) {
     setChanges(detected);
     const timer = window.setTimeout(() => setChanges({}), 1400);
     return () => window.clearTimeout(timer);
-  }, [orders]);
+    // extraKey re-runs the diff when demo tickets change between polls.
+  }, [orders, extraKey]);
 
   return changes;
 }

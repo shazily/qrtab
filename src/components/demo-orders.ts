@@ -28,10 +28,14 @@ function ticket(sequence: number, step = 0): DemoTicket {
   };
 }
 
+/** Storage key for the shared feed, so other hooks can subscribe to the same updates. */
+export const demoOrdersKey = (restaurantId: string, branchId: string) =>
+  `tableqr-demo-orders-v1:${restaurantId}:${branchId}`;
+
 /** One browser-local feed shared by standalone boards and manager iframes. */
 export function useDemoOrders(enabled: boolean, restaurantId: string, branchId: string) {
   const [tickets, setTickets] = useState<DemoTicket[]>([]);
-  const key = `tableqr-demo-orders-v1:${restaurantId}:${branchId}`;
+  const key = demoOrdersKey(restaurantId, branchId);
   useEffect(() => {
     if (!enabled) { setTickets([]); return; }
     let fallback: Snapshot = { updatedAt: Date.now(), sequence: 5, tickets: [ticket(1), ticket(2, 1), ticket(3, 2), ticket(4, 4)] };
@@ -89,6 +93,11 @@ export function useDemoOrders(enabled: boolean, restaurantId: string, branchId: 
     window.dispatchEvent(new Event(key));
   }
   return { tickets, change };
+}
+
+/** Stable per-order demo ids so change-tracking animations work on the shared feed. */
+export function demoTicketIds(tickets: DemoTicket[]) {
+  return tickets.map((entry) => entry.order.id);
 }
 
 /** Turns live-feed tickets into sessions + orders so table views show the same busy tables as the boards. */
