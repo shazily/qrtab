@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { OrderStaffActions } from "@/components/OrderStaffActions";
 import { getFloor, advanceItem } from "@/lib/staff.functions";
 import { buildOrderRows, type Any } from "@/components/floor";
-import { useDemoOrders } from "@/components/demo-orders";
+import { useDemoOrders, demoFloorExtras, demoTicketIds } from "@/components/demo-orders";
 
 export const Route = createFileRoute("/_authenticated/kitchen/$restaurantId/$branchId")({
   head: () => ({
@@ -53,19 +53,24 @@ function Kitchen() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["floor", branchId] }),
   });
 
-  const { tickets: demoTickets, change: changeDemo } = useDemoOrders(floor.data?.demoMode === true, restaurantId, branchId);
+  const demoMode = floor.data?.demoMode === true;
+  const { tickets: demoTickets, change: changeDemo } = useDemoOrders(demoMode, restaurantId, branchId);
+  const tables = (floor.data?.tables ?? []) as Any[];
+  const extras = demoMode ? demoFloorExtras(demoTickets, tables) : { sessions: [], orders: [] };
+  const allSessions = [...((floor.data?.sessions ?? []) as Any[]), ...extras.sessions];
+  const allOrders = [...((floor.data?.orders ?? []) as Any[]), ...extras.orders];
 
   const realRows = buildOrderRows(
-    (floor.data?.tables ?? []) as Any[],
-    (floor.data?.sessions ?? []) as Any[],
-    ((floor.data?.orders ?? []) as Any[]).filter((order) => order.approval_status === "accepted"),
+    tables,
+    allSessions,
+    allOrders.filter((order) => order.approval_status === "accepted" && !order.demo_simulated),
   )
     .map((row) => ({ ...row, kitchenState: kitchenState(row.items) }))
     .filter((row) => row.kitchenState !== null);
-  const demoRows = floor.data?.demoMode
+  const demoRows = demoMode
     ? demoTickets.filter((ticket) => ticket.order.approval_status === "accepted").map((ticket) => ({
         order: ticket.order,
-        session: { id: `demo-session-${ticket.order.id}`, status: "active" },
+        session: { id: `demo-live-session-${ticket.order.id}`, status: "active" },
         table: { id: `demo-table-${ticket.tableNumber}`, table_number: ticket.tableNumber },
         items: ticket.order.order_items,
         kitchenState: kitchenState(ticket.order.order_items),
@@ -73,7 +78,7 @@ function Kitchen() {
       }))
     : [];
   const rows = [...realRows, ...demoRows].filter((row) => row.kitchenState !== null);
-  const orderChanges = useOrderChanges((floor.data?.orders ?? []) as Any[]);
+  const orderChanges = useOrderChanges(allOrders, demoTicketIds(demoTickets));
 
   const queued = rows.filter((row) => row.kitchenState === "queued");
   const preparing = rows.filter((row) => row.kitchenState === "preparing");
@@ -218,9 +223,10 @@ function Kitchen() {
 
 type OrderChange = { key: string; newItemIds: string[]; removedItems: Any[] };
 
-function useOrderChanges(orders: Any[]) {
+function useOrderChanges(orders: Any[], extraIds: string[] = []) {
   const previous = useRef<Map<string, Any[]>>(new Map());
   const [changes, setChanges] = useState<Record<string, OrderChange>>({});
+  const extraKey = extraIds.join(",");
 
   useEffect(() => {
     const next = new Map<string, Any[]>();
@@ -243,7 +249,8 @@ function useOrderChanges(orders: Any[]) {
     setChanges(detected);
     const timer = window.setTimeout(() => setChanges({}), 1400);
     return () => window.clearTimeout(timer);
-  }, [orders]);
+    // extraKey re-runs the diff when demo tickets change between polls.
+  }, [orders, extraKey]);
 
   return changes;
 }
