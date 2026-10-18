@@ -14,6 +14,35 @@ export type Database = {
   }
   public: {
     Tables: {
+      analytics_cache: {
+        Row: {
+          cache_key: string
+          payload: Json
+          restaurant_id: string
+          updated_at: string
+        }
+        Insert: {
+          cache_key: string
+          payload: Json
+          restaurant_id: string
+          updated_at?: string
+        }
+        Update: {
+          cache_key?: string
+          payload?: Json
+          restaurant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "analytics_cache_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bookings: {
         Row: {
           booking_at: string
@@ -965,6 +994,7 @@ export type Database = {
           default_prep_minutes: number
           description: string | null
           dessert_nudge_threshold: number
+          google_place_id: string | null
           guest_status_message: string | null
           id: string
           is_demo: boolean
@@ -976,6 +1006,7 @@ export type Database = {
           plan: string
           primary_color: string
           slug: string
+          social_links: Json
           wifi_password: string | null
           wifi_ssid: string | null
         }
@@ -986,6 +1017,7 @@ export type Database = {
           default_prep_minutes?: number
           description?: string | null
           dessert_nudge_threshold?: number
+          google_place_id?: string | null
           guest_status_message?: string | null
           id?: string
           is_demo?: boolean
@@ -997,6 +1029,7 @@ export type Database = {
           plan?: string
           primary_color?: string
           slug: string
+          social_links?: Json
           wifi_password?: string | null
           wifi_ssid?: string | null
         }
@@ -1007,6 +1040,7 @@ export type Database = {
           default_prep_minutes?: number
           description?: string | null
           dessert_nudge_threshold?: number
+          google_place_id?: string | null
           guest_status_message?: string | null
           id?: string
           is_demo?: boolean
@@ -1018,6 +1052,7 @@ export type Database = {
           plan?: string
           primary_color?: string
           slug?: string
+          social_links?: Json
           wifi_password?: string | null
           wifi_ssid?: string | null
         }
