@@ -43,6 +43,13 @@
       "when": 1791820237351,
       "tag": "0005_role_hierarchy",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792320840179,
+      "tag": "0006_customer_feedback_and_social_links",
+      "breakpoints": true
     }
   ]
 }
