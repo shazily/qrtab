@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { MessageSquare, RefreshCw, Star } from "lucide-react";
 import { getCustomerVoice } from "@/lib/feedback.functions";
@@ -11,13 +11,14 @@ function Evidence({ reviews }: { reviews: Feedback[] }) {
 
 export function CustomerVoice({ restaurantId, days, branchId }: { restaurantId: string; days: number; branchId: string }) {
   const load = useServerFn(getCustomerVoice);
+  const qc = useQueryClient();
+  const refresh = useMutation({ mutationFn: () => load({ data: { restaurantId, days, ...(branchId ? { branchId } : {}), refreshGoogle: true } }), onSuccess: (result) => qc.setQueryData(["customer-voice", restaurantId, days, branchId], result) });
   const q = useQuery({ queryKey: ["customer-voice", restaurantId, days, branchId], queryFn: () => load({ data: { restaurantId, days, ...(branchId ? { branchId } : {}) } }), staleTime: 300000, retry: false });
   const data = q.data;
-  const [refreshError, setRefreshError] = [q.error, null];
-  void setRefreshError;
+  const refreshError = refresh.error ?? q.error;
   const avg = data?.guest.length ? data.guest.reduce((sum, r) => sum + r.rating, 0) / data.guest.length : null;
   return <div className="space-y-6">
-    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-xl font-semibold"><MessageSquare className="size-5 text-primary" />Voice of customer</h2><Button variant="outline" disabled={q.isFetching} onClick={async () => { await load({ data: { restaurantId, days, ...(branchId ? { branchId } : {}), refreshGoogle: true } }); await q.refetch(); }}><RefreshCw className={q.isFetching ? "animate-spin" : ""} />Refresh ratings</Button></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-xl font-semibold"><MessageSquare className="size-5 text-primary" />Voice of customer</h2><Button variant="outline" disabled={q.isFetching || refresh.isPending || !data?.linked} onClick={() => refresh.mutate()}><RefreshCw className={q.isFetching || refresh.isPending ? "animate-spin" : ""} />Refresh ratings</Button></div>
     {q.isLoading && <p className="text-sm text-muted-foreground">Loading customer feedback…</p>}
     {refreshError && <p role="alert" className="text-sm text-destructive">{refreshError.message}</p>}
     {data && <>
