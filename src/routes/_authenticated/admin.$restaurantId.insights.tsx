@@ -52,7 +52,7 @@ function InsightsPage() {
   async function onFile(f?: File) {
     if (!f) return;
     const text = (await f.text()).slice(0, 18000);
-    setNotes((n) => `${n ? n + "\n\n" : ""}${text}`);
+    setNotes((n) => `${n ? n + "\n\n" : ""}${text}`.slice(0, 20000));
   }
 
   return (
@@ -71,8 +71,8 @@ function InsightsPage() {
             <Upload className="size-4" /> Upload CSV / text
             <input type="file" accept=".csv,.txt,.tsv,text/*" className="sr-only" onChange={(e) => void onFile(e.target.files?.[0])} />
           </label>
-          <Button className="h-11" disabled={m.isPending || (access.loaded && !access.isManager)} onClick={() => m.mutate()}>
-            {m.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />} {m.isPending ? "Analysing… this can take a minute" : "Generate insights"}
+          <Button className="h-11 max-w-full" disabled={m.isPending || !access.isManager} onClick={() => m.mutate()}>
+            {m.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />} {m.isPending ? "Analysing…" : "Generate insights"}
           </Button>
         </div>
         {access.loaded && !access.isManager && <p className="mt-3 text-sm text-muted-foreground">Only managers and owners can run AI insights.</p>}
@@ -83,6 +83,7 @@ function InsightsPage() {
         <div className="mt-4 space-y-4">
           <Card>
             <p className="text-xs uppercase tracking-wide text-muted-foreground">{m.data.stats.orders} orders · AED {m.data.stats.revenue.toLocaleString()} analysed</p>
+            <p className="mt-1 text-xs text-muted-foreground">{m.data.cached ? "Saved analysis · " : "Generated · "}{new Date(m.data.generatedAt).toLocaleString()}</p>
             <p className="mt-2 text-base leading-relaxed">{m.data.insights.summary}</p>
           </Card>
           <Card>

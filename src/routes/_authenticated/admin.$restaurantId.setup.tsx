@@ -3,6 +3,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { RestaurantLinks } from "@/components/RestaurantLinks";
 import { QRCodeSVG } from "qrcode.react";
 import { StaffShell, Card } from "@/components/StaffShell";
 import {
@@ -107,7 +109,7 @@ function AdminSetup() {
         </Link>
       }
     >
-      <div className="mb-5 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="mb-5 flex min-w-0 max-w-full flex-wrap gap-2" role="tablist" aria-label="Restaurant setup sections">
         {(
           [
             ["branding", "Branding"],
@@ -119,15 +121,15 @@ function AdminSetup() {
             ["staff", "Staff"],
           ] as [Tab, string][]
         ).map(([key, label]) => (
-          <button
+          <Button
             key={key}
             onClick={() => setTab(key)}
-            className={`shrink-0 rounded-xl px-4 py-2 text-sm font-medium ${
-              tab === key ? "bg-indigo-700 text-white" : "bg-white text-slate-600 hover:bg-slate-100"
-            }`}
+            role="tab" aria-selected={tab === key}
+            variant={tab === key ? "default" : "outline"}
+            className="min-h-11 max-w-full whitespace-normal"
           >
             {label}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -184,6 +186,8 @@ function BrandingTab({
   const [primary, setPrimary] = useState(restaurant.primary_color ?? "#6B1220");
   const [accent, setAccent] = useState(restaurant.accent_color ?? "#B7862E");
   const [logoUrl, setLogoUrl] = useState(restaurant.logo_url ?? "");
+  const [socialLinks, setSocialLinks] = useState<Record<string, string>>(restaurant.social_links ?? {});
+  const [googlePlaceId, setGooglePlaceId] = useState(restaurant.google_place_id ?? "");
   const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent) {
@@ -192,7 +196,7 @@ function BrandingTab({
     setError(null);
     try {
       await save({
-        data: { restaurantId, name, description, primaryColor: primary, accentColor: accent, logoUrl },
+        data: { restaurantId, name, description, primaryColor: primary, accentColor: accent, logoUrl, socialLinks, googlePlaceId },
       });
       onSaved();
     } catch (err) {
@@ -232,9 +236,10 @@ function BrandingTab({
               </div>
             </Field>
           </div>
-          <button className={primaryBtn} disabled={busy}>
+          <RestaurantLinks restaurantId={restaurantId} links={socialLinks} onLinks={setSocialLinks} placeId={googlePlaceId} onPlaceId={setGooglePlaceId} />
+          <Button disabled={busy}>
             {busy ? "Saving…" : "Save branding"}
-          </button>
+          </Button>
         </form>
       </Card>
 
@@ -885,7 +890,7 @@ const secondaryBtn =
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label className="block text-sm">
+    <label className="block min-w-0 max-w-full text-sm">
       <span className="mb-1 block text-xs font-medium text-slate-500">{label}</span>
       {children}
     </label>

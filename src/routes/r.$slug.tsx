@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import { getRestaurantHome } from "@/lib/public.functions";
 import { RestaurantCredit } from "@/components/PublicChrome";
+import { SOCIAL_PLATFORMS } from "@/lib/customer-feedback";
 
 export const Route = createFileRoute("/r/$slug")({
   ssr: false,
@@ -104,6 +105,13 @@ function RestaurantHome() {
         <p className="mx-auto mt-5 max-w-3xl rounded-2xl bg-white/15 px-4 py-3 text-sm">
           Browsing only — scan the QR code on your table to order.
         </p>
+        <nav aria-label="Restaurant social links" className="mx-auto mt-4 flex max-w-3xl flex-wrap gap-4">
+          {SOCIAL_PLATFORMS.map((platform) => {
+            const url = restaurant.social_links?.[platform];
+            if (typeof url !== "string" || !url.startsWith("https://")) return null;
+            return <a key={platform} href={url} target="_blank" rel="noopener noreferrer" className="min-h-11 underline underline-offset-4">{platform}</a>;
+          })}
+        </nav>
       </header>
 
       <main className="mx-auto max-w-3xl px-4 pb-16">

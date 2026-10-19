@@ -6,6 +6,8 @@ import { Download, Star } from "lucide-react";
 import { StaffShell, Card } from "@/components/StaffShell";
 import { getManagerAnalytics } from "@/lib/staff.functions";
 import { money, type Any } from "@/components/floor";
+import { CustomerVoice } from "@/components/CustomerVoice";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/analytics/$restaurantId")({
   head: () => ({
@@ -36,6 +38,7 @@ function AnalyticsPage() {
   const [days, setDays] = useState(30);
   const [branchId, setBranchId] = useState("");
   const [focusItem, setFocusItem] = useState("");
+  const [tab, setTab] = useState<"sales" | "voice">("sales");
 
   const q = useQuery({
     queryKey: ["manager-analytics", restaurantId, days, branchId],
@@ -188,6 +191,10 @@ function AnalyticsPage() {
         </Link>
       }
     >
+      <div role="tablist" aria-label="Analytics views" className="mb-4 flex flex-wrap gap-2">
+        <Button role="tab" aria-selected={tab === "sales"} variant={tab === "sales" ? "default" : "outline"} onClick={() => setTab("sales")}>Sales performance</Button>
+        <Button role="tab" aria-selected={tab === "voice"} variant={tab === "voice" ? "default" : "outline"} onClick={() => setTab("voice")}>Voice of customer</Button>
+      </div>
       <div className="mb-5 flex flex-wrap items-center gap-2">
         {RANGES.map((r) => (
           <button key={r} className={btn(days === r)} onClick={() => setDays(r)}>
@@ -215,6 +222,7 @@ function AnalyticsPage() {
       {q.isLoading && <p className="text-sm text-muted-foreground">Loading reports…</p>}
       {q.error && <p className="text-sm text-destructive">{(q.error as Error).message}</p>}
 
+      {tab === "voice" ? <CustomerVoice restaurantId={restaurantId} days={days} branchId={branchId} /> : <>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Kpi label="Revenue" value={money(s.revenue)} />
         <Kpi label="Orders" value={String(s.orders)} />
@@ -422,6 +430,7 @@ function AnalyticsPage() {
           </Card>
         </div>
       </div>
+      </>}
     </StaffShell>
   );
 }
