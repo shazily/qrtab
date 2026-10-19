@@ -18,3 +18,6 @@
 - StaffShell owns manager navigation open/close controls on every screen so entry and navigation remain consistent.
 - AI insights call the AI Gateway only from a manager-checked server function; the app summarises orders server-side before sending, so raw guest data never leaves in bulk.
 - Restaurant roles form a hierarchy enforced in the database (has_restaurant_role treats owner as every role; can_assign_role limits who grants what); server checks mirror it and UI hiding is only a hint.
+- Customer analytics derive counted theme and dish evidence server-side; Google reviews use manager-only bounded Places calls and restaurant-scoped snapshots, preserving author attribution and sample limitations.
+- Restaurant social URLs are validated on save and published through the existing white-labelled restaurant homepage; external credentials never belong in tenant settings.
+- AI insights reuse restaurant-scoped fingerprinted results when inputs are unchanged; saved reports retain generation timestamps so stale results are distinguishable from fresh analysis.

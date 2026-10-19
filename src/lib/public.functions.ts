@@ -16,7 +16,7 @@ export const getRestaurantHome = createServerFn({ method: "POST" })
     const { data: restaurant } = await db
       .from("restaurants")
       .select(
-        "id, slug, name, description, logo_url, primary_color, accent_color, wifi_ssid, default_prep_minutes, guest_status_message",
+        "id, slug, name, description, logo_url, primary_color, accent_color, wifi_ssid, default_prep_minutes, guest_status_message, social_links",
       )
       .eq("slug", data.slug)
       .maybeSingle();
