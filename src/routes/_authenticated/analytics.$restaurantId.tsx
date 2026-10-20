@@ -186,7 +186,7 @@ function AnalyticsPage() {
       title="Sales & analytics"
       subtitle="How your restaurant is performing"
       actions={
-        <Link to="/admin/$restaurantId/floor" params={{ restaurantId }} className={btn(false) + " inline-flex items-center"}>
+        <Link to="/admin/$restaurantId/floor" params={{ restaurantId }} className={btn(false) + " hidden items-center sm:inline-flex"}>
           Manager floor
         </Link>
       }
