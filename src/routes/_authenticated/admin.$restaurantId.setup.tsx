@@ -103,7 +103,7 @@ function AdminSetup() {
         <Link
           to="/admin/$restaurantId/live"
           params={{ restaurantId }}
-          className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          className="hidden rounded-md border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-muted sm:inline-flex"
         >
           Live orders
         </Link>
