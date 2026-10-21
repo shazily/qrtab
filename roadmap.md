@@ -14,4 +14,8 @@
 - [x] Run feedback helper tests (4 passed), inspect rating uniqueness, cache grants and manager-scoped policies.
 - [x] Check signed-in access: requesting account has platform access, not a restaurant staff assignment; platform access intentionally satisfies restaurant role checks.
 - [x] Audit feedback persistence and analysis logging; identify cancelled-line revenue inclusion and absence of append-only analysis history.
-- [ ] Verify guest feedback submission, manager readback and fresh/cached AI reports end to end for an actual restaurant — blocked: no non-demo restaurant exists.
+- [ ] Create a clearly labelled non-demo QA restaurant through normal onboarding.
+- [ ] Verify real ordering, approval, preparation, printing, serving, closing and refresh persistence.
+- [ ] Verify guest feedback submission, manager readback and fresh/cached AI reports end to end for the non-demo restaurant.
+- [ ] Verify owner, manager, operational and multi-role permissions and cross-restaurant denial; fix failures.
+- [ ] Report remaining external integration limits separately from verified restaurant functionality.
