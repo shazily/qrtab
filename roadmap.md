@@ -9,3 +9,9 @@
 - [x] Add restaurant social links and Google listing settings.
 - [x] Verify manager flows, waiter denial, saved social links and phone layout; feedback tests pass.
 - [ ] Validate Google listing search and reviews on an authorized deployed origin; live Maps checks are unavailable in the agent sandbox and the restaurant listing still needs selection.
+
+# Actual restaurant feedback verification
+- [x] Run feedback helper tests (4 passed), inspect rating uniqueness, cache grants and manager-scoped policies.
+- [x] Check signed-in access: requesting account has platform access, not a restaurant staff assignment; platform access intentionally satisfies restaurant role checks.
+- [x] Audit feedback persistence and analysis logging; identify cancelled-line revenue inclusion and absence of append-only analysis history.
+- [ ] Verify guest feedback submission, manager readback and fresh/cached AI reports end to end for an actual restaurant — blocked: no non-demo restaurant exists.
