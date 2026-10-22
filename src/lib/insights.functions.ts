@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { countableSalesLines } from "./insights-sales";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -50,7 +51,7 @@ export const generateInsights = createServerFn({ method: "POST" })
       const d = new Date(o.submitted_at as string);
       const slot = `${DAYS[d.getUTCDay()]} ${String((d.getUTCHours() + 4) % 24).padStart(2, "0")}:00`;
       slots[slot] = (slots[slot] ?? 0) + 1;
-      for (const i of o.order_items ?? []) {
+      for (const i of countableSalesLines(o.order_items ?? [])) {
         const r = Number(i.unit_price) * i.quantity;
         revenue += r;
         const e = (items[i.item_name] ??= { qty: 0, revenue: 0 });

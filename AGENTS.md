@@ -21,4 +21,5 @@
 - Customer analytics derive counted theme and dish evidence server-side; Google reviews use manager-only bounded Places calls and restaurant-scoped snapshots, preserving author attribution and sample limitations.
 - Restaurant social URLs are validated on save and published through the existing white-labelled restaurant homepage; external credentials never belong in tenant settings.
 - AI insights reuse restaurant-scoped fingerprinted results when inputs are unchanged; saved reports retain generation timestamps so stale results are distinguishable from fresh analysis.
+- AI sales summaries exclude cancelled and unavailable dish lines, including partially fulfilled orders, so recommendations use countable sales only.
 - Guest and staff order entry share order-selection validation before writes, so unavailable dishes, mismatched variants and invalid quantities cannot create tickets.
