@@ -257,6 +257,7 @@ export const addToCart = createServerFn({ method: "POST" })
     const draft = await ensureDraftOrder(db, session);
 
     const { data: item } = await db.from("menu_items").select("*").eq("id", data.menuItemId).maybeSingle();
+    if (!item) throw new Error("Item not available");
     validateOrderSelection(restaurant.id, item);
     let variant = null;
     if (data.variantId) {
