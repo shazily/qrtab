@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { staffOrderSchema, validateOrderSelection } from "./order-validation";
 
 export type Role = "owner" | "manager" | "waiter" | "kitchen" | "cashier";
 
@@ -72,12 +73,14 @@ export const getFloor = createServerFn({ method: "POST" })
       .from("restaurant_tables")
       .select("*")
       .eq("branch_id", data.branchId)
+      .eq("restaurant_id", data.restaurantId)
       .order("table_number");
 
     let sessionsQuery = supabase
       .from("table_sessions")
       .select("*")
       .eq("branch_id", data.branchId)
+      .eq("restaurant_id", data.restaurantId)
       .order("created_at", { ascending: false })
       .limit(data.includeClosed ? 100 : 50);
     sessionsQuery = data.includeClosed
@@ -340,12 +343,23 @@ export const takeStaffOrder = createServerFn({ method: "POST" })
       branchId: string;
       tableId: string;
       lines: { menuItemId: string; variantId: string | null; quantity: number }[];
-    }) => d,
+    }) => staffOrderSchema.parse(d),
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireRole(supabase, userId, data.restaurantId, ["waiter", "cashier", "manager"]);
     if (!data.lines.length) throw new Error("Add at least one item");
+
+    const { data: table } = await supabase.from("restaurant_tables").select("id").eq("id", data.tableId).eq("branch_id", data.branchId).eq("restaurant_id", data.restaurantId).maybeSingle();
+    if (!table) throw new Error("Table not found in this restaurant branch");
+    const ids = data.lines.map((l) => l.menuItemId);
+    const { data: items, error: menuError } = await supabase.from("menu_items").select("*").eq("restaurant_id", data.restaurantId).in("id", ids);
+    const { data: variants, error: variantError } = await supabase.from("menu_item_variants").select("*").eq("restaurant_id", data.restaurantId).in("menu_item_id", ids);
+    if (menuError) throw menuError;
+    if (variantError) throw variantError;
+    for (const line of data.lines) {
+      validateOrderSelection(data.restaurantId, (items ?? []).find((i: { id: string }) => i.id === line.menuItemId), line.variantId, (variants ?? []).find((v: { id: string }) => v.id === line.variantId));
+    }
 
     let { data: session } = await supabase
       .from("table_sessions")
@@ -376,14 +390,11 @@ export const takeStaffOrder = createServerFn({ method: "POST" })
         table_session_id: session.id,
         source: "staff",
         submitted_at: new Date().toISOString(),
+        approval_status: "accepted",
       })
       .select("*")
       .single();
     if (orderError) throw orderError;
-
-    const ids = data.lines.map((l) => l.menuItemId);
-    const { data: items } = await supabase.from("menu_items").select("*").in("id", ids);
-    const { data: variants } = await supabase.from("menu_item_variants").select("*").in("menu_item_id", ids);
 
     const rows = data.lines.map((line) => {
       const item = (items ?? []).find((i: { id: string }) => i.id === line.menuItemId);
@@ -401,6 +412,7 @@ export const takeStaffOrder = createServerFn({ method: "POST" })
     });
     const { error } = await supabase.from("order_items").insert(rows);
     if (error) throw error;
+    await logEvents(supabase, data.restaurantId, [order.id], "accepted", "Order taken by staff", userId);
     return { ok: true };
   });
 

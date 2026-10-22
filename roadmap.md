@@ -14,8 +14,14 @@
 - [x] Run feedback helper tests (4 passed), inspect rating uniqueness, cache grants and manager-scoped policies.
 - [x] Check signed-in access: requesting account has platform access, not a restaurant staff assignment; platform access intentionally satisfies restaurant role checks.
 - [x] Audit feedback persistence and analysis logging; identify cancelled-line revenue inclusion and absence of append-only analysis history.
-- [ ] Create a clearly labelled non-demo QA restaurant through normal onboarding.
-- [ ] Verify real ordering, approval, preparation, printing, serving, closing and refresh persistence.
-- [ ] Verify guest feedback submission, manager readback and fresh/cached AI reports end to end for the non-demo restaurant.
-- [ ] Verify owner, manager, operational and multi-role permissions and cross-restaurant denial; fix failures.
-- [ ] Report remaining external integration limits separately from verified restaurant functionality.
+- [x] Create a clearly labelled non-demo QA restaurant through normal onboarding; it is a test tenant, not a trading business.
+- [x] Verify non-demo ordering, approval, preparation, ticket popup/printed persistence, serving, closing and attributed history; physical printing remains unverified.
+- [x] Verify guest feedback submission, manager readback and fresh/cached AI reports through the non-demo restaurant UI (~11 seconds fresh, ~0.16 seconds cached).
+- [x] Verify owner, manager, waiter, kitchen, front desk and multi-role permissions and cross-restaurant denial.
+- [x] Reject inactive dishes, mismatched variants and invalid staff quantities before writes; regression tests pass.
+- [x] Correct phone analytics overflow and cancelled-line AI revenue; regression checks pass.
+- [ ] Verify Google reviews: needs a real restaurant listing and authorized deployed-origin calls.
+- [ ] Verify SMS loyalty delivery: SMS provider is not connected; current OTP requires manual delivery.
+- [ ] Verify physical ticket printing: requires restaurant printer/hardware.
+- [ ] Verify POS/payments/messaging: external integrations are not connected.
+- [ ] Verify changes on published site: this testing used the local preview, and no deployment was requested.

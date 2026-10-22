@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { cartQuantity, validateOrderSelection } from "./order-validation";
 
 type Ctx = { slug: string; branchId: string; tableId: string; token: string };
 
@@ -256,11 +257,13 @@ export const addToCart = createServerFn({ method: "POST" })
     const draft = await ensureDraftOrder(db, session);
 
     const { data: item } = await db.from("menu_items").select("*").eq("id", data.menuItemId).maybeSingle();
-    if (!item || item.restaurant_id !== restaurant.id) throw new Error("Item not available");
+    if (!item) throw new Error("Item not available");
+    validateOrderSelection(restaurant.id, item);
     let variant = null;
     if (data.variantId) {
       const { data: v } = await db.from("menu_item_variants").select("*").eq("id", data.variantId).maybeSingle();
-      if (v && v.menu_item_id === item.id) variant = v;
+      validateOrderSelection(restaurant.id, item, data.variantId, v);
+      variant = v;
     }
     const price = variant ? Number(variant.price) : Number(item.base_price);
 
@@ -288,7 +291,7 @@ export const addToCart = createServerFn({ method: "POST" })
   });
 
 export const setCartQuantity = createServerFn({ method: "POST" })
-  .inputValidator((d: Ctx & { orderItemId: string; quantity: number }) => d)
+  .inputValidator((d: Ctx & { orderItemId: string; quantity: number }) => ({ ...ctxValidator(d), orderItemId: d.orderItemId, quantity: cartQuantity.parse(d.quantity) }))
   .handler(async ({ data }) => {
     const db = await getAdmin();
     const { restaurant, branch, table } = await resolveTable(db, data);
