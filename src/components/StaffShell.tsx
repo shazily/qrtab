@@ -111,7 +111,7 @@ export function StaffShell({
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`rounded-lg border border-border/70 bg-card p-5 shadow-sm ${className}`}>
+    <div className={`min-w-0 rounded-lg border border-border/70 bg-card p-5 shadow-sm ${className}`}>
       {children}
     </div>
   );
