@@ -23,3 +23,5 @@
 - AI insights reuse restaurant-scoped fingerprinted results when inputs are unchanged; saved reports retain generation timestamps so stale results are distinguishable from fresh analysis.
 - AI sales summaries exclude cancelled and unavailable dish lines, including partially fulfilled orders, so recommendations use countable sales only.
 - Guest and staff order entry share order-selection validation before writes, so unavailable dishes, mismatched variants and invalid quantities cannot create tickets.
+- Order approval/correction RPC locks the order and appends its attributed event atomically; kitchen alerts consume persisted cancellation events, not disappearing ticket diffs.
+- Kitchen boards are display-only; waiter decision and serving controls use a shared confirmation dialog, with restoration returning to pending approval.

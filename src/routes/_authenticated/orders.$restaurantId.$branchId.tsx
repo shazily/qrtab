@@ -4,7 +4,10 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState, type ReactNode } from "react";
 import { StaffShell, Card } from "@/components/StaffShell";
 import { getOrderHistory } from "@/lib/staff.functions";
-import { money } from "@/components/floor";
+import { money, orderNumber } from "@/components/floor";
+import { Button } from "@/components/ui/button";
+import { StaffActionLog } from "@/components/StaffActionLog";
+import { OrderStaffActions } from "@/components/OrderStaffActions";
 
 export const Route = createFileRoute("/_authenticated/orders/$restaurantId/$branchId")({
   head: () => ({
@@ -47,6 +50,9 @@ const STATUS_LABEL: Record<string, string> = {
   preparing: "Preparing",
   ready: "Ready",
   served: "Served",
+  restored: "Restored for approval",
+  rejected: "Rejected",
+  cancelled: "Cancelled",
 };
 
 const when = (iso: string | null) =>
@@ -86,6 +92,7 @@ export function OrderHistoryView({
   const load = useServerFn(getOrderHistory);
   const [open, setOpen] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "printed" | "unprinted">("all");
+  const [view, setView] = useState<"orders" | "activity">("orders");
 
   const history = useQuery({
     queryKey: ["order-history", restaurantId, branchId],
@@ -118,6 +125,11 @@ export function OrderHistoryView({
       {...(managerRestaurantId ? { managerRestaurantId } : {})}
       {...(actions ? { actions } : {})}
     >
+      {managerRestaurantId && <div className="mb-5 flex gap-2">
+        <Button variant={view === "orders" ? "default" : "outline"} onClick={() => setView("orders")}>Orders</Button>
+        <Button variant={view === "activity" ? "default" : "outline"} onClick={() => setView("activity")}>Staff action log</Button>
+      </div>}
+      {view === "activity" ? <StaffActionLog restaurantId={restaurantId} branchId={branchId} onOrder={(id) => { setOpen(id); setView("orders"); }} /> : <>
       <div className="mb-4 flex flex-wrap gap-2">
         {(["all", "unprinted", "printed"] as const).map((f) => (
           <button
@@ -150,7 +162,7 @@ export function OrderHistoryView({
               <button onClick={() => setOpen(isOpen ? null : o.id)} className="flex w-full flex-wrap items-center gap-3 text-left">
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">
-                    Table {session?.tableNumber ?? "—"} · {o.items.length} {o.items.length === 1 ? "dish" : "dishes"}
+                    Order #{orderNumber(o.id)} · Table {session?.tableNumber ?? "—"} · {o.items.length} {o.items.length === 1 ? "dish" : "dishes"}
                   </p>
                   <p className="text-sm text-slate-500">
                     {when(o.submittedAt ?? o.createdAt)} · {o.source === "staff" ? "Taken by staff" : "Ordered by guest"}
@@ -202,6 +214,7 @@ export function OrderHistoryView({
                       ))}
                     </ol>
                     {o.statusNote && <p className="mt-3 text-xs text-slate-500">Latest note: {o.statusNote}</p>}
+                    {session?.status === "active" && <OrderStaffActions restaurantId={restaurantId} branchId={branchId} tableNumber={session.tableNumber ?? "—"} order={{ id: o.id, order_items: o.items.map((item) => ({ ...item, item_name: item.name, variant_name: item.variant, unit_price: item.unitPrice })) }} current={o.approvalStatus === "unavailable" || o.approvalStatus === "cancelled" ? "cancelled" : o.approvalStatus === "pending" ? undefined : "queued"} />}
                   </div>
                 </div>
               )}
@@ -209,6 +222,7 @@ export function OrderHistoryView({
           );
         })}
       </div>
+      </>}
     </StaffShell>
   );
 }
