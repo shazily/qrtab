@@ -1,13 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
-import { ChefHat, CircleCheck, Flame, Play, Radio, Sparkles } from "lucide-react";
+import { ChefHat, Flame, Radio, Sparkles } from "lucide-react";
 import { StaffShell } from "@/components/StaffShell";
 import { StaffOrderCard, OrderLane, type StaffOrderState } from "@/components/StaffOrderCard";
 import { Button } from "@/components/ui/button";
-import { OrderStaffActions } from "@/components/OrderStaffActions";
-import { getFloor, advanceItem } from "@/lib/staff.functions";
+import { KitchenCancellationAlert } from "@/components/KitchenCancellationAlert";
+import { getFloor } from "@/lib/staff.functions";
 import { buildOrderRows, type Any } from "@/components/floor";
 import { useDemoOrders, demoFloorExtras, demoTicketIds } from "@/components/demo-orders";
 
@@ -25,8 +25,6 @@ export const Route = createFileRoute("/_authenticated/kitchen/$restaurantId/$bra
   component: Kitchen,
 });
 
-const NEXT: Record<string, "preparing" | "ready"> = { queued: "preparing", preparing: "ready" };
-
 function kitchenState(items: Any[]): "queued" | "preparing" | "ready" | null {
   const active = items.filter((item) => item.status !== "served");
   if (!active.length) return null;
@@ -37,9 +35,7 @@ function kitchenState(items: Any[]): "queued" | "preparing" | "ready" | null {
 
 function Kitchen() {
   const { restaurantId, branchId } = Route.useParams();
-  const qc = useQueryClient();
   const load = useServerFn(getFloor);
-  const advance = useServerFn(advanceItem);
 
   const floor = useQuery({
     queryKey: ["floor", branchId],
@@ -47,14 +43,8 @@ function Kitchen() {
     refetchInterval: 5000,
   });
 
-  const advanceMutation = useMutation({
-    mutationFn: (value: { itemId: string; status: "preparing" | "ready" }) =>
-      advance({ data: { restaurantId, ...value } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["floor", branchId] }),
-  });
-
   const demoMode = floor.data?.demoMode === true;
-  const { tickets: demoTickets, change: changeDemo } = useDemoOrders(demoMode, restaurantId, branchId);
+  const { tickets: demoTickets } = useDemoOrders(demoMode, restaurantId, branchId);
   const tables = (floor.data?.tables ?? []) as Any[];
   const extras = demoMode ? demoFloorExtras(demoTickets, tables) : { sessions: [], orders: [] };
   const allSessions = [...((floor.data?.sessions ?? []) as Any[]), ...extras.sessions];
@@ -113,36 +103,6 @@ function Kitchen() {
     previous.current = queuedDishCount;
   }, [queuedDishCount]);
 
-  function itemAction(item: Any) {
-    const next = NEXT[item.status];
-    if (!next) return null;
-    if (item.demo_simulated) {
-      return (
-        <Button
-          size="lg"
-          variant={item.status === "queued" ? "default" : "secondary"}
-          className="h-14 min-w-14 shrink-0 touch-manipulation select-none px-4 text-base font-bold"
-          onClick={() => { const ticket = demoTickets.find((entry) => entry.order.order_items.some((dish: Any) => dish.id === item.id)); if (ticket) changeDemo(ticket.order.id, next, item.id); }}
-        >
-          {item.status === "queued" ? <Play /> : <CircleCheck />}
-          <span className="hidden sm:inline">{item.status === "queued" ? "Start" : "Ready"}</span>
-        </Button>
-      );
-    }
-    return (
-      <Button
-        size="lg"
-        variant={item.status === "queued" ? "default" : "secondary"}
-        className="h-14 min-w-14 shrink-0 touch-manipulation select-none px-4 text-base font-bold"
-        disabled={advanceMutation.isPending}
-        onClick={() => advanceMutation.mutate({ itemId: item.id, status: next })}
-      >
-        {item.status === "queued" ? <Play /> : <CircleCheck />}
-        <span className="hidden sm:inline">{item.status === "queued" ? "Start" : "Ready"}</span>
-      </Button>
-    );
-  }
-
   function tickets(list: typeof rows, state: StaffOrderState) {
     return list.map((row) => (
       <StaffOrderCard
@@ -150,7 +110,6 @@ function Kitchen() {
         order={row.order}
         tableNumber={row.table.table_number}
         state={state}
-        itemAction={itemAction}
         updateKey={orderChanges[row.order.id]?.key}
         newItemIds={orderChanges[row.order.id]?.newItemIds}
         removedItems={orderChanges[row.order.id]?.removedItems}
@@ -160,7 +119,7 @@ function Kitchen() {
             <Sparkles className="h-4 w-4" /> Simulated order
           </div>
         ) : (
-          <OrderStaffActions restaurantId={restaurantId} branchId={branchId} order={row.order} tableNumber={row.table.table_number} current={state} />
+          <p className="text-sm font-semibold text-muted-foreground">{row.order.is_printed ? "Ticket printed" : "Ticket not printed"}</p>
         )}
       </StaffOrderCard>
     ));
@@ -172,6 +131,7 @@ function Kitchen() {
       subtitle={`${rows.length} active ${rows.length === 1 ? "order" : "orders"} · updates every 5 seconds`}
       history={{ restaurantId, branchId }}
     >
+      <KitchenCancellationAlert restaurantId={restaurantId} branchId={branchId} />
       {floor.data?.demoMode && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3">
           <div className="flex items-center gap-3">

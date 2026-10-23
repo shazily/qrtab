@@ -6,6 +6,7 @@ import { Ban, BellRing, Check, CirclePlus, Clock3, Plus, Radio, Utensils } from 
 import { StaffShell } from "@/components/StaffShell";
 import { StaffOrderCard, OrderLane, type StaffOrderState } from "@/components/StaffOrderCard";
 import { Button } from "@/components/ui/button";
+import { useOrderConfirmation } from "@/components/OrderConfirmation";
 import { OrderStaffActions } from "@/components/OrderStaffActions";
 import { useDemoOrders, demoFloorExtras, demoTicketIds } from "@/components/demo-orders";
 import {
@@ -15,7 +16,7 @@ import {
   takeStaffOrder,
   decideOrder,
 } from "@/lib/staff.functions";
-import { buildFloor, buildOrderRows, money, orderState, stateLabel, stateStyles, type Any } from "@/components/floor";
+import { buildFloor, buildOrderRows, money, orderNumber, orderState, stateLabel, stateStyles, type Any } from "@/components/floor";
 
 export const Route = createFileRoute("/_authenticated/waiter/$restaurantId/$branchId")({
   head: () => ({
@@ -39,6 +40,7 @@ function Waiter() {
   const loadMenu = useServerFn(getMenuForStaff);
   const takeOrder = useServerFn(takeStaffOrder);
   const decide = useServerFn(decideOrder);
+  const { confirm, dialog } = useOrderConfirmation();
 
   const [openTable, setOpenTable] = useState<string | null>(null);
   const [taking, setTaking] = useState(false);
@@ -134,14 +136,14 @@ function Waiter() {
     if (row.order.demo_simulated) {
       const next = row.state === "pending" ? "queued" : row.state === "queued" ? "preparing" : row.state === "preparing" ? "ready" : row.state === "ready" ? "served" : null;
       return <div className="space-y-2">
-        {next && <Button className="h-12 w-full" onClick={() => changeDemo(row.order.id, next)}><Check />{row.state === "pending" ? "Send to kitchen" : row.state === "queued" ? "Start preparing" : row.state === "preparing" ? "Mark ready" : "Mark served"}</Button>}
+        {next && <Button className="h-12 w-full" onClick={() => confirm({ title: `Confirm order #${orderNumber(row.order.id)}?`, description: `Set simulated order to ${next}.`, run: () => changeDemo(row.order.id, next) })}><Check />{row.state === "pending" ? "Send to kitchen" : row.state === "queued" ? "Start preparing" : row.state === "preparing" ? "Mark ready" : "Mark served"}</Button>}
         <p className="text-xs font-medium text-muted-foreground">Simulated order</p>
       </div>;
     }
     if (row.state === "pending" || row.state === "delayed") {
       return (
         <div className={`grid gap-2 ${row.state === "pending" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
-          <Button className="h-12 touch-manipulation select-none text-sm font-bold" onClick={() => decideMutation.mutate({ orderId: row.order.id, decision: "accepted" })}>
+          <Button className="h-12 touch-manipulation select-none text-sm font-bold" onClick={() => confirm({ title: `Approve order #${orderNumber(row.order.id)}?`, description: "Send this order to the kitchen. Your approval will be logged.", run: () => decideMutation.mutateAsync({ orderId: row.order.id, decision: "accepted" }) })}>
             <Check /> Send to kitchen
           </Button>
           {row.state === "pending" && (
@@ -156,7 +158,7 @@ function Waiter() {
           <Button
             variant="destructive"
             className="h-12 touch-manipulation select-none text-sm font-bold"
-            onClick={() => decideMutation.mutate({ orderId: row.order.id, decision: "unavailable", note: "Sorry, this order is not available right now" })}
+            onClick={() => confirm({ title: `Reject order #${orderNumber(row.order.id)}?`, description: "This order will not go to the kitchen. You can bring it back later.", destructive: true, run: () => decideMutation.mutateAsync({ orderId: row.order.id, decision: "unavailable", note: "Rejected by waiter" }) })}
           >
             <Ban /> Cancel order
           </Button>
@@ -168,7 +170,7 @@ function Waiter() {
         <Button
           className="h-12 w-full touch-manipulation select-none bg-status-ready-foreground text-sm font-bold text-status-ready hover:bg-status-ready-foreground/90"
           disabled={serveMutation.isPending}
-          onClick={() => serveMutation.mutate(row.order.id)}
+          onClick={() => confirm({ title: `Serve order #${orderNumber(row.order.id)}?`, description: "Confirm that the ready dishes have been delivered to the table.", run: () => serveMutation.mutateAsync(row.order.id) })}
         >
           <Utensils /> Mark ready dishes served
         </Button>
@@ -190,6 +192,7 @@ function Waiter() {
         </Button>
       }
     >
+      {dialog}
       {floor.data?.demoMode && <div className="mb-4 flex items-center gap-2 border-b border-border pb-3 text-sm font-semibold"><Radio className="size-5 text-status-ready-foreground staff-status-pulse" /> Live demo feed · Simulated service</div>}
       {banner && (
         <Button variant="outline" onClick={() => setBanner(null)} className="mb-5 h-auto w-full justify-start border-amber-300 bg-amber-50 px-4 py-3 text-amber-950">
@@ -283,7 +286,7 @@ function Waiter() {
           </div>
           <Button
             disabled={!openTable || orderMutation.isPending}
-            onClick={() => { if (openTable) orderMutation.mutate({ tableId: openTable }); }}
+            onClick={() => { if (openTable) { const tableId = openTable; confirm({ title: "Send new order to kitchen?", description: "Confirm this table and its selected dishes.", run: () => orderMutation.mutateAsync({ tableId }) }); } }}
             className="mt-4 h-12 w-full text-sm font-bold"
           >
             {orderMutation.isPending ? "Sending…" : "Send to kitchen"}
