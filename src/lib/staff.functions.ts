@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { staffOrderSchema, validateOrderSelection } from "./order-validation";
+import { orderActionSchema, orderStatusSchema } from "./order-actions";
 
 export type Role = "owner" | "manager" | "waiter" | "kitchen" | "cashier";
 
@@ -125,7 +126,7 @@ async function logEvents(
 ) {
   if (!orderIds.length) return;
   const label = await actorLabel(supabase, userId);
-  await supabase.from("order_events").insert(
+  const { error } = await supabase.from("order_events").insert(
     orderIds.map((orderId) => ({
       restaurant_id: restaurantId,
       order_id: orderId,
@@ -135,6 +136,7 @@ async function logEvents(
       actor_label: label,
     })),
   );
+  if (error) throw error;
 }
 
 export const advanceItem = createServerFn({ method: "POST" })
@@ -454,18 +456,13 @@ export const getPendingOrders = createServerFn({ method: "POST" })
 export const decideOrder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (d: { restaurantId: string; orderId: string; decision: "accepted" | "unavailable" | "delayed"; note?: string }) => d,
+    (d: { restaurantId: string; orderId: string; decision: "accepted" | "unavailable" | "delayed" | "restored"; note?: string }) => orderActionSchema.parse(d),
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireRole(supabase, userId, data.restaurantId, ["waiter", "cashier", "manager"]);
-    const { error } = await supabase
-      .from("orders")
-      .update({ approval_status: data.decision, status_note: data.note ?? null })
-      .eq("id", data.orderId)
-      .eq("restaurant_id", data.restaurantId);
+    const { error } = await supabase.rpc("apply_order_action", { _restaurant_id: data.restaurantId, _order_id: data.orderId, _action: data.decision, _note: data.note ?? "" });
     if (error) throw error;
-    await logEvents(supabase, data.restaurantId, [data.orderId], data.decision, data.note ?? null, userId);
     return { ok: true };
   });
 
@@ -495,33 +492,13 @@ export const assignWaiterToTable = createServerFn({ method: "POST" })
 export const setOrderStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (d: { restaurantId: string; orderId: string; status: "queued" | "preparing" | "ready" | "served" | "cancelled" }) => d,
+    (d: { restaurantId: string; orderId: string; status: "queued" | "preparing" | "ready" | "served" | "cancelled" }) => orderStatusSchema.parse(d),
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    await requireRole(supabase, userId, data.restaurantId, ["waiter", "kitchen", "cashier", "manager"]);
-    if (data.status === "cancelled") {
-      const { error } = await supabase
-        .from("orders")
-        .update({ approval_status: "unavailable", status_note: "Cancelled by staff" })
-        .eq("id", data.orderId)
-        .eq("restaurant_id", data.restaurantId);
-      if (error) throw error;
-    } else {
-      const { error: orderError } = await supabase
-        .from("orders")
-        .update({ approval_status: "accepted" })
-        .eq("id", data.orderId)
-        .eq("restaurant_id", data.restaurantId);
-      if (orderError) throw orderError;
-      const { error } = await supabase
-        .from("order_items")
-        .update({ status: data.status })
-        .eq("order_id", data.orderId)
-        .eq("restaurant_id", data.restaurantId);
-      if (error) throw error;
-    }
-    await logEvents(supabase, data.restaurantId, [data.orderId], data.status, `Order set to ${data.status}`, userId);
+    await requireRole(supabase, userId, data.restaurantId, ["waiter", "cashier", "manager"]);
+    const { error } = await supabase.rpc("apply_order_action", { _restaurant_id: data.restaurantId, _order_id: data.orderId, _action: data.status, _note: `Order set to ${data.status}` });
+    if (error) throw error;
     return { ok: true };
   });
 
@@ -560,6 +537,26 @@ export const getOrderActivity = createServerFn({ method: "POST" })
       actor: (x.actor_label ?? null) as string | null,
       createdAt: x.created_at as string,
     }));
+  });
+
+export const getStaffActionLog = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string; branchId?: string; since?: string; cancellationsOnly?: boolean }) => d)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireRole(supabase, userId, data.restaurantId, data.cancellationsOnly ? ["kitchen", "manager"] : ["manager"]);
+    let query = supabase.from("order_events")
+      .select("id, order_id, status, previous_status, note, actor_user_id, actor_label, created_at, orders!inner(branch_id, table_session_id, table_sessions(restaurant_tables(table_number)))")
+      .eq("restaurant_id", data.restaurantId)
+      .order("created_at", { ascending: false }).limit(1000);
+    if (data.branchId) query = query.eq("orders.branch_id", data.branchId);
+    if (data.since) query = query.gte("created_at", data.since);
+    if (data.cancellationsOnly) query = query.eq("status", "cancelled").eq("previous_status", "accepted");
+    const { data: events, error } = await query;
+    if (error) throw error;
+    return (events ?? []).map((event) => ({ id: event.id, orderId: event.order_id, status: event.status,
+      previousStatus: event.previous_status, note: event.note, actorId: event.actor_user_id, actor: event.actor_label,
+      createdAt: event.created_at, tableNumber: event.orders?.table_sessions?.restaurant_tables?.table_number ?? "—" }));
   });
 
 export const getManagerAnalytics = createServerFn({ method: "POST" })
