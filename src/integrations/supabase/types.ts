@@ -559,6 +559,7 @@ export type Database = {
           id: string
           note: string | null
           order_id: string
+          previous_status: string | null
           restaurant_id: string
           status: string
         }
@@ -569,6 +570,7 @@ export type Database = {
           id?: string
           note?: string | null
           order_id: string
+          previous_status?: string | null
           restaurant_id: string
           status: string
         }
@@ -579,6 +581,7 @@ export type Database = {
           id?: string
           note?: string | null
           order_id?: string
+          previous_status?: string | null
           restaurant_id?: string
           status?: string
         }
@@ -1188,6 +1191,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_order_action: {
+        Args: {
+          _action: string
+          _note?: string
+          _order_id: string
+          _restaurant_id: string
+        }
+        Returns: undefined
+      }
       can_assign_role: {
         Args: { _restaurant_id: string; _role: string; _uid: string }
         Returns: boolean

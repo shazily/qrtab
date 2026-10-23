@@ -50,6 +50,13 @@
       "when": 1792320840179,
       "tag": "0006_customer_feedback_and_social_links",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792735506371,
+      "tag": "0007_atomic_order_corrections",
+      "breakpoints": true
     }
   ]
 }
