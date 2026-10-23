@@ -144,7 +144,7 @@ export const advanceItem = createServerFn({ method: "POST" })
   .inputValidator((d: { restaurantId: string; itemId: string; status: "queued" | "preparing" | "ready" | "served" }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const allowed: Role[] = data.status === "served" ? ["waiter", "cashier", "manager"] : ["kitchen", "manager"];
+    const allowed: Role[] = data.status === "served" ? ["waiter", "cashier", "manager"] : ["manager"];
     await requireRole(supabase, userId, data.restaurantId, allowed);
     const { data: item } = await supabase
       .from("order_items")
@@ -486,6 +486,8 @@ export const assignWaiterToTable = createServerFn({ method: "POST" })
       .eq("id", data.sessionId)
       .eq("restaurant_id", data.restaurantId);
     if (error) throw error;
+    const { data: assignedOrders } = await supabase.from("orders").select("id").eq("table_session_id", data.sessionId).eq("restaurant_id", data.restaurantId);
+    await logEvents(supabase, data.restaurantId, (assignedOrders ?? []).map((order) => order.id), "waiter_assigned", "Waiter assigned to table", userId);
     return { ok: true };
   });
 

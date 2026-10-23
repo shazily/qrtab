@@ -238,3 +238,12 @@
     animation: none;
   }
 }
+
+@keyframes kitchen-cancellation-flash {
+  0%, 100% { opacity: 0; }
+  20%, 55% { opacity: 1; }
+}
+.kitchen-cancellation-flash { animation-name: kitchen-cancellation-flash; animation-duration: 1s; animation-timing-function: ease-in-out; }
+@media (prefers-reduced-motion: reduce) {
+  .kitchen-cancellation-flash { animation: none; opacity: 0.15; }
+}
