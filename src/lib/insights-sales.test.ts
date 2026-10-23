@@ -1,4 +1,5 @@
-import { expect, test } from "bun:test";
+import { test } from "node:test";
+import assert from "node:assert/strict";
 import { countableSalesLines } from "./insights-sales";
 
 test("cancelled dishes do not inflate revenue in a partially fulfilled order", () => {
@@ -7,6 +8,6 @@ test("cancelled dishes do not inflate revenue in a partially fulfilled order", (
     { status: "cancelled", quantity: 1, unit_price: 40 },
     { status: "unavailable", quantity: 1, unit_price: 100 },
   ]);
-  expect(lines.reduce((sum, line) => sum + line.quantity * line.unit_price, 0)).toBe(20);
-  expect(lines.reduce((sum, line) => sum + line.quantity, 0)).toBe(1);
+  assert.equal(lines.reduce((sum, line) => sum + line.quantity * line.unit_price, 0), 20);
+  assert.equal(lines.reduce((sum, line) => sum + line.quantity, 0), 1);
 });
