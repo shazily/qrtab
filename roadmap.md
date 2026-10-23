@@ -1,4 +1,10 @@
 # Manager demo improvements
+# Order corrections and waiter accountability
+- [ ] Confirm approval, rejection, restoration and serving; restore rejected orders to approval.
+- [ ] Persist attributed actions and expose a manager activity log with correction controls.
+- [ ] Make kitchen display-only with durable cancellation alerts flashing exactly three times.
+- [ ] Test non-demo correction flow, confirmations, audit history and kitchen alerts.
+
 - [x] Show shared live demo orders on both waiter and kitchen boards.
 - [x] Make manager navigation discoverable with open and close controls.
 - [x] Verify demo entry, order progression and menu controls.
