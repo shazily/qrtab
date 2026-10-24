@@ -96,7 +96,7 @@ export function OrderHistoryView({
 
   const history = useQuery({
     queryKey: ["order-history", restaurantId, branchId],
-    queryFn: () => load({ data: { restaurantId, branchId } }),
+    queryFn: () => load({ data: { restaurantId, ...(branchId ? { branchId } : {}) } }),
     refetchInterval: 15000,
   });
 
@@ -214,7 +214,7 @@ export function OrderHistoryView({
                       ))}
                     </ol>
                     {o.statusNote && <p className="mt-3 text-xs text-slate-500">Latest note: {o.statusNote}</p>}
-                    {session?.status === "active" && <OrderStaffActions restaurantId={restaurantId} branchId={branchId} tableNumber={session.tableNumber ?? "—"} order={{ id: o.id, order_items: o.items.map((item) => ({ ...item, item_name: item.name, variant_name: item.variant, unit_price: item.unitPrice })) }} current={o.approvalStatus === "unavailable" || o.approvalStatus === "cancelled" ? "cancelled" : o.approvalStatus === "pending" ? undefined : "queued"} />}
+                    {session?.status === "active" && <OrderStaffActions restaurantId={restaurantId} branchId={o.branchId} tableNumber={session.tableNumber ?? "—"} order={{ id: o.id, order_items: o.items.map((item) => ({ ...item, item_name: item.name, variant_name: item.variant, unit_price: item.unitPrice })) }} current={o.approvalStatus === "unavailable" || o.approvalStatus === "cancelled" ? "cancelled" : o.approvalStatus === "pending" ? undefined : "queued"} />}
                   </div>
                 </div>
               )}

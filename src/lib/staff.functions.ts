@@ -187,14 +187,8 @@ export const serveOrderItems = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireRole(supabase, userId, data.restaurantId, ["waiter", "cashier", "manager"]);
-    const { error } = await supabase
-      .from("order_items")
-      .update({ status: "served" })
-      .eq("order_id", data.orderId)
-      .eq("restaurant_id", data.restaurantId)
-      .eq("status", "ready");
+    const { error } = await supabase.rpc("apply_order_action", { _restaurant_id: data.restaurantId, _order_id: data.orderId, _action: "served_ready", _note: "Ready dishes marked served" });
     if (error) throw error;
-    await logEvents(supabase, data.restaurantId, [data.orderId], "served", "Ready dishes marked served", userId);
     return { ok: true };
   });
 
@@ -295,6 +289,7 @@ export const getOrderHistory = createServerFn({ method: "POST" })
         statusNote: (o.status_note ?? null) as string | null,
         isPrinted: !!o.is_printed,
         source: o.source as string,
+        branchId: o.branch_id as string,
         sessionId: o.table_session_id as string,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         items: ((o.order_items ?? []) as any[]).map((i) => ({

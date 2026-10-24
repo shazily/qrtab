@@ -9,7 +9,7 @@ export function StaffActionLog({ restaurantId, branchId, onOrder }: { restaurant
   const load = useServerFn(getStaffActionLog);
   const [actor, setActor] = useState("");
   const [action, setAction] = useState("");
-  const query = useQuery({ queryKey: ["staff-action-log", restaurantId, branchId], queryFn: () => load({ data: { restaurantId, branchId } }), refetchInterval: 5000 });
+  const query = useQuery({ queryKey: ["staff-action-log", restaurantId, branchId], queryFn: () => load({ data: { restaurantId, ...(branchId ? { branchId } : {}) } }), refetchInterval: 5000 });
   const events = query.data ?? [];
   const actors = [...new Map(events.filter((event) => event.actorId).map((event) => [event.actorId, event.actor ?? "Staff"])).entries()];
   const actions = [...new Set(events.map((event) => event.status))];
