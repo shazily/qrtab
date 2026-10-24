@@ -241,7 +241,7 @@ export const closeTable = createServerFn({ method: "POST" })
 
 export const getOrderHistory = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { restaurantId: string; branchId?: string; limit?: number }) => d)
+  .inputValidator((d: { restaurantId: string; branchId?: string; limit?: number; orderId?: string }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireRole(supabase, userId, data.restaurantId, ["manager", "waiter", "cashier", "kitchen"]);
@@ -256,6 +256,7 @@ export const getOrderHistory = createServerFn({ method: "POST" })
       .order("submitted_at", { ascending: false })
       .limit(data.limit ?? 50);
     if (data.branchId) query = query.eq("branch_id", data.branchId);
+    if (data.orderId) query = query.eq("id", data.orderId);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: orders } = (await query) as { data: any[] | null };
     const rows = orders ?? [];

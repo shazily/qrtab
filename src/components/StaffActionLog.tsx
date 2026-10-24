@@ -35,6 +35,6 @@ export function StaffActionLog({ restaurantId, branchId, onOrder }: { restaurant
       </li>)}
     </ol>
     {!query.isLoading && !query.isError && !events.length && <p className="text-muted-foreground">No staff actions recorded.</p>}
-    <p className="mt-4 text-xs text-muted-foreground">Most recent 1,000 recorded actions in this branch.</p>
+    <p className="mt-4 text-xs text-muted-foreground">Most recent 1,000 recorded actions {branchId ? "in this branch" : "across all branches"}.</p>
   </section>;
 }
