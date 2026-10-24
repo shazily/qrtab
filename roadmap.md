@@ -1,3 +1,7 @@
+# Daily Al Barsha menu update
+- [ ] Replace the restaurant menu with page two of the uploaded PDF, preserving historic orders.
+- [ ] Add the supplied food pictures and verify menu prices and display.
+
 # Manager demo improvements
 # Order corrections and waiter accountability
 - [x] Confirm approval, rejection, restoration and serving; restore rejected orders to approval.

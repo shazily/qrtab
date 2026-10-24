@@ -1,0 +1,2 @@
+ALTER TABLE public.menu_categories ADD COLUMN image_urls text[] NOT NULL DEFAULT '{}';
+COMMENT ON COLUMN public.menu_categories.image_urls IS 'Restaurant-owned category photographs; empty when no photographs supplied.';
