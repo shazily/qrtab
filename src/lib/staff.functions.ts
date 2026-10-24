@@ -169,14 +169,14 @@ export const serveTableItems = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireRole(supabase, userId, data.restaurantId, ["waiter", "cashier", "manager"]);
-    const { data: orders } = await supabase
-      .from("orders")
-      .select("id")
-      .eq("table_session_id", data.sessionId);
-    const ids = (orders ?? []).map((o: { id: string }) => o.id);
-    if (ids.length) {
-      await supabase.from("order_items").update({ status: "served" }).in("order_id", ids).eq("status", "ready");
-      await logEvents(supabase, data.restaurantId, ids, "served", "All ready dishes marked served", userId);
+    const { data: orders, error: loadError } = await supabase.from("orders")
+      .select("id, order_items(status)").eq("table_session_id", data.sessionId)
+      .eq("restaurant_id", data.restaurantId).eq("approval_status", "accepted");
+    if (loadError) throw loadError;
+    for (const order of orders ?? []) {
+      if (!order.order_items.some((item) => item.status === "ready")) continue;
+      const { error } = await supabase.rpc("apply_order_action", { _restaurant_id: data.restaurantId, _order_id: order.id, _action: "served_ready", _note: "All ready dishes marked served" });
+      if (error) throw error;
     }
     return { ok: true };
   });

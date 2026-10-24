@@ -309,7 +309,6 @@ function ManagerFloor() {
 
 /** Phone + one-time-code loyalty signup and member list, for the manager on the floor. */
 function LoyaltyCard({ restaurantId }: { restaurantId: string }) {
-  const { confirm, dialog } = useOrderConfirmation();
   const qc = useQueryClient();
   const loadMembers = useServerFn(getLoyaltyMembers);
   const startSignup = useServerFn(startLoyaltySignup);
