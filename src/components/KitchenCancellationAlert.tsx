@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Ban } from "lucide-react";
 import { getStaffActionLog } from "@/lib/staff.functions";
@@ -7,6 +7,7 @@ import { KITCHEN_CANCELLATION_FLASHES } from "@/lib/order-actions";
 import { orderNumber } from "@/components/floor";
 
 export function KitchenCancellationAlert({ restaurantId, branchId }: { restaurantId: string; branchId: string }) {
+  const qc = useQueryClient();
   const load = useServerFn(getStaffActionLog);
   const [since, setSince] = useState<string | null>(null);
   const [alerts, setAlerts] = useState<{ id: string; orderId: string }[]>([]);
@@ -30,6 +31,7 @@ export function KitchenCancellationAlert({ restaurantId, branchId }: { restauran
     const fresh = [...events.data].reverse().filter((event) => !seen.current.has(event.id));
     if (!fresh.length) return;
     fresh.forEach((event) => seen.current.add(event.id));
+    void qc.invalidateQueries({ queryKey: ["floor", branchId] });
     setAlerts((current) => [...current, ...fresh]);
     try { localStorage.setItem(key, JSON.stringify({ since, seen: [...seen.current] })); } catch { /* Alert still displays without storage. */ }
   }, [events.data, key, since]);

@@ -96,25 +96,35 @@ export function OrderHistoryView({
 
   const history = useQuery({
     queryKey: ["order-history", restaurantId, branchId],
-    queryFn: () => load({ data: { restaurantId, branchId } }),
+    queryFn: () => load({ data: { restaurantId, ...(branchId ? { branchId } : {}) } }),
     refetchInterval: 15000,
   });
 
+  const selectedHistory = useQuery({
+    queryKey: ["order-history", restaurantId, branchId, open],
+    queryFn: () => load({ data: { restaurantId, orderId: open ?? "", ...(branchId ? { branchId } : {}) } }),
+    enabled: !!open,
+  });
+  const allHistory = useMemo(() => ({
+    orders: [...(history.data?.orders ?? []), ...(selectedHistory.data?.orders ?? []).filter((order) => !history.data?.orders.some((existing) => existing.id === order.id))],
+    sessions: [...(history.data?.sessions ?? []), ...(selectedHistory.data?.sessions ?? [])],
+    events: [...(history.data?.events ?? []), ...(selectedHistory.data?.events ?? []).filter((event) => !history.data?.events.some((existing) => existing.id === event.id))],
+  }), [history.data, selectedHistory.data]);
   const sessions = useMemo(
-    () => new Map((history.data?.sessions ?? []).map((s) => [s.id, s])),
-    [history.data?.sessions],
+    () => new Map(allHistory.sessions.map((s) => [s.id, s])),
+    [allHistory.sessions],
   );
   const eventsByOrder = useMemo(() => {
     const map = new Map<string, NonNullable<typeof history.data>["events"]>();
-    (history.data?.events ?? []).forEach((e) => {
+    allHistory.events.forEach((e) => {
       const list = map.get(e.orderId) ?? [];
       list.push(e);
       map.set(e.orderId, list);
     });
     return map;
-  }, [history.data?.events]);
+  }, [allHistory.events]);
 
-  const orders = (history.data?.orders ?? []).filter((o) =>
+  const orders = allHistory.orders.filter((o) =>
     filter === "all" ? true : filter === "printed" ? o.isPrinted : !o.isPrinted,
   );
 
@@ -129,7 +139,7 @@ export function OrderHistoryView({
         <Button variant={view === "orders" ? "default" : "outline"} onClick={() => setView("orders")}>Orders</Button>
         <Button variant={view === "activity" ? "default" : "outline"} onClick={() => setView("activity")}>Staff action log</Button>
       </div>}
-      {view === "activity" ? <StaffActionLog restaurantId={restaurantId} branchId={branchId} onOrder={(id) => { setOpen(id); setView("orders"); }} /> : <>
+      {view === "activity" ? <StaffActionLog restaurantId={restaurantId} branchId={branchId} onOrder={(id) => { setFilter("all"); setOpen(id); setView("orders"); }} /> : <>
       <div className="mb-4 flex flex-wrap gap-2">
         {(["all", "unprinted", "printed"] as const).map((f) => (
           <button
@@ -214,7 +224,7 @@ export function OrderHistoryView({
                       ))}
                     </ol>
                     {o.statusNote && <p className="mt-3 text-xs text-slate-500">Latest note: {o.statusNote}</p>}
-                    {session?.status === "active" && <OrderStaffActions restaurantId={restaurantId} branchId={branchId} tableNumber={session.tableNumber ?? "—"} order={{ id: o.id, order_items: o.items.map((item) => ({ ...item, item_name: item.name, variant_name: item.variant, unit_price: item.unitPrice })) }} current={o.approvalStatus === "unavailable" || o.approvalStatus === "cancelled" ? "cancelled" : o.approvalStatus === "pending" ? undefined : "queued"} />}
+                    {session?.status === "active" && <OrderStaffActions restaurantId={restaurantId} branchId={o.branchId} tableNumber={session.tableNumber ?? "—"} order={{ id: o.id, order_items: o.items.map((item) => ({ ...item, item_name: item.name, variant_name: item.variant, unit_price: item.unitPrice })) }} current={o.approvalStatus === "unavailable" || o.approvalStatus === "cancelled" ? "cancelled" : o.approvalStatus === "pending" ? undefined : "queued"} />}
                   </div>
                 </div>
               )}

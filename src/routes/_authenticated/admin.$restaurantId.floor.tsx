@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import { withDemoFloor, isDemoId } from "@/components/demo-floor";
 import { toast } from "sonner";
+import { useOrderConfirmation } from "@/components/OrderConfirmation";
 import { StaffShell, Card } from "@/components/StaffShell";
 import {
   getBranches,
@@ -29,6 +30,8 @@ export const Route = createFileRoute("/_authenticated/admin/$restaurantId/floor"
       { name: "description", content: "Every table, every dish and daily sales for your restaurant." },
       { property: "og:title", content: "Manager floor · TableQR" },
       { property: "og:description", content: "Kitchen detail, printing, close-out and sales at a glance." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: ManagerFloor,
@@ -36,6 +39,7 @@ export const Route = createFileRoute("/_authenticated/admin/$restaurantId/floor"
 
 function ManagerFloor() {
   const { restaurantId } = Route.useParams();
+  const { confirm, dialog } = useOrderConfirmation();
   const qc = useQueryClient();
   const loadBranches = useServerFn(getBranches);
   const loadFloor = useServerFn(getFloor);
@@ -139,6 +143,7 @@ function ManagerFloor() {
         </div>
       }
     >
+      {dialog}
       <div className="mb-4 flex flex-wrap gap-2">
         {branches.map((b) => (
           <button
@@ -208,12 +213,11 @@ function ManagerFloor() {
                       {i.status !== "served" && (
                         <button
                           className="shrink-0 rounded-lg bg-white/70 px-2 py-1 text-xs font-medium"
-                          onClick={() =>
-                            advanceMutation.mutate({
-                              itemId: i.id,
-                              status: i.status === "queued" ? "preparing" : i.status === "preparing" ? "ready" : "served",
-                            })
-                          }
+                          onClick={() => {
+                            const status = i.status === "queued" ? "preparing" : i.status === "preparing" ? "ready" : "served";
+                            if (status === "served") confirm({ title: "Confirm dish served?", description: `${i.item_name} delivered to table ${r.table.table_number}.`, run: () => advanceMutation.mutateAsync({ itemId: i.id, status }) });
+                            else advanceMutation.mutate({ itemId: i.id, status });
+                          }}
                         >
                           {i.status === "queued" ? "Start" : i.status === "preparing" ? "Ready" : "Served"}
                         </button>
@@ -224,7 +228,7 @@ function ManagerFloor() {
                 {r.session && r.items.length > 0 && (
                   <div className="mt-3 flex flex-wrap gap-2 text-xs">
                     <span className="mr-auto font-semibold">{money(r.total)}</span>
-                    <button className="rounded-lg bg-white px-2 py-1" onClick={() => serveMutation.mutate(r.session.id)}>
+                    <button className="rounded-lg bg-white px-2 py-1" onClick={() => confirm({ title: "Mark ready dishes served?", description: `Confirm delivery to table ${r.table.table_number}.`, run: () => serveMutation.mutateAsync(r.session.id) })}>
                       Serve ready
                     </button>
                     <button

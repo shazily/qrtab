@@ -169,14 +169,14 @@ export const serveTableItems = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireRole(supabase, userId, data.restaurantId, ["waiter", "cashier", "manager"]);
-    const { data: orders } = await supabase
-      .from("orders")
-      .select("id")
-      .eq("table_session_id", data.sessionId);
-    const ids = (orders ?? []).map((o: { id: string }) => o.id);
-    if (ids.length) {
-      await supabase.from("order_items").update({ status: "served" }).in("order_id", ids).eq("status", "ready");
-      await logEvents(supabase, data.restaurantId, ids, "served", "All ready dishes marked served", userId);
+    const { data: orders, error: loadError } = await supabase.from("orders")
+      .select("id, order_items(status)").eq("table_session_id", data.sessionId)
+      .eq("restaurant_id", data.restaurantId).eq("approval_status", "accepted");
+    if (loadError) throw loadError;
+    for (const order of orders ?? []) {
+      if (!order.order_items.some((item) => item.status === "ready")) continue;
+      const { error } = await supabase.rpc("apply_order_action", { _restaurant_id: data.restaurantId, _order_id: order.id, _action: "served_ready", _note: "All ready dishes marked served" });
+      if (error) throw error;
     }
     return { ok: true };
   });
@@ -187,14 +187,8 @@ export const serveOrderItems = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireRole(supabase, userId, data.restaurantId, ["waiter", "cashier", "manager"]);
-    const { error } = await supabase
-      .from("order_items")
-      .update({ status: "served" })
-      .eq("order_id", data.orderId)
-      .eq("restaurant_id", data.restaurantId)
-      .eq("status", "ready");
+    const { error } = await supabase.rpc("apply_order_action", { _restaurant_id: data.restaurantId, _order_id: data.orderId, _action: "served_ready", _note: "Ready dishes marked served" });
     if (error) throw error;
-    await logEvents(supabase, data.restaurantId, [data.orderId], "served", "Ready dishes marked served", userId);
     return { ok: true };
   });
 
@@ -247,7 +241,7 @@ export const closeTable = createServerFn({ method: "POST" })
 
 export const getOrderHistory = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { restaurantId: string; branchId?: string; limit?: number }) => d)
+  .inputValidator((d: { restaurantId: string; branchId?: string; limit?: number; orderId?: string }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireRole(supabase, userId, data.restaurantId, ["manager", "waiter", "cashier", "kitchen"]);
@@ -262,6 +256,7 @@ export const getOrderHistory = createServerFn({ method: "POST" })
       .order("submitted_at", { ascending: false })
       .limit(data.limit ?? 50);
     if (data.branchId) query = query.eq("branch_id", data.branchId);
+    if (data.orderId) query = query.eq("id", data.orderId);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: orders } = (await query) as { data: any[] | null };
     const rows = orders ?? [];
@@ -295,6 +290,7 @@ export const getOrderHistory = createServerFn({ method: "POST" })
         statusNote: (o.status_note ?? null) as string | null,
         isPrinted: !!o.is_printed,
         source: o.source as string,
+        branchId: o.branch_id as string,
         sessionId: o.table_session_id as string,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         items: ((o.order_items ?? []) as any[]).map((i) => ({

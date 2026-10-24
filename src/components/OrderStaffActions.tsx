@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Printer, RotateCcw, Ban } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useMyAccess } from "@/components/useMyAccess";
 import { useOrderConfirmation } from "@/components/OrderConfirmation";
 import { OrderActivity } from "@/components/OrderActivity";
 import { markOrderPrinted, setOrderStatus, decideOrder } from "@/lib/staff.functions";
@@ -49,12 +50,14 @@ export function OrderStaffActions({
   tableNumber: string;
   current?: string | undefined;
 }) {
+  const access = useMyAccess(restaurantId);
+  const canChange = access.isManager || access.roles?.some((role) => role === "waiter" || role === "cashier") === true;
   const qc = useQueryClient();
   const { confirm, dialog } = useOrderConfirmation();
   const restore = useServerFn(decideOrder);
   const setStatus = useServerFn(setOrderStatus);
   const markPrinted = useServerFn(markOrderPrinted);
-  const refresh = () => qc.invalidateQueries({ queryKey: ["floor", branchId] });
+  const refresh = () => { qc.invalidateQueries({ queryKey: ["order-history", restaurantId] }); qc.invalidateQueries({ queryKey: ["staff-action-log", restaurantId] }); return qc.invalidateQueries({ queryKey: ["floor", branchId] }); };
   const statusMutation = useMutation({
     mutationFn: (status: Status) => setStatus({ data: { restaurantId, orderId: order.id, status } }),
     onSuccess: () => { refresh(); qc.invalidateQueries({ queryKey: ["order-activity", order.id] }); },
@@ -70,7 +73,7 @@ export function OrderStaffActions({
 
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2">
-      {current === "cancelled" ? <Button variant="outline" className="h-12" onClick={() => confirm({ title: `Restore order #${orderNumber(order.id)}?`, description: "Return this order to Needs approval. It will not reach the kitchen until approved again.", run: () => restoreMutation.mutateAsync() })}><RotateCcw /> Bring order back</Button> : <>
+      {canChange && (current === "cancelled" ? <Button variant="outline" className="h-12" onClick={() => confirm({ title: `Restore order #${orderNumber(order.id)}?`, description: "Return this order to Needs approval. It will not reach the kitchen until approved again.", run: () => restoreMutation.mutateAsync() })}><RotateCcw /> Bring order back</Button> : <>
       <label className="flex min-w-0 flex-1 items-center gap-2 text-xs font-bold text-muted-foreground">
         Status
         <select
@@ -88,7 +91,7 @@ export function OrderStaffActions({
         </select>
       </label>
       <Button variant="destructive" className="h-12" onClick={() => confirm({ title: `Cancel order #${orderNumber(order.id)}?`, description: "Stop this order and notify the kitchen if already approved.", destructive: true, run: () => statusMutation.mutateAsync("cancelled") })}><Ban /> Cancel order</Button>
-      </>}
+      </>)}
       <Button
         variant="outline"
         className="h-12 touch-manipulation select-none px-4 text-sm font-bold"

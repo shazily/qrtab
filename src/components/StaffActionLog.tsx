@@ -9,7 +9,7 @@ export function StaffActionLog({ restaurantId, branchId, onOrder }: { restaurant
   const load = useServerFn(getStaffActionLog);
   const [actor, setActor] = useState("");
   const [action, setAction] = useState("");
-  const query = useQuery({ queryKey: ["staff-action-log", restaurantId, branchId], queryFn: () => load({ data: { restaurantId, branchId } }), refetchInterval: 5000 });
+  const query = useQuery({ queryKey: ["staff-action-log", restaurantId, branchId], queryFn: () => load({ data: { restaurantId, ...(branchId ? { branchId } : {}) } }), refetchInterval: 5000 });
   const events = query.data ?? [];
   const actors = [...new Map(events.filter((event) => event.actorId).map((event) => [event.actorId, event.actor ?? "Staff"])).entries()];
   const actions = [...new Set(events.map((event) => event.status))];
@@ -35,6 +35,6 @@ export function StaffActionLog({ restaurantId, branchId, onOrder }: { restaurant
       </li>)}
     </ol>
     {!query.isLoading && !query.isError && !events.length && <p className="text-muted-foreground">No staff actions recorded.</p>}
-    <p className="mt-4 text-xs text-muted-foreground">Most recent 1,000 recorded actions in this branch.</p>
+    <p className="mt-4 text-xs text-muted-foreground">Most recent 1,000 recorded actions {branchId ? "in this branch" : "across all branches"}.</p>
   </section>;
 }

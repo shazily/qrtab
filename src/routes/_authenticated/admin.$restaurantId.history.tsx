@@ -28,7 +28,7 @@ function ManagerOrderHistory() {
     queryFn: () => loadBranches({ data: { restaurantId } }),
   });
   const branches = query.data?.branches ?? [];
-  const branchId = selectedBranch || branches[0]?.id || "";
+  const branchId = selectedBranch;
   const actions = branches.length > 1 ? (
     <select
       aria-label="Branch"
@@ -36,11 +36,12 @@ function ManagerOrderHistory() {
       onChange={(event) => setSelectedBranch(event.target.value)}
       className="h-11 rounded-md border border-input bg-background px-3 text-sm"
     >
+      <option value="">All branches</option>
       {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
     </select>
   ) : undefined;
 
-  if (!branchId) return <div className="p-6 text-sm text-muted-foreground">Loading order history…</div>;
+  if (query.isLoading) return <div className="p-6 text-sm text-muted-foreground">Loading order history…</div>;
 
   return (
     <OrderHistoryView
