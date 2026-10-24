@@ -64,6 +64,13 @@
       "when": 1792824469872,
       "tag": "0008_atomic_ready_dish_serving",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792828718363,
+      "tag": "0009_menu_category_photos",
+      "breakpoints": true
     }
   ]
 }

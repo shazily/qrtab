@@ -404,6 +404,7 @@ export type Database = {
           created_at: string
           icon: string | null
           id: string
+          image_urls: string[]
           name: string
           restaurant_id: string
           sort_order: number
@@ -412,6 +413,7 @@ export type Database = {
           created_at?: string
           icon?: string | null
           id?: string
+          image_urls?: string[]
           name: string
           restaurant_id: string
           sort_order?: number
@@ -420,6 +422,7 @@ export type Database = {
           created_at?: string
           icon?: string | null
           id?: string
+          image_urls?: string[]
           name?: string
           restaurant_id?: string
           sort_order?: number
