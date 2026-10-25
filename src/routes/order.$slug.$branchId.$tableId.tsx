@@ -19,6 +19,8 @@ import { Button } from "@/components/ui/button";
 import { RestaurantCredit } from "@/components/PublicChrome";
 import { CategoryPhotos } from "@/components/CategoryPhotos";
 import { money } from "@/lib/money";
+import { MenuNavigator } from "@/components/MenuNavigator";
+import { matchesMenuPeriod, matchesMenuSearch } from "@/lib/menu-browsing";
 import {
   getOrderingContext,
   getSessionState,
@@ -62,6 +64,7 @@ const TASTES = [
 ];
 
 const PERIODS = [
+  { id: "all", label: "All day" },
   { id: "breakfast", label: "Breakfast" },
   { id: "lunch", label: "Lunch" },
   { id: "dinner", label: "Dinner" },
@@ -123,9 +126,10 @@ function OrderView() {
     retry: false,
   });
 
-  const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [activeCategory, setActiveCategory] = useState<string>("all");
+  const [menuSearch, setMenuSearch] = useState("");
   const [tastes, setTastes] = useState<string[]>([]);
-  const [period, setPeriod] = useState<string>(currentPeriod());
+  const [period, setPeriod] = useState<string>("all");
   const [variantFor, setVariantFor] = useState<Any>(null);
   const [justAdded, setJustAdded] = useState<{ name: string; suggestions: Any[]; reason: string } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -222,8 +226,7 @@ function OrderView() {
   };
 
   const periodOk = (item: Any) => {
-    const mp: string[] = item.meal_periods ?? [];
-    return mp.length === 0 || mp.includes(period);
+    return matchesMenuPeriod(item, period);
   };
 
   const filtered = items.filter(
@@ -232,10 +235,11 @@ function OrderView() {
 
   const visibleCategories = categories.filter((c) => filtered.some((i) => i.category_id === c.id));
   const currentCategory =
-    activeCategory && visibleCategories.some((c) => c.id === activeCategory)
+    activeCategory === "all" || visibleCategories.some((c) => c.id === activeCategory)
       ? activeCategory
-      : (visibleCategories[0]?.id ?? null);
-  const listItems = filtered.filter((i) => i.category_id === currentCategory);
+      : "all";
+  const listItems = filtered.filter((i) => matchesMenuSearch(i, menuSearch) && (menuSearch.trim() || currentCategory === "all" || i.category_id === currentCategory));
+  const menuSections = visibleCategories.filter((c) => listItems.some((i) => i.category_id === c.id));
 
   // Chef's picks / learned recommendations
   const recommended = useMemo(() => {
@@ -355,7 +359,9 @@ function OrderView() {
 
       <div className="mx-auto max-w-2xl">
         {/* taste + time filters */}
-        <div className="flex gap-2 overflow-x-auto px-4 pt-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <details className="mx-4 mt-2 border-b border-border pb-2">
+        <summary className="cursor-pointer py-2 text-sm font-medium">Tastes & meal time{tastes.length ? ` · ${tastes.length} selected` : ""}</summary>
+        <div className="flex gap-2 overflow-x-auto pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {PERIODS.map((p) => (
             <Pill key={p.id} active={period === p.id} accent={accent} onClick={() => setPeriod(p.id)}>
               {p.label}
@@ -376,9 +382,10 @@ function OrderView() {
             </Pill>
           ))}
         </div>
+        </details>
 
         {/* recommendations, high on the page */}
-        {recommended.length > 0 && (
+        {recommended.length > 0 && cartCount > 0 && (
           <section className="mt-4 px-4">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">{recTitle}</p>
             <div className="-mx-4 mt-2 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -406,12 +413,8 @@ function OrderView() {
         )}
 
         {/* categories */}
-        <div className="sticky top-0 z-20 mt-4 flex gap-2 overflow-x-auto bg-[#F7F4EE]/95 px-4 py-3 backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {visibleCategories.map((c) => (
-            <Pill key={c.id} active={c.id === currentCategory} accent={primary} onClick={() => setActiveCategory(c.id)}>
-              {c.name}
-            </Pill>
-          ))}
+        <div className="sticky top-0 z-20 px-4 bg-background">
+          <MenuNavigator categories={visibleCategories} active={currentCategory} onCategory={(id) => { setActiveCategory(id); setMenuSearch(""); }} search={menuSearch} onSearch={setMenuSearch} count={listItems.length} />
         </div>
 
         {specialIds.length > 0 && (
@@ -431,9 +434,10 @@ function OrderView() {
           </Panel>
         )}
 
-        <Panel title={visibleCategories.find((c) => c.id === currentCategory)?.name ?? "Menu"}>
-          <CategoryPhotos name={visibleCategories.find((c) => c.id === currentCategory)?.name ?? "Menu"} urls={visibleCategories.find((c) => c.id === currentCategory)?.image_urls} />
-          {listItems.map((i) => (
+        {menuSections.map((category) => <section key={category.id} aria-label={category.name} className="mx-4 pt-4">
+          <h2 className="border-b border-border pb-2 text-base font-semibold">{category.name}</h2>
+          <CategoryPhotos name={category.name} urls={category.image_urls} />
+          {listItems.filter((i) => i.category_id === category.id).map((i) => (
             <ItemRow
               key={i.id}
               item={i}
@@ -443,10 +447,10 @@ function OrderView() {
               onAdd={() => onAddTap(i)}
             />
           ))}
+        </section>)}
           {listItems.length === 0 && (
             <p className="py-6 text-center text-sm opacity-60">Nothing matches those choices right now.</p>
           )}
-        </Panel>
 
         {submitted.length > 0 && (
           <Panel title="Your order status">
