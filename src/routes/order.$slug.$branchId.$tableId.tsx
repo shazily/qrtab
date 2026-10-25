@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RestaurantCredit } from "@/components/PublicChrome";
+import { CategoryPhotos } from "@/components/CategoryPhotos";
+import { money } from "@/lib/money";
 import {
   getOrderingContext,
   getSessionState,
@@ -49,8 +51,6 @@ export const Route = createFileRoute("/order/$slug/$branchId/$tableId")({
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Any = any;
-
-const money = (n: number) => `AED ${Number(n).toFixed(0)}`;
 
 const TASTES = [
   { id: "veg", label: "Vegetarian" },
@@ -432,6 +432,7 @@ function OrderView() {
         )}
 
         <Panel title={visibleCategories.find((c) => c.id === currentCategory)?.name ?? "Menu"}>
+          <CategoryPhotos name={visibleCategories.find((c) => c.id === currentCategory)?.name ?? "Menu"} urls={visibleCategories.find((c) => c.id === currentCategory)?.image_urls} />
           {listItems.map((i) => (
             <ItemRow
               key={i.id}

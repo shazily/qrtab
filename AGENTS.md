@@ -25,3 +25,5 @@
 - Guest and staff order entry share order-selection validation before writes, so unavailable dishes, mismatched variants and invalid quantities cannot create tickets.
 - Order approval/correction RPC locks the order and appends its attributed event atomically; kitchen alerts consume persisted cancellation events, not disappearing ticket diffs.
 - Kitchen boards are display-only; waiter decision and serving controls use a shared confirmation dialog, with restoration returning to pending approval.
+- Restaurant menu photographs belong to categories unless the source explicitly identifies a dish; both browsing and ordering render the same persisted category photos.
+- Menu prices must retain fractional currency amounts through the shared money formatter rather than rounding to whole dirhams.
