@@ -1,12 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { getRestaurantHome } from "@/lib/public.functions";
 import { RestaurantCredit } from "@/components/PublicChrome";
 import { SOCIAL_PLATFORMS } from "@/lib/customer-feedback";
 import { CategoryPhotos } from "@/components/CategoryPhotos";
 import { money } from "@/lib/money";
+import { MenuNavigator } from "@/components/MenuNavigator";
+import { matchesMenuSearch, populatedCategories } from "@/lib/menu-browsing";
 
 export const Route = createFileRoute("/r/$slug")({
   ssr: false,
@@ -37,7 +39,8 @@ type Any = any;
 function RestaurantHome() {
   const { slug } = Route.useParams();
   const load = useServerFn(getRestaurantHome);
-  const [active, setActive] = useState<string | null>(null);
+  const [active, setActive] = useState<string>("all");
+  const [search, setSearch] = useState("");
 
   const q = useQuery({
     queryKey: ["restaurant-home", slug],
@@ -55,12 +58,10 @@ function RestaurantHome() {
   const offers: Any[] = data?.offers ?? [];
   const branches: Any[] = data?.branches ?? [];
 
-  const currentCategory = active ?? categories[0]?.id ?? null;
-  const listItems = useMemo(
-    () => items.filter((i) => !currentCategory || i.category_id === currentCategory),
-    [items, currentCategory],
-  );
-  const popular = items.filter((i) => i.is_popular).slice(0, 6);
+  const menuCategories = populatedCategories(categories, items);
+  const currentCategory = active === "all" || menuCategories.some((c) => c.id === active) ? active : "all";
+  const listItems = items.filter((i) => matchesMenuSearch(i, search) && (search.trim() || currentCategory === "all" || i.category_id === currentCategory));
+  const sections = menuCategories.filter((c) => listItems.some((i) => i.category_id === c.id));
 
   function priceLabel(item: Any) {
     const vs = variants.filter((v) => v.menu_item_id === item.id);
@@ -85,106 +86,38 @@ function RestaurantHome() {
 
   return (
     <div className="min-h-screen bg-[#F7F4EE] text-[#201B17]">
-      <header className="px-5 py-8 text-white" style={{ backgroundColor: primary }}>
-        <div className="mx-auto flex max-w-3xl items-center gap-4">
-          {restaurant.logo_url ? (
-            <img src={restaurant.logo_url} alt={`${restaurant.name} logo`} className="h-14 w-14 rounded-2xl object-cover" />
-          ) : (
-            <div
-              className="grid h-14 w-14 place-items-center rounded-2xl text-xl font-semibold"
-              style={{ backgroundColor: accent }}
-            >
-              {String(restaurant.name).charAt(0)}
-            </div>
-          )}
-          <div className="min-w-0">
-            <h1 className="truncate text-2xl font-semibold">{restaurant.name}</h1>
-            {restaurant.description && <p className="mt-1 text-sm opacity-85">{restaurant.description}</p>}
-          </div>
+      <header className="border-b border-border bg-card px-4 py-4">
+        <div className="mx-auto flex max-w-5xl items-center gap-3">
+          {restaurant.logo_url && <img src={restaurant.logo_url} alt={`${restaurant.name} logo`} className="h-12 w-12 rounded-md object-contain" />}
+          <div className="min-w-0"><h1 className="text-xl font-semibold">{restaurant.name}</h1><p className="text-xs text-muted-foreground">{branches.map((b) => b.name).join(" · ")} · Menu</p></div>
         </div>
-        <p className="mx-auto mt-5 max-w-3xl rounded-2xl bg-white/15 px-4 py-3 text-sm">
-          Browsing only — scan the QR code on your table to order.
-        </p>
-        <nav aria-label="Restaurant social links" className="mx-auto mt-4 flex max-w-3xl flex-wrap gap-4">
-          {SOCIAL_PLATFORMS.map((platform) => {
-            const url = restaurant.social_links?.[platform];
-            if (typeof url !== "string" || !url.startsWith("https://")) return null;
-            return <a key={platform} href={url} target="_blank" rel="noopener noreferrer" className="min-h-11 underline underline-offset-4">{platform}</a>;
-          })}
-        </nav>
       </header>
-
-      <main className="mx-auto max-w-3xl px-4 pb-16">
-        {branches.length > 0 && (
-          <section className="mt-6">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">Where to find us</h2>
-            <div className="mt-2 grid gap-2 sm:grid-cols-2">
-              {branches.map((b) => (
-                <div key={b.id} className="rounded-2xl bg-white p-4">
-                  <p className="text-sm font-medium">{b.name}</p>
-                  {b.address && <p className="text-xs opacity-60">{b.address}</p>}
+      <main className="mx-auto max-w-5xl px-4 pb-12">
+        <MenuNavigator categories={menuCategories} active={currentCategory} onCategory={(id) => { setActive(id); setSearch(""); }} search={search} onSearch={setSearch} count={listItems.length} />
+        <div className="grid items-start gap-x-8 md:grid-cols-2 lg:grid-cols-3">
+          {sections.map((category) => (
+            <section key={category.id} aria-label={category.name} className="min-w-0 py-3">
+              <h2 className="border-b border-border pb-2 text-base font-semibold">{category.name}</h2>
+              <CategoryPhotos name={category.name} urls={category.image_urls} />
+              {listItems.filter((i) => i.category_id === category.id).map((i) => (
+                <div key={i.id} className="flex items-start gap-3 border-b border-border py-2.5 last:border-0">
+                  <div className="min-w-0 flex-1"><p className="text-sm font-medium">{i.name}{i.is_spicy && <span className="ml-1 text-destructive"> · spicy</span>}{i.is_veg && <span className="ml-1 text-success"> · veg</span>}</p>{i.notes && <p className="mt-0.5 text-xs text-muted-foreground">{i.notes}</p>}</div>
+                  <span className="shrink-0 text-sm font-semibold">{priceLabel(i)}</span>
                 </div>
               ))}
-            </div>
-          </section>
-        )}
-
-        {popular.length > 0 && (
-          <section className="mt-6">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">Most loved</h2>
-            <div className="mt-2 flex gap-3 overflow-x-auto pb-1">
-              {popular.map((i) => (
-                <div key={i.id} className="min-w-[10rem] rounded-2xl bg-white p-4">
-                  <p className="text-sm font-medium">{i.name}</p>
-                  <p className="mt-1 text-sm font-semibold" style={{ color: accent }}>
-                    {priceLabel(i)}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {categories.length > 0 && (
-          <nav className="sticky top-0 z-10 -mx-4 mt-6 flex gap-2 overflow-x-auto bg-[#F7F4EE] px-4 py-3">
-            {categories.map((c) => (
-              <button
-                key={c.id}
-                onClick={() => setActive(c.id)}
-                className="whitespace-nowrap rounded-full px-4 py-2 text-sm"
-                style={
-                  c.id === currentCategory
-                    ? { backgroundColor: primary, color: "#fff" }
-                    : { backgroundColor: "#fff", color: "#201B17" }
-                }
-              >
-                {c.name}
-              </button>
-            ))}
-          </nav>
-        )}
-
-        <section className="mt-2 rounded-2xl bg-white px-4">
-          <CategoryPhotos name={categories.find((c) => c.id === currentCategory)?.name ?? "Menu"} urls={categories.find((c) => c.id === currentCategory)?.image_urls} />
-          {listItems.map((i) => (
-            <div key={i.id} className="flex items-start gap-3 border-b border-[#F0EBE1] py-4 last:border-0">
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium">
-                  {i.name}
-                  {i.is_spicy && <span className="ml-2 text-xs text-red-700">spicy</span>}
-                  {i.is_veg && <span className="ml-2 text-xs text-emerald-700">veg</span>}
-                </p>
-                {i.notes && <p className="mt-1 text-xs opacity-60">{i.notes}</p>}
-                {i.prep_minutes && <p className="mt-1 text-xs opacity-50">about {i.prep_minutes} min</p>}
-              </div>
-              <span className="text-sm font-semibold" style={{ color: accent }}>
-                {priceLabel(i)}
-              </span>
-            </div>
+            </section>
           ))}
-          {listItems.length === 0 && <p className="py-8 text-center text-sm opacity-60">Menu coming soon.</p>}
-        </section>
-
+        </div>
+        {!listItems.length && <p className="py-8 text-center text-sm text-muted-foreground">{search ? "No dishes match your search." : "Menu coming soon."}</p>}
+        <details className="mt-4 border-t border-border py-3 text-sm">
+          <summary className="cursor-pointer font-medium">Restaurant information</summary>
+          {restaurant.description && <p className="mt-3 text-muted-foreground">{restaurant.description}</p>}
+          {branches.map((b) => <p key={b.id} className="mt-2">{b.name}{b.address ? ` · ${b.address}` : ""}</p>)}
+          <div className="mt-3 flex flex-wrap gap-4">{SOCIAL_PLATFORMS.map((platform) => {
+            const url = restaurant.social_links?.[platform];
+            return typeof url === "string" && url.startsWith("https://") ? <a key={platform} href={url} target="_blank" rel="noopener noreferrer" className="underline">{platform}</a> : null;
+          })}</div>
+        </details>
         {offers.length > 0 && (
           <section className="mt-6">
             <h2 className="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">What&apos;s on</h2>
