@@ -25,7 +25,7 @@ export const getRestaurantHome = createServerFn({ method: "POST" })
     const [{ data: branches }, { data: categories }, { data: items }, { data: variants }, { data: offers }] =
       await Promise.all([
         db.from("branches").select("id, name, address").eq("restaurant_id", restaurant.id).order("created_at"),
-        db.from("menu_categories").select("id, name, icon, sort_order").eq("restaurant_id", restaurant.id).order("sort_order"),
+        db.from("menu_categories").select("id, name, icon, sort_order, image_urls").eq("restaurant_id", restaurant.id).order("sort_order"),
         db
           .from("menu_items")
           .select("id, category_id, name, base_price, notes, is_veg, is_spicy, is_popular, sort_order, prep_minutes")

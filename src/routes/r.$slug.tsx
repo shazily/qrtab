@@ -5,6 +5,8 @@ import { useMemo, useState } from "react";
 import { getRestaurantHome } from "@/lib/public.functions";
 import { RestaurantCredit } from "@/components/PublicChrome";
 import { SOCIAL_PLATFORMS } from "@/lib/customer-feedback";
+import { CategoryPhotos } from "@/components/CategoryPhotos";
+import { money } from "@/lib/money";
 
 export const Route = createFileRoute("/r/$slug")({
   ssr: false,
@@ -31,8 +33,6 @@ export const Route = createFileRoute("/r/$slug")({
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Any = any;
-
-const money = (n: number) => `AED ${Number(n).toFixed(0)}`;
 
 function RestaurantHome() {
   const { slug } = Route.useParams();
@@ -165,6 +165,7 @@ function RestaurantHome() {
         )}
 
         <section className="mt-2 rounded-2xl bg-white px-4">
+          <CategoryPhotos name={categories.find((c) => c.id === currentCategory)?.name ?? "Menu"} urls={categories.find((c) => c.id === currentCategory)?.image_urls} />
           {listItems.map((i) => (
             <div key={i.id} className="flex items-start gap-3 border-b border-[#F0EBE1] py-4 last:border-0">
               <div className="min-w-0 flex-1">

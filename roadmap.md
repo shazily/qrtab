@@ -1,6 +1,6 @@
 # Daily Al Barsha menu update
-- [ ] Replace the restaurant menu with page two of the uploaded PDF, preserving historic orders.
-- [ ] Add the supplied food pictures and verify menu prices and display.
+- [x] Replace Daily Al Barsha's menu with 106 page-two dishes and 18 portion choices; retain inactive previous dishes and historic orders.
+- [x] Add all fourteen supplied food pictures; verify all 106 prices, fractional-price tests, browsing photos and table ordering in preview. Photo display changes are not yet published.
 
 # Manager demo improvements
 # Order corrections and waiter accountability
