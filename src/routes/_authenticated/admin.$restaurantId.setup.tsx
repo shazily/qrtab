@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { money } from "@/lib/money";
 import { RestaurantLinks } from "@/components/RestaurantLinks";
 import { QRCodeSVG } from "qrcode.react";
 import { StaffShell, Card } from "@/components/StaffShell";
@@ -555,7 +556,7 @@ function MenuTab({
                       {i.name} {!i.is_active && <span className="text-xs text-slate-400">(hidden)</span>}
                     </p>
                     <p className="text-xs text-slate-500">
-                      AED {Number(i.base_price).toFixed(0)}
+                      {money(Number(i.base_price))}
                       {i.group_tag ? ` · ${i.group_tag}` : ""}
                       {vs.length ? ` · ${vs.length} variants` : ""}
                     </p>
@@ -575,7 +576,7 @@ function MenuTab({
                     {vs.map((v) => (
                       <div key={v.id} className="flex items-center justify-between text-sm">
                         <span>
-                          {v.variant_name} — AED {Number(v.price).toFixed(0)}
+                          {v.variant_name} — {money(Number(v.price))}
                         </span>
                         <button
                           className="text-xs text-red-600"

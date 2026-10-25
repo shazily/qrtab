@@ -1,7 +1,7 @@
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Any = any;
 
-export const money = (n: number) => `AED ${Number(n).toFixed(0)}`;
+export { money } from "@/lib/money";
 
 export const orderNumber = (id: string) => id.replace(/-/g, "").slice(-6).toUpperCase();
 
