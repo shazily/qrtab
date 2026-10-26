@@ -410,7 +410,7 @@ function OrderView() {
           <MenuNavigator categories={visibleCategories} active={currentCategory} onCategory={(id) => { setActiveCategory(id); setMenuSearch(""); }} search={menuSearch} onSearch={setMenuSearch} count={listItems.length} />
         </div>
 
-        {specialIds.length > 0 && (
+        {filtered.some((i) => specialIds.includes(i.id)) && (
           <Panel title="Today's special">
             {filtered
               .filter((i) => specialIds.includes(i.id))
