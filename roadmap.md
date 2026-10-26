@@ -1,4 +1,5 @@
 # Daily Al Barsha menu update
+- [x] Refine browsing and ordering with single-row navigation, pop-up tastes/time filters and category photos beside headings; verified phone search, meal selection/reset, no horizontal overflow and desktop layout. Five menu/price tests pass; preview build OK. Not published.
 - [x] Audited all 14 photo assignments against page two; no mismatches found. Verified 14 populated categories and 106 stored dishes.
 - [x] Compact browsing and ordering with category selector, cross-category search, explicit meal filters, small photos and one shared price notice; desktop/phone preview checks and 5 regression tests passed. Not published.
 - [x] Replace Daily Al Barsha's menu with 106 page-two dishes and 18 portion choices; retain inactive previous dishes and historic orders.

@@ -95,8 +95,7 @@ function RestaurantHome() {
         <div className="gap-8 md:columns-2 lg:columns-3">
           {sections.map((category) => (
             <section key={category.id} aria-label={category.name} className="min-w-0 break-inside-avoid py-3">
-              <h2 className="border-b border-border pb-2 text-base font-semibold">{category.name}</h2>
-              <CategoryPhotos name={category.name} urls={category.image_urls} />
+              <div className="mb-1 flex min-h-16 items-center justify-between gap-3 border-b border-border pb-2"><div className="min-w-0"><h2 className="text-lg font-semibold">{category.name}</h2><p className="mt-1 text-xs text-muted-foreground">{listItems.filter((i) => i.category_id === category.id).length} dishes</p></div><CategoryPhotos name={category.name} urls={category.image_urls} /></div>
               {listItems.filter((i) => i.category_id === category.id).map((i) => (
                 <div key={i.id} className="flex items-start gap-3 border-b border-border py-2.5 last:border-0">
                   <div className="min-w-0 flex-1"><p className="text-sm font-medium">{i.name}{i.is_spicy && <span className="ml-1 text-destructive"> · spicy</span>}{i.is_veg && <span className="ml-1 text-success"> · veg</span>}</p>{menuDishNotes(i.notes) && <p className="mt-0.5 text-xs text-muted-foreground">{menuDishNotes(i.notes)}</p>}</div>
@@ -122,7 +121,7 @@ function RestaurantHome() {
             <h2 className="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">What&apos;s on</h2>
             <div className="mt-2 space-y-2">
               {offers.map((o) => (
-                <div key={o.id} className="rounded-2xl bg-white p-4">
+                <div key={o.id} className="rounded-md bg-card p-4">
                   <p className="text-sm font-medium">{o.title}</p>
                   {o.body && <p className="mt-1 text-xs opacity-60">{o.body}</p>}
                 </div>

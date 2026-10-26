@@ -351,32 +351,6 @@ function OrderView() {
       </header>
 
       <div className="mx-auto max-w-2xl">
-        {/* taste + time filters */}
-        <details className="mx-4 mt-2 border-b border-border pb-2">
-        <summary className="cursor-pointer py-2 text-sm font-medium">Tastes & meal time{tastes.length ? ` · ${tastes.length} selected` : ""}</summary>
-        <div className="flex gap-2 overflow-x-auto pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {PERIODS.map((p) => (
-            <Pill key={p.id} active={period === p.id} accent={accent} onClick={() => setPeriod(p.id)}>
-              {p.label}
-            </Pill>
-          ))}
-        </div>
-        <div className="flex gap-2 overflow-x-auto px-4 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {TASTES.map((t) => (
-            <Pill
-              key={t.id}
-              active={tastes.includes(t.id)}
-              accent={accent}
-              onClick={() =>
-                setTastes((v) => (v.includes(t.id) ? v.filter((x) => x !== t.id) : [...v, t.id]))
-              }
-            >
-              {t.label}
-            </Pill>
-          ))}
-        </div>
-        </details>
-
         {/* recommendations, high on the page */}
         {recommended.length > 0 && cartCount > 0 && (
           <section className="mt-4 px-4">
@@ -407,7 +381,7 @@ function OrderView() {
 
         {/* categories */}
         <div className="sticky top-0 z-20 px-4 bg-background">
-          <MenuNavigator categories={visibleCategories} active={currentCategory} onCategory={(id) => { setActiveCategory(id); setMenuSearch(""); }} search={menuSearch} onSearch={setMenuSearch} count={listItems.length} />
+          <MenuNavigator categories={visibleCategories} active={currentCategory} onCategory={(id) => { setActiveCategory(id); setMenuSearch(""); }} search={menuSearch} onSearch={setMenuSearch} count={listItems.length} filterCount={tastes.length + (period === "all" ? 0 : 1)} filters={<div className="space-y-4"><div><h3 className="mb-2 text-sm font-semibold">Meal time</h3><div className="grid grid-cols-2 gap-2">{PERIODS.map((p) => <Button key={p.id} variant={period === p.id ? "default" : "outline"} aria-pressed={period === p.id} onClick={() => setPeriod(p.id)}>{p.label}</Button>)}</div></div><div><h3 className="mb-2 text-sm font-semibold">Tastes</h3><div className="grid grid-cols-2 gap-2">{TASTES.map((t) => <Button key={t.id} variant={tastes.includes(t.id) ? "default" : "outline"} aria-pressed={tastes.includes(t.id)} className="h-auto min-h-10 whitespace-normal text-xs" onClick={() => setTastes((v) => v.includes(t.id) ? v.filter((x) => x !== t.id) : [...v, t.id])}>{t.label}</Button>)}</div></div><Button variant="ghost" className="w-full" onClick={() => { setTastes([]); setPeriod("all"); }}>Reset filters</Button></div>} />
         </div>
 
         {filtered.some((i) => specialIds.includes(i.id)) && (
@@ -428,8 +402,7 @@ function OrderView() {
         )}
 
         {menuSections.map((category) => <section key={category.id} aria-label={category.name} className="mx-4 pt-4">
-          <h2 className="border-b border-border pb-2 text-base font-semibold">{category.name}</h2>
-          <CategoryPhotos name={category.name} urls={category.image_urls} />
+          <div className="mb-1 flex min-h-16 items-center justify-between gap-3 border-b border-border pb-2"><div className="min-w-0"><h2 className="text-lg font-semibold">{category.name}</h2><p className="mt-1 text-xs text-muted-foreground">{listItems.filter((i) => i.category_id === category.id).length} dishes</p></div><CategoryPhotos name={category.name} urls={category.image_urls} /></div>
           {listItems.filter((i) => i.category_id === category.id).map((i) => (
             <ItemRow
               key={i.id}
