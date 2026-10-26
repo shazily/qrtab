@@ -27,3 +27,4 @@
 - Kitchen boards are display-only; waiter decision and serving controls use a shared confirmation dialog, with restoration returning to pending approval.
 - Restaurant menu photographs belong to categories unless the source explicitly identifies a dish; both browsing and ordering render the same persisted category photos.
 - Menu prices must retain fractional currency amounts through the shared money formatter rather than rounding to whole dirhams.
+- Public browsing and QR ordering share menu-navigation helpers and controls so empty-category filtering and cross-category search stay consistent; meal filters are explicit rather than inferred from the current time.

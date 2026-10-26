@@ -50,8 +50,6 @@ function RestaurantHome() {
 
   const data = q.data as Any;
   const restaurant = data?.restaurant;
-  const primary = restaurant?.primary_color ?? "#6B1220";
-  const accent = restaurant?.accent_color ?? "#B7862E";
   const categories: Any[] = data?.categories ?? [];
   const items: Any[] = data?.items ?? [];
   const variants: Any[] = data?.variants ?? [];
@@ -71,11 +69,11 @@ function RestaurantHome() {
   }
 
   if (q.isLoading) {
-    return <div className="grid min-h-screen place-items-center bg-[#F7F4EE] text-sm text-[#201B17]">Loading menu…</div>;
+    return <div className="grid min-h-screen place-items-center bg-background text-sm text-foreground">Loading menu…</div>;
   }
   if (q.isError || !restaurant) {
     return (
-      <div className="grid min-h-screen place-items-center bg-[#F7F4EE] px-6 text-center text-[#201B17]">
+      <div className="grid min-h-screen place-items-center bg-background px-6 text-center text-foreground">
         <div>
           <h1 className="text-xl font-semibold">We couldn&apos;t find that restaurant</h1>
           <p className="mt-2 text-sm opacity-70">Check the link, or scan the QR code on your table.</p>
@@ -85,7 +83,7 @@ function RestaurantHome() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F4EE] text-[#201B17]">
+    <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border bg-card px-4 py-4">
         <div className="mx-auto flex max-w-5xl items-center gap-3">
           {restaurant.logo_url && <img src={restaurant.logo_url} alt={`${restaurant.name} logo`} className="h-12 w-12 rounded-md object-contain" />}

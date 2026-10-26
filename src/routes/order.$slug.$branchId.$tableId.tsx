@@ -39,9 +39,9 @@ export const Route = createFileRoute("/order/$slug/$branchId/$tableId")({
   validateSearch: (search: Record<string, unknown>) => ({ token: String(search["token"] ?? "") }),
   head: () => ({
     meta: [
-      { title: "Order at your table" },
-      { name: "description", content: "Browse the menu and send your order straight to the kitchen." },
-      { property: "og:title", content: "Order at your table" },
+      { title: "TableQR — order at your restaurant table" },
+      { name: "description", content: "Browse your restaurant’s full menu, select dishes and follow your table’s order with TableQR." },
+      { property: "og:title", content: "TableQR — order at your restaurant table" },
       { property: "og:description", content: "Scan, browse the menu and order together from your table." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -69,13 +69,6 @@ const PERIODS = [
   { id: "lunch", label: "Lunch" },
   { id: "dinner", label: "Dinner" },
 ];
-
-function currentPeriod() {
-  const h = new Date().getHours();
-  if (h < 11) return "breakfast";
-  if (h < 17) return "lunch";
-  return "dinner";
-}
 
 const STATUS_LABEL: Record<string, string> = {
   pending: "Waiting for confirmation",
