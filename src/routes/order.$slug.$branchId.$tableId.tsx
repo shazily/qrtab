@@ -20,7 +20,7 @@ import { RestaurantCredit } from "@/components/PublicChrome";
 import { CategoryPhotos } from "@/components/CategoryPhotos";
 import { money } from "@/lib/money";
 import { MenuNavigator } from "@/components/MenuNavigator";
-import { matchesMenuPeriod, matchesMenuSearch } from "@/lib/menu-browsing";
+import { matchesMenuPeriod, matchesMenuSearch, menuDishNotes, MENU_PRICE_NOTICE } from "@/lib/menu-browsing";
 import {
   getOrderingContext,
   getSessionState,
@@ -441,6 +441,7 @@ function OrderView() {
             />
           ))}
         </section>)}
+        {items.some((i) => i.notes?.includes(MENU_PRICE_NOTICE)) && <p className="mx-4 mt-3 text-xs text-muted-foreground">{MENU_PRICE_NOTICE}</p>}
           {listItems.length === 0 && (
             <p className="py-6 text-center text-sm opacity-60">Nothing matches those choices right now.</p>
           )}
@@ -770,7 +771,7 @@ function ItemRow({
             <span className="ml-2 rounded-full bg-[#F0EBE1] px-2 py-0.5 text-xs font-semibold">{inCart} added</span>
           )}
         </p>
-        {item.notes && <p className="mt-0.5 text-xs opacity-60">{item.notes}</p>}
+        {menuDishNotes(item.notes) && <p className="mt-0.5 text-xs opacity-60">{menuDishNotes(item.notes)}</p>}
       </div>
       <span className="text-sm font-semibold" style={{ color: accent }}>
         {priceLabel}
