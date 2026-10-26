@@ -20,7 +20,7 @@ import { RestaurantCredit } from "@/components/PublicChrome";
 import { CategoryPhotos } from "@/components/CategoryPhotos";
 import { money } from "@/lib/money";
 import { MenuNavigator } from "@/components/MenuNavigator";
-import { matchesMenuPeriod, matchesMenuSearch } from "@/lib/menu-browsing";
+import { matchesMenuPeriod, matchesMenuSearch, menuDishNotes, MENU_PRICE_NOTICE } from "@/lib/menu-browsing";
 import {
   getOrderingContext,
   getSessionState,
@@ -39,9 +39,9 @@ export const Route = createFileRoute("/order/$slug/$branchId/$tableId")({
   validateSearch: (search: Record<string, unknown>) => ({ token: String(search["token"] ?? "") }),
   head: () => ({
     meta: [
-      { title: "Order at your table" },
-      { name: "description", content: "Browse the menu and send your order straight to the kitchen." },
-      { property: "og:title", content: "Order at your table" },
+      { title: "TableQR — order at your restaurant table" },
+      { name: "description", content: "Browse your restaurant’s full menu, select dishes and follow your table’s order with TableQR." },
+      { property: "og:title", content: "TableQR — order at your restaurant table" },
       { property: "og:description", content: "Scan, browse the menu and order together from your table." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -69,13 +69,6 @@ const PERIODS = [
   { id: "lunch", label: "Lunch" },
   { id: "dinner", label: "Dinner" },
 ];
-
-function currentPeriod() {
-  const h = new Date().getHours();
-  if (h < 11) return "breakfast";
-  if (h < 17) return "lunch";
-  return "dinner";
-}
 
 const STATUS_LABEL: Record<string, string> = {
   pending: "Waiting for confirmation",
@@ -417,7 +410,7 @@ function OrderView() {
           <MenuNavigator categories={visibleCategories} active={currentCategory} onCategory={(id) => { setActiveCategory(id); setMenuSearch(""); }} search={menuSearch} onSearch={setMenuSearch} count={listItems.length} />
         </div>
 
-        {specialIds.length > 0 && (
+        {filtered.some((i) => specialIds.includes(i.id)) && (
           <Panel title="Today's special">
             {filtered
               .filter((i) => specialIds.includes(i.id))
@@ -448,6 +441,7 @@ function OrderView() {
             />
           ))}
         </section>)}
+        {items.some((i) => i.notes?.includes(MENU_PRICE_NOTICE)) && <p className="mx-4 mt-3 text-xs text-muted-foreground">{MENU_PRICE_NOTICE}</p>}
           {listItems.length === 0 && (
             <p className="py-6 text-center text-sm opacity-60">Nothing matches those choices right now.</p>
           )}
@@ -777,7 +771,7 @@ function ItemRow({
             <span className="ml-2 rounded-full bg-[#F0EBE1] px-2 py-0.5 text-xs font-semibold">{inCart} added</span>
           )}
         </p>
-        {item.notes && <p className="mt-0.5 text-xs opacity-60">{item.notes}</p>}
+        {menuDishNotes(item.notes) && <p className="mt-0.5 text-xs opacity-60">{menuDishNotes(item.notes)}</p>}
       </div>
       <span className="text-sm font-semibold" style={{ color: accent }}>
         {priceLabel}

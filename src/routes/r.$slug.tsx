@@ -8,7 +8,7 @@ import { SOCIAL_PLATFORMS } from "@/lib/customer-feedback";
 import { CategoryPhotos } from "@/components/CategoryPhotos";
 import { money } from "@/lib/money";
 import { MenuNavigator } from "@/components/MenuNavigator";
-import { matchesMenuSearch, populatedCategories } from "@/lib/menu-browsing";
+import { matchesMenuSearch, populatedCategories, menuDishNotes, MENU_PRICE_NOTICE } from "@/lib/menu-browsing";
 
 export const Route = createFileRoute("/r/$slug")({
   ssr: false,
@@ -50,8 +50,6 @@ function RestaurantHome() {
 
   const data = q.data as Any;
   const restaurant = data?.restaurant;
-  const primary = restaurant?.primary_color ?? "#6B1220";
-  const accent = restaurant?.accent_color ?? "#B7862E";
   const categories: Any[] = data?.categories ?? [];
   const items: Any[] = data?.items ?? [];
   const variants: Any[] = data?.variants ?? [];
@@ -71,11 +69,11 @@ function RestaurantHome() {
   }
 
   if (q.isLoading) {
-    return <div className="grid min-h-screen place-items-center bg-[#F7F4EE] text-sm text-[#201B17]">Loading menu…</div>;
+    return <div className="grid min-h-screen place-items-center bg-background text-sm text-foreground">Loading menu…</div>;
   }
   if (q.isError || !restaurant) {
     return (
-      <div className="grid min-h-screen place-items-center bg-[#F7F4EE] px-6 text-center text-[#201B17]">
+      <div className="grid min-h-screen place-items-center bg-background px-6 text-center text-foreground">
         <div>
           <h1 className="text-xl font-semibold">We couldn&apos;t find that restaurant</h1>
           <p className="mt-2 text-sm opacity-70">Check the link, or scan the QR code on your table.</p>
@@ -85,7 +83,7 @@ function RestaurantHome() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F4EE] text-[#201B17]">
+    <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border bg-card px-4 py-4">
         <div className="mx-auto flex max-w-5xl items-center gap-3">
           {restaurant.logo_url && <img src={restaurant.logo_url} alt={`${restaurant.name} logo`} className="h-12 w-12 rounded-md object-contain" />}
@@ -94,20 +92,21 @@ function RestaurantHome() {
       </header>
       <main className="mx-auto max-w-5xl px-4 pb-12">
         <MenuNavigator categories={menuCategories} active={currentCategory} onCategory={(id) => { setActive(id); setSearch(""); }} search={search} onSearch={setSearch} count={listItems.length} />
-        <div className="grid items-start gap-x-8 md:grid-cols-2 lg:grid-cols-3">
+        <div className="gap-8 md:columns-2 lg:columns-3">
           {sections.map((category) => (
-            <section key={category.id} aria-label={category.name} className="min-w-0 py-3">
+            <section key={category.id} aria-label={category.name} className="min-w-0 break-inside-avoid py-3">
               <h2 className="border-b border-border pb-2 text-base font-semibold">{category.name}</h2>
               <CategoryPhotos name={category.name} urls={category.image_urls} />
               {listItems.filter((i) => i.category_id === category.id).map((i) => (
                 <div key={i.id} className="flex items-start gap-3 border-b border-border py-2.5 last:border-0">
-                  <div className="min-w-0 flex-1"><p className="text-sm font-medium">{i.name}{i.is_spicy && <span className="ml-1 text-destructive"> · spicy</span>}{i.is_veg && <span className="ml-1 text-success"> · veg</span>}</p>{i.notes && <p className="mt-0.5 text-xs text-muted-foreground">{i.notes}</p>}</div>
+                  <div className="min-w-0 flex-1"><p className="text-sm font-medium">{i.name}{i.is_spicy && <span className="ml-1 text-destructive"> · spicy</span>}{i.is_veg && <span className="ml-1 text-success"> · veg</span>}</p>{menuDishNotes(i.notes) && <p className="mt-0.5 text-xs text-muted-foreground">{menuDishNotes(i.notes)}</p>}</div>
                   <span className="shrink-0 text-sm font-semibold">{priceLabel(i)}</span>
                 </div>
               ))}
             </section>
           ))}
         </div>
+        {items.some((i) => i.notes?.includes(MENU_PRICE_NOTICE)) && <p className="mt-3 text-xs text-muted-foreground">{MENU_PRICE_NOTICE}</p>}
         {!listItems.length && <p className="py-8 text-center text-sm text-muted-foreground">{search ? "No dishes match your search." : "Menu coming soon."}</p>}
         <details className="mt-4 border-t border-border py-3 text-sm">
           <summary className="cursor-pointer font-medium">Restaurant information</summary>
