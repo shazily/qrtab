@@ -28,3 +28,4 @@
 - Restaurant menu photographs belong to categories unless the source explicitly identifies a dish; both browsing and ordering render the same persisted category photos.
 - Menu prices must retain fractional currency amounts through the shared money formatter rather than rounding to whole dirhams.
 - Public browsing and QR ordering share menu-navigation helpers and controls so empty-category filtering and cross-category search stay consistent; meal filters are explicit rather than inferred from the current time.
+- MenuNavigator owns compact search and filter popovers, while category photographs sit beside section headings on both menu views to avoid separate filter/photo rows.
