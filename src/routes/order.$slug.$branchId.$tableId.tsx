@@ -292,7 +292,7 @@ function OrderView() {
       .filter(Boolean)
       .filter((i: Any) => !cartItemIds.has(i.id) && !allergyBlocked(i))
       .slice(0, 3) as Any[];
-    if (suggestions.length)
+    if (suggestions.length && !summaryOpen)
       setJustAdded({
         name: item.name,
         suggestions,
