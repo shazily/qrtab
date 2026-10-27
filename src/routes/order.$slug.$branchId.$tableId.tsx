@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Award,
   ChefHat,
@@ -72,7 +72,7 @@ const PERIODS = [
 ];
 
 const STATUS_LABEL: Record<string, string> = {
-  pending: "Waiting for confirmation",
+  pending: "Awaiting staff approval",
   accepted: "In the kitchen",
   unavailable: "Not available",
   delayed: "Running a little late",
@@ -116,7 +116,11 @@ function OrderView() {
     queryKey: ["order-state", tableId, token],
     queryFn: () => loadState({ data: ctx }),
     enabled: !!contextQuery.data,
-    refetchInterval: 5000,
+    // Poll quickly while staff approval is pending so the guest sees the decision live.
+    refetchInterval: (q) => {
+      const s = q.state.data as Any;
+      return s?.submitted?.some((o: Any) => o.approval_status === "pending") ? 2500 : 8000;
+    },
     retry: false,
   });
 
@@ -136,6 +140,8 @@ function OrderView() {
   >("home");
   const [showLoyalty, setShowLoyalty] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [approvalNotice, setApprovalNotice] = useState<{ kind: "approved" | "rejected"; at: number } | null>(null);
+  const prevApproval = useRef<Map<string, string>>(new Map());
 
   const data = contextQuery.data as Any;
   const state = (stateQuery.data ?? data?.state) as Any;
@@ -274,6 +280,26 @@ function OrderView() {
     if (data && !prefs.partySize && !submitted.length && !cart.length) setShowWaiter(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!data]);
+
+  // Watch for staff approval decisions and surface them without a refresh.
+  useEffect(() => {
+    const prev = prevApproval.current;
+    let notice: { kind: "approved" | "rejected"; at: number } | null = null;
+    submitted.forEach((o: Any) => {
+      const before = prev.get(o.id);
+      if (before === "pending" && o.approval_status === "accepted") notice = { kind: "approved", at: Date.now() };
+      if (before === "pending" && (o.approval_status === "rejected" || o.approval_status === "unavailable"))
+        notice = { kind: "rejected", at: Date.now() };
+      prev.set(o.id, o.approval_status);
+    });
+    if (notice) {
+      setApprovalNotice(notice);
+      const t = setTimeout(() => setApprovalNotice(null), 12000);
+      return () => clearTimeout(t);
+    }
+  }, [submitted]);
+
+  const pendingOrders = submitted.filter((o: Any) => o.approval_status === "pending");
 
   async function addItem(item: Any, variantId?: string | null) {
     setError(null);
