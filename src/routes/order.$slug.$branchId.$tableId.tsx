@@ -281,6 +281,26 @@ function OrderView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!data]);
 
+  // Watch for staff approval decisions and surface them without a refresh.
+  useEffect(() => {
+    const prev = prevApproval.current;
+    let notice: { kind: "approved" | "rejected"; at: number } | null = null;
+    submitted.forEach((o: Any) => {
+      const before = prev.get(o.id);
+      if (before === "pending" && o.approval_status === "accepted") notice = { kind: "approved", at: Date.now() };
+      if (before === "pending" && (o.approval_status === "rejected" || o.approval_status === "unavailable"))
+        notice = { kind: "rejected", at: Date.now() };
+      prev.set(o.id, o.approval_status);
+    });
+    if (notice) {
+      setApprovalNotice(notice);
+      const t = setTimeout(() => setApprovalNotice(null), 12000);
+      return () => clearTimeout(t);
+    }
+  }, [submitted]);
+
+  const pendingOrders = submitted.filter((o: Any) => o.approval_status === "pending");
+
   async function addItem(item: Any, variantId?: string | null) {
     setError(null);
     await addMutation.mutateAsync({ menuItemId: item.id, variantId: variantId ?? null });
