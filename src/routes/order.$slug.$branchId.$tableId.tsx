@@ -140,6 +140,8 @@ function OrderView() {
   >("home");
   const [showLoyalty, setShowLoyalty] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [approvalNotice, setApprovalNotice] = useState<{ kind: "approved" | "rejected"; at: number } | null>(null);
+  const prevApproval = useRef<Map<string, string>>(new Map());
 
   const data = contextQuery.data as Any;
   const state = (stateQuery.data ?? data?.state) as Any;
