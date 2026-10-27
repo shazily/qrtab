@@ -173,7 +173,7 @@ export const getGuestExperience = createServerFn({ method: "POST" })
       .order("sort_order");
     return {
       settings: {
-        autoSendToKitchen: restaurant?.auto_send_to_kitchen !== false,
+        autoSendToKitchen: false,
         wifiSsid: (restaurant?.wifi_ssid ?? "") as string,
         wifiPassword: (restaurant?.wifi_password ?? "") as string,
         loyaltyPointsPerCurrency: Number(restaurant?.loyalty_points_per_currency ?? 1),
@@ -200,7 +200,7 @@ export const saveGuestExperience = createServerFn({ method: "POST" })
     const { error } = await supabase
       .from("restaurants")
       .update({
-        auto_send_to_kitchen: data.autoSendToKitchen,
+        auto_send_to_kitchen: false,
         wifi_ssid: data.wifiSsid || null,
         wifi_password: data.wifiPassword || null,
         loyalty_points_per_currency: data.loyaltyPointsPerCurrency || 1,

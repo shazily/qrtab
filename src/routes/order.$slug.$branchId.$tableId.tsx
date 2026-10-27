@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { RestaurantCredit } from "@/components/PublicChrome";
 import { CategoryPhotos } from "@/components/CategoryPhotos";
 import { money } from "@/lib/money";
+import { optionalCourse, reviewedCartKey } from "@/lib/order-checkout";
 import { MenuNavigator } from "@/components/MenuNavigator";
 import { matchesMenuPeriod, matchesMenuSearch, menuDishNotes, MENU_PRICE_NOTICE } from "@/lib/menu-browsing";
 import {
@@ -127,6 +128,7 @@ function OrderView() {
   const [justAdded, setJustAdded] = useState<{ name: string; suggestions: Any[]; reason: string } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
+  const [skipExtras, setSkipExtras] = useState(false);
   const [showWaiter, setShowWaiter] = useState(false);
   const [showOffers, setShowOffers] = useState(false);
   const [postOrderView, setPostOrderView] = useState<
@@ -161,7 +163,7 @@ function OrderView() {
     },
   });
   const sendMutation = useMutation({
-    mutationFn: () => send({ data: ctx }),
+    mutationFn: (reviewedCart: string) => send({ data: { ...ctx, reviewedCart } }),
     onSuccess: (r) => {
       refresh(r);
       setSummaryOpen(false);
@@ -217,6 +219,9 @@ function OrderView() {
     const hay = `${item.name} ${item.notes ?? ""}`.toLowerCase();
     return allergies.some((a) => a.trim() && hay.includes(a.trim().toLowerCase()));
   };
+
+  const presentCourses = new Set(cart.map((l) => optionalCourse(items.find((i) => i.id === l.menu_item_id) ?? { name: l.item_name })));
+  const checkoutExtras = ["drink", "dessert", "coffee"].flatMap((course) => presentCourses.has(course) ? [] : items.filter((i) => optionalCourse(i) === course && !cartItemIds.has(i.id) && !allergyBlocked(i)).slice(0, 2));
 
   const periodOk = (item: Any) => {
     return matchesMenuPeriod(item, period);
@@ -529,19 +534,19 @@ function OrderView() {
             </Button>
             <Button
               type="button"
-              onClick={() => sendMutation.mutate()}
+              onClick={() => { setSkipExtras(false); setSummaryOpen(true); }}
               disabled={sendMutation.isPending}
               className="h-12 rounded-xl px-5 text-sm"
               style={{ backgroundColor: primary }}
             >
-              {sendMutation.isPending ? "Sending…" : "Send order"}
+              Review order
             </Button>
           </div>
         </div>
       )}
 
       {summaryOpen && (
-        <Sheet onClose={() => setSummaryOpen(false)} title="Your order" icon={<ConciergeBell className="h-6 w-6" />}>
+        <Sheet onClose={() => setSummaryOpen(false)} title="Review your order" icon={<ConciergeBell className="h-6 w-6" />}>
           <div className="max-h-[42vh] overflow-y-auto pr-1">
             {cart.map((l) => (
               <div key={l.id} className="flex items-center gap-3 border-b border-[#F0EBE1] py-3 last:border-0">
@@ -550,16 +555,19 @@ function OrderView() {
                   <p className="text-xs opacity-60">{money(Number(l.unit_price))} each</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Button type="button" variant="outline" size="icon" className="h-8 w-8 rounded-full" onClick={() => qtyMutation.mutate({ orderItemId: l.id, quantity: l.quantity - 1 })}>–</Button>
+                  <Button type="button" variant="outline" size="icon" aria-label={`Remove one ${l.item_name}`} disabled={qtyMutation.isPending || sendMutation.isPending} className="size-11 rounded-full" onClick={() => qtyMutation.mutate({ orderItemId: l.id, quantity: l.quantity - 1 })}>–</Button>
                   <span className="w-5 text-center text-sm">{l.quantity}</span>
-                  <Button type="button" size="icon" className="h-8 w-8 rounded-full" style={{ backgroundColor: accent }} onClick={() => qtyMutation.mutate({ orderItemId: l.id, quantity: l.quantity + 1 })}><Plus className="h-4 w-4" /></Button>
+                  <Button type="button" size="icon" aria-label={`Add one ${l.item_name}`} disabled={qtyMutation.isPending || sendMutation.isPending} className="size-11 rounded-full" style={{ backgroundColor: accent }} onClick={() => qtyMutation.mutate({ orderItemId: l.id, quantity: l.quantity + 1 })}><Plus className="h-4 w-4" /></Button>
                 </div>
               </div>
             ))}
           </div>
+          {!skipExtras && checkoutExtras.length > 0 && <section className="mt-4 border-t border-border pt-3"><div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Drinks, dessert or coffee?</h3><Button variant="ghost" className="h-11" onClick={() => setSkipExtras(true)}>Skip extras</Button></div><div className="space-y-2">{checkoutExtras.map((item) => <div key={item.id} className="flex items-center gap-3"><div className="min-w-0 flex-1"><p className="text-sm font-medium">{item.name}</p><p className="text-xs text-muted-foreground">{priceLabel(item)}</p></div><Button variant="outline" size="icon" className="size-11 shrink-0" aria-label={`Add ${item.name} to order`} disabled={addMutation.isPending || sendMutation.isPending} onClick={() => onAddTap(item)}><Plus className="size-4" /></Button></div>)}</div></section>}
+          <p className="mt-4 text-sm text-muted-foreground">Your waiter will approve this order before it reaches the kitchen.</p>
+          {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
           <div className="mt-4 flex items-center justify-between border-t border-[#F0EBE1] pt-4">
             <div><p className="text-xs opacity-60">Total</p><p className="text-xl font-semibold" style={{ color: accent }}>{money(cartTotal)}</p></div>
-            <Button type="button" className="h-11 rounded-xl px-5" style={{ backgroundColor: primary }} disabled={sendMutation.isPending} onClick={() => sendMutation.mutate()}>{sendMutation.isPending ? "Sending…" : "Send to kitchen"}</Button>
+            <Button type="button" className="h-11 px-4" disabled={!cartCount || sendMutation.isPending || qtyMutation.isPending || addMutation.isPending} onClick={() => sendMutation.mutate(reviewedCartKey(cart))}>{sendMutation.isPending ? "Sending…" : "Confirm & send"}</Button>
           </div>
         </Sheet>
       )}
@@ -1061,9 +1069,7 @@ function PostOrderExperience({
   return (
     <div>
       <p className="text-sm leading-6 opacity-70">
-        {restaurant.auto_send_to_kitchen === false
-          ? "Your waiter is confirming it now. What would you like to explore while you wait?"
-          : "The kitchen has your order. What would you like to explore while you wait?"}
+        Your order is waiting for staff approval. What would you like to explore while you wait?
       </p>
       <div className="mt-5 grid grid-cols-2 gap-2">
         {choices.map(({ id, label, detail, icon: Icon }, index) => (
