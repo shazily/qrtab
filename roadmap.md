@@ -1,3 +1,8 @@
+# Customer order confirmation
+- [x] Add final cart review and skippable missing drinks/desserts/coffee suggestions; verified adding a drink, updated total and skipping remaining extras on phone.
+- [x] Enforce guest staff-approval chain server-side and in the database; verified installed trigger and pending default, removed guest auto-send setting.
+- [x] Verified non-demo QA guest review/submission, kitchen exclusion before approval, signed-in staff confirmation and kitchen readback, and direct staff order accepted state. Ten regression tests pass; preview build OK. Not published.
+
 # Daily Al Barsha menu update
 - [x] Refine browsing and ordering with single-row navigation, pop-up tastes/time filters and category photos beside headings; verified phone search, meal selection/reset, no horizontal overflow and desktop layout. Five menu/price tests pass; preview build OK. Not published.
 - [x] Audited all 14 photo assignments against page two; no mismatches found. Verified 14 populated categories and 106 stored dishes.

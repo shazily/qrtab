@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { cartQuantity, validateOrderSelection } from "./order-validation";
+import { requireReviewedCart } from "./order-checkout";
 
 type Ctx = { slug: string; branchId: string; tableId: string; token: string };
 
@@ -351,7 +352,11 @@ async function recordCoOrders(db: any, restaurantId: string, menuItemIds: string
 }
 
 export const submitOrder = createServerFn({ method: "POST" })
-  .inputValidator(ctxValidator)
+  .inputValidator((d: Ctx & { reviewedCart: string }) => {
+    ctxValidator(d);
+    if (typeof d.reviewedCart !== "string") throw new Error("Please review your order before confirming");
+    return d;
+  })
   .handler(async ({ data }) => {
     const db = await getAdmin();
     const { restaurant, branch, table } = await resolveTable(db, data);
@@ -361,22 +366,21 @@ export const submitOrder = createServerFn({ method: "POST" })
       .from("order_items")
       .select("id, menu_item_id, quantity, unit_price")
       .eq("order_id", draft.id);
-    if (!cart || cart.length === 0) throw new Error("Your order is empty");
-
-    const autoSend = restaurant.auto_send_to_kitchen !== false;
-    await db
+    requireReviewedCart(cart ?? [], data.reviewedCart);
+    const { error: submissionError } = await db
       .from("orders")
       .update({
         submitted_at: new Date().toISOString(),
-        approval_status: autoSend ? "accepted" : "pending",
+        approval_status: "pending",
       })
       .eq("id", draft.id);
+    if (submissionError) throw submissionError;
 
     await db.from("order_events").insert({
       restaurant_id: restaurant.id,
       order_id: draft.id,
-      status: autoSend ? "accepted" : "pending",
-      note: autoSend ? "Sent to the kitchen" : "Waiting for the restaurant to confirm",
+      status: "pending",
+      note: "Customer confirmed items; waiting for staff approval",
     });
 
     await recordCoOrders(

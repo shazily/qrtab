@@ -29,3 +29,4 @@
 - Menu prices must retain fractional currency amounts through the shared money formatter rather than rounding to whole dirhams.
 - Public browsing and QR ordering share menu-navigation helpers and controls so empty-category filtering and cross-category search stay consistent; meal filters are explicit rather than inferred from the current time.
 - MenuNavigator owns compact search and filter popovers, while category photographs sit beside section headings on both menu views to avoid separate filter/photo rows.
+- Guest submission validates a reviewed-cart fingerprint and always enters pending approval; the database guards origin and approval transitions, while role-checked staff entry remains direct-to-kitchen.
