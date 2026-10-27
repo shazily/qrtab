@@ -1,4 +1,4 @@
-type Line = { id: string; menu_item_id: string; quantity: number; unit_price: number | string };
+type Line = { id: string; menu_item_id: string | null; quantity: number; unit_price: number | string };
 export function reviewedCartKey(lines: Line[]) {
   return JSON.stringify(lines.map((l) => [l.id, l.menu_item_id, l.quantity, Number(l.unit_price)]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))));
 }

@@ -221,7 +221,7 @@ function OrderView() {
   };
 
   const presentCourses = new Set(cart.map((l) => optionalCourse(items.find((i) => i.id === l.menu_item_id) ?? { name: l.item_name })));
-  const checkoutExtras = ["drink", "dessert", "coffee"].flatMap((course) => presentCourses.has(course) ? [] : items.filter((i) => optionalCourse(i) === course && !cartItemIds.has(i.id) && !allergyBlocked(i)).slice(0, 2));
+  const checkoutExtras = (["drink", "dessert", "coffee"] as const).flatMap((course) => presentCourses.has(course) ? [] : items.filter((i) => optionalCourse(i) === course && !cartItemIds.has(i.id) && !allergyBlocked(i)).slice(0, 2));
 
   const periodOk = (item: Any) => {
     return matchesMenuPeriod(item, period);
