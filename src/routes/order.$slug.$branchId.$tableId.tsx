@@ -72,7 +72,7 @@ const PERIODS = [
 ];
 
 const STATUS_LABEL: Record<string, string> = {
-  pending: "Waiting for confirmation",
+  pending: "Awaiting staff approval",
   accepted: "In the kitchen",
   unavailable: "Not available",
   delayed: "Running a little late",
@@ -116,7 +116,11 @@ function OrderView() {
     queryKey: ["order-state", tableId, token],
     queryFn: () => loadState({ data: ctx }),
     enabled: !!contextQuery.data,
-    refetchInterval: 5000,
+    // Poll quickly while staff approval is pending so the guest sees the decision live.
+    refetchInterval: (q) => {
+      const s = q.state.data as Any;
+      return s?.submitted?.some((o: Any) => o.approval_status === "pending") ? 2500 : 8000;
+    },
     retry: false,
   });
 
