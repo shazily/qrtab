@@ -678,6 +678,64 @@ function OrderView() {
         </Sheet>
       )}
 
+      {dishDetail && (
+        <Sheet onClose={() => setDishDetail(null)} title={String(dishDetail.name)}>
+          {(() => {
+            const category = categories.find((c: Any) => c.id === dishDetail.category_id);
+            const photo = dishDetail.image_url || category?.image_urls?.[0] || null;
+            const notes = menuDishNotes(dishDetail.notes);
+            return (
+              <div>
+                {photo && (
+                  <img
+                    src={photo}
+                    alt={String(dishDetail.name)}
+                    className="h-48 w-full rounded-2xl object-cover"
+                  />
+                )}
+                <div className="mt-3 flex items-center justify-between gap-3">
+                  <p className="text-lg font-semibold" style={{ color: accent }}>
+                    {priceLabel(dishDetail)}
+                  </p>
+                  <div className="flex gap-1 text-xs">
+                    {dishDetail.is_veg && <span className="rounded-full bg-green-100 px-2 py-1 text-green-800">Vegetarian</span>}
+                    {dishDetail.is_spicy && <span className="rounded-full bg-red-100 px-2 py-1 text-red-800">Spicy</span>}
+                  </div>
+                </div>
+                {notes && <p className="mt-3 text-sm opacity-80">{notes}</p>}
+                {dishDetail.ingredients && (
+                  <div className="mt-4">
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] opacity-60">Ingredients</p>
+                    <p className="mt-1 text-sm opacity-80">{dishDetail.ingredients}</p>
+                  </div>
+                )}
+                {dishDetail.preparation && (
+                  <div className="mt-4">
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] opacity-60">How it's prepared</p>
+                    <p className="mt-1 text-sm opacity-80">{dishDetail.preparation}</p>
+                  </div>
+                )}
+                {!notes && !dishDetail.ingredients && !dishDetail.preparation && !photo && (
+                  <p className="mt-3 text-sm opacity-60">The restaurant hasn't added details for this dish yet.</p>
+                )}
+                <Button
+                  type="button"
+                  className="mt-5 h-12 w-full rounded-xl text-sm"
+                  style={{ backgroundColor: primary }}
+                  onClick={() => {
+                    const item = dishDetail;
+                    setDishDetail(null);
+                    onAddTap(item);
+                  }}
+                >
+                  Add to my order
+                </Button>
+              </div>
+            );
+          })()}
+        </Sheet>
+      )}
+
       {justAdded && (
         <Sheet onClose={() => setJustAdded(null)} title={`${justAdded.name} added`}>
           <p className="text-sm opacity-70">{justAdded.reason}</p>
