@@ -129,6 +129,7 @@ function OrderView() {
   const [tastes, setTastes] = useState<string[]>([]);
   const [period, setPeriod] = useState<string>("all");
   const [variantFor, setVariantFor] = useState<Any>(null);
+  const [dishDetail, setDishDetail] = useState<Any>(null);
   const [justAdded, setJustAdded] = useState<{ name: string; suggestions: Any[]; reason: string } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
