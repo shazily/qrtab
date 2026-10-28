@@ -97,6 +97,9 @@ export const saveItem = createServerFn({ method: "POST" })
       isPopular: boolean;
       isActive: boolean;
       dayTags: string[];
+      imageUrl?: string;
+      ingredients?: string;
+      preparation?: string;
     }) => {
       if (!d.name?.trim()) throw new Error("Item name is required");
       return d;
@@ -117,6 +120,9 @@ export const saveItem = createServerFn({ method: "POST" })
       is_popular: data.isPopular,
       is_active: data.isActive,
       day_tags: data.dayTags ?? [],
+      image_url: data.imageUrl?.trim() || null,
+      ingredients: data.ingredients?.trim() || null,
+      preparation: data.preparation?.trim() || null,
     };
     const { error } = data.id
       ? await supabase.from("menu_items").update(row).eq("id", data.id).eq("restaurant_id", data.restaurantId)
