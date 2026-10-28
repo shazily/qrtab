@@ -418,6 +418,7 @@ function MenuTab({
   const [catName, setCatName] = useState("");
   const [catIcon, setCatIcon] = useState("");
   const [openItem, setOpenItem] = useState<string | null>(null);
+  const [detailsItem, setDetailsItem] = useState<string | null>(null);
   const [draft, setDraft] = useState({
     name: "",
     basePrice: 0,
@@ -565,12 +566,46 @@ function MenuTab({
                     Variants
                   </button>
                   <button
+                    className="text-xs text-indigo-700"
+                    onClick={() => setDetailsItem(detailsItem === i.id ? null : i.id)}
+                  >
+                    Details
+                  </button>
+                  <button
                     className="text-xs text-red-600"
                     onClick={() => run(() => delIt({ data: { restaurantId, id: i.id } }))(null)}
                   >
                     Hide
                   </button>
                 </div>
+                {detailsItem === i.id && (
+                  <DishDetailsForm
+                    item={i}
+                    onSave={(v) =>
+                      run(() =>
+                        saveIt({
+                          data: {
+                            restaurantId,
+                            id: i.id,
+                            categoryId: i.category_id ?? null,
+                            name: i.name,
+                            basePrice: Number(i.base_price),
+                            notes: i.notes ?? "",
+                            groupTag: i.group_tag ?? "",
+                            isSpicy: i.is_spicy,
+                            isVeg: i.is_veg,
+                            isPopular: i.is_popular,
+                            isActive: i.is_active,
+                            dayTags: i.day_tags ?? [],
+                            imageUrl: v.imageUrl,
+                            ingredients: v.ingredients,
+                            preparation: v.preparation,
+                          },
+                        }),
+                      )(null)
+                    }
+                  />
+                )}
                 {open && (
                   <div className="space-y-2 border-t border-slate-100 px-3 py-3">
                     {vs.map((v) => (
