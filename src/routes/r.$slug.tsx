@@ -131,6 +131,52 @@ function RestaurantHome() {
           </section>
         )}
       </main>
+      {detail && (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${detail.name} details`}
+          onClick={() => setDetail(null)}
+        >
+          <div
+            className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-2xl bg-card p-5 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {(() => {
+              const category = categories.find((c: Any) => c.id === detail.category_id);
+              const photo = detail.image_url || category?.image_urls?.[0] || null;
+              const notes = menuDishNotes(detail.notes);
+              return (
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <h2 className="text-lg font-semibold">{detail.name}</h2>
+                    <button type="button" onClick={() => setDetail(null)} aria-label="Close" className="rounded-full border border-border px-3 py-1 text-sm">Close</button>
+                  </div>
+                  {photo && <img src={photo} alt={String(detail.name)} className="mt-3 h-52 w-full rounded-xl object-cover" />}
+                  <p className="mt-3 text-base font-semibold">{priceLabel(detail)}</p>
+                  {notes && <p className="mt-2 text-sm text-muted-foreground">{notes}</p>}
+                  {detail.ingredients && (
+                    <div className="mt-4">
+                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Ingredients</p>
+                      <p className="mt-1 text-sm">{detail.ingredients}</p>
+                    </div>
+                  )}
+                  {detail.preparation && (
+                    <div className="mt-4">
+                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">How it&apos;s prepared</p>
+                      <p className="mt-1 text-sm">{detail.preparation}</p>
+                    </div>
+                  )}
+                  {!notes && !detail.ingredients && !detail.preparation && !photo && (
+                    <p className="mt-3 text-sm text-muted-foreground">The restaurant hasn&apos;t added details for this dish yet.</p>
+                  )}
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+      )}
       <RestaurantCredit />
     </div>
   );
