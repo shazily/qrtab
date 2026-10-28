@@ -406,6 +406,7 @@ export const takeStaffOrder = createServerFn({ method: "POST" })
         variant_name: variant?.variant_name ?? null,
         unit_price: variant ? Number(variant.price) : Number(item?.base_price ?? 0),
         quantity: line.quantity,
+        added_by: "staff",
       };
     });
     const { error } = await supabase.from("order_items").insert(rows);

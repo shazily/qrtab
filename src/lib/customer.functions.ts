@@ -96,7 +96,7 @@ async function sessionState(db: any, session: any) {
   const { data: submittedRaw } = await db
     .from("orders")
     .select(
-      "id, submitted_at, approval_status, status_note, order_items(id, menu_item_id, item_name, variant_name, quantity, unit_price, status)",
+      "id, submitted_at, approval_status, status_note, order_items(id, menu_item_id, item_name, variant_name, quantity, unit_price, status, added_by, created_at)",
     )
     .eq("table_session_id", session.id)
     .not("submitted_at", "is", null)

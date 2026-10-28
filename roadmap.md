@@ -43,3 +43,7 @@
 - [ ] Verify physical ticket printing: requires restaurant printer/hardware.
 - [ ] Verify POS/payments/messaging: external integrations are not connected.
 - [ ] Verify changes on published site: this testing used the local preview, and no deployment was requested.
+# Guest order visibility and dish details
+- [ ] Show live "awaiting staff approval" status after submission that updates on approve/reject without refresh.
+- [ ] Keep submitted orders visible when guests return to the menu; mark waiter-added items as new with an added-by indicator.
+- [ ] Add tappable dish popup with photo, preparation and ingredients; let restaurants edit these details.

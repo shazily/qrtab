@@ -78,6 +78,13 @@
       "when": 1793092664988,
       "tag": "0010_enforce_guest_order_approval",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1793148129849,
+      "tag": "0011_order_item_origin_and_dish_details",
+      "breakpoints": true
     }
   ]
 }
