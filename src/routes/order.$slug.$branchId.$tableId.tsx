@@ -433,6 +433,69 @@ function OrderView() {
       )}
 
       <div className="mx-auto max-w-2xl">
+        {/* current order status, first thing a returning guest sees */}
+        {submitted.length > 0 && (
+          <Panel title="Your order status">
+            {state?.restaurantNote && (
+              <p className="mt-1 rounded-xl bg-[#F7F4EE] px-3 py-2 text-xs opacity-80">{state.restaurantNote}</p>
+            )}
+            {submitted.map((o) => (
+              <div key={o.id} className="py-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs uppercase tracking-[0.14em] opacity-60">
+                    {new Date(o.submitted_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  </span>
+                  <span
+                    className="rounded-full px-3 py-1 text-xs font-semibold text-white"
+                    style={{ backgroundColor: o.approval_status === "unavailable" ? "#9F1239" : primary }}
+                  >
+                    {o.allDone
+                      ? "Served"
+                      : o.allReady
+                        ? "Ready"
+                        : (STATUS_LABEL[o.approval_status] ?? o.approval_status)}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs opacity-70">
+                  {o.approval_status === "pending"
+                    ? "Awaiting staff approval — your waiter is confirming this order."
+                    : o.approval_status === "unavailable"
+                      ? "Something on this order isn't available — your waiter will come over."
+                      : o.allDone
+                        ? "Enjoy your meal."
+                        : o.allReady
+                          ? "Ready — on its way to your table."
+                          : o.minutesLeft !== null && o.minutesLeft > 0
+                            ? `Ready in about ${o.minutesLeft} min`
+                            : "Any moment now"}
+                </p>
+                {o.status_note && <p className="mt-1 text-xs opacity-70">{o.status_note}</p>}
+                <div className="mt-2 space-y-1">
+                  {o.order_items.map((l: Any) => (
+                    <div key={l.id} className="flex items-center justify-between gap-2 text-sm">
+                      <span className="min-w-0">
+                        {l.quantity} × {l.item_name}
+                        {l.variant_name ? ` · ${l.variant_name}` : ""}
+                        {l.added_by === "staff" && (
+                          <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wide text-sky-800">
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-500" />
+                            New · added by your waiter
+                          </span>
+                        )}
+                      </span>
+                      <span className="shrink-0 text-xs opacity-60">
+                        {o.approval_status === "pending"
+                          ? "Waiting to be confirmed"
+                          : (STATUS_LABEL[l.status] ?? l.status)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </Panel>
+        )}
+
         {/* recommendations, high on the page */}
         {recommended.length > 0 && cartCount > 0 && (
           <section className="mt-4 px-4">
