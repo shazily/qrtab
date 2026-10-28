@@ -818,16 +818,18 @@ function ItemRow({
   priceLabel,
   inCart,
   onAdd,
+  onView,
 }: {
   item: Any;
   accent: string;
   priceLabel: string;
   inCart: number;
   onAdd: () => void;
+  onView?: () => void;
 }) {
   return (
     <div className="flex items-center gap-3 py-3">
-      <div className="min-w-0 flex-1">
+      <button type="button" onClick={onView} className="min-w-0 flex-1 text-left" aria-label={`View ${item.name} details`}>
         <p className="text-sm font-medium leading-tight">
           {item.name}
           {item.is_spicy && <span className="ml-1">🌶️</span>}
@@ -837,7 +839,7 @@ function ItemRow({
           )}
         </p>
         {menuDishNotes(item.notes) && <p className="mt-0.5 text-xs opacity-60">{menuDishNotes(item.notes)}</p>}
-      </div>
+      </button>
       <span className="text-sm font-semibold" style={{ color: accent }}>
         {priceLabel}
       </span>
