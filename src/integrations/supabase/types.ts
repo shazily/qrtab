@@ -488,6 +488,8 @@ export type Database = {
           diet_tags: string[]
           group_tag: string | null
           id: string
+          image_url: string | null
+          ingredients: string | null
           is_active: boolean
           is_popular: boolean
           is_spicy: boolean
@@ -496,6 +498,7 @@ export type Database = {
           name: string
           notes: string | null
           prep_minutes: number | null
+          preparation: string | null
           restaurant_id: string
           sort_order: number
         }
@@ -507,6 +510,8 @@ export type Database = {
           diet_tags?: string[]
           group_tag?: string | null
           id?: string
+          image_url?: string | null
+          ingredients?: string | null
           is_active?: boolean
           is_popular?: boolean
           is_spicy?: boolean
@@ -515,6 +520,7 @@ export type Database = {
           name: string
           notes?: string | null
           prep_minutes?: number | null
+          preparation?: string | null
           restaurant_id: string
           sort_order?: number
         }
@@ -526,6 +532,8 @@ export type Database = {
           diet_tags?: string[]
           group_tag?: string | null
           id?: string
+          image_url?: string | null
+          ingredients?: string | null
           is_active?: boolean
           is_popular?: boolean
           is_spicy?: boolean
@@ -534,6 +542,7 @@ export type Database = {
           name?: string
           notes?: string | null
           prep_minutes?: number | null
+          preparation?: string | null
           restaurant_id?: string
           sort_order?: number
         }
@@ -607,6 +616,7 @@ export type Database = {
       }
       order_items: {
         Row: {
+          added_by: string
           created_at: string
           id: string
           item_name: string
@@ -620,6 +630,7 @@ export type Database = {
           variant_name: string | null
         }
         Insert: {
+          added_by?: string
           created_at?: string
           id?: string
           item_name: string
@@ -633,6 +644,7 @@ export type Database = {
           variant_name?: string | null
         }
         Update: {
+          added_by?: string
           created_at?: string
           id?: string
           item_name?: string
