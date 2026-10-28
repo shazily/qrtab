@@ -637,6 +637,58 @@ function MenuTab({
   );
 }
 
+function DishDetailsForm({
+  item,
+  onSave,
+}: {
+  item: Any;
+  onSave: (v: { imageUrl: string; ingredients: string; preparation: string }) => void;
+}) {
+  const [imageUrl, setImageUrl] = useState(item.image_url ?? "");
+  const [ingredients, setIngredients] = useState(item.ingredients ?? "");
+  const [preparation, setPreparation] = useState(item.preparation ?? "");
+  return (
+    <form
+      className="space-y-2 border-t border-slate-100 px-3 py-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave({ imageUrl, ingredients, preparation });
+      }}
+    >
+      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        Guest-facing dish details (photo, ingredients, preparation)
+      </p>
+      <Field label="Photo URL">
+        <input
+          className={input}
+          placeholder="https://…"
+          value={imageUrl}
+          onChange={(e) => setImageUrl(e.target.value)}
+        />
+      </Field>
+      <Field label="Ingredients">
+        <textarea
+          className={input}
+          rows={2}
+          placeholder="Chicken, yoghurt, ginger, garlic, garam masala…"
+          value={ingredients}
+          onChange={(e) => setIngredients(e.target.value)}
+        />
+      </Field>
+      <Field label="How it's prepared">
+        <textarea
+          className={input}
+          rows={2}
+          placeholder="Marinated overnight, cooked in the tandoor…"
+          value={preparation}
+          onChange={(e) => setPreparation(e.target.value)}
+        />
+      </Field>
+      <button className={secondaryBtn}>Save details</button>
+    </form>
+  );
+}
+
 function VariantForm({ onAdd }: { onAdd: (name: string, price: number) => void }) {
   const [name, setName] = useState("");
   const [price, setPrice] = useState(0);
