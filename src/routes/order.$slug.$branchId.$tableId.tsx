@@ -298,6 +298,7 @@ function OrderView() {
       const t = setTimeout(() => setApprovalNotice(null), 12000);
       return () => clearTimeout(t);
     }
+    return undefined;
   }, [submitted]);
 
   const pendingOrders = submitted.filter((o: Any) => o.approval_status === "pending");
