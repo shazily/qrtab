@@ -542,6 +542,7 @@ function OrderView() {
                   priceLabel={priceLabel(i)}
                   inCart={cart.filter((l) => l.menu_item_id === i.id).reduce((s, l) => s + l.quantity, 0)}
                   onAdd={() => onAddTap(i)}
+                  onView={() => setDishDetail(i)}
                 />
               ))}
           </Panel>
@@ -557,6 +558,7 @@ function OrderView() {
               priceLabel={priceLabel(i)}
               inCart={cart.filter((l) => l.menu_item_id === i.id).reduce((s, l) => s + l.quantity, 0)}
               onAdd={() => onAddTap(i)}
+              onView={() => setDishDetail(i)}
             />
           ))}
         </section>)}
