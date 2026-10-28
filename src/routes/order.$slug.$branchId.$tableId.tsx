@@ -381,6 +381,57 @@ function OrderView() {
         </div>
       </header>
 
+      {/* live approval status — no refresh needed */}
+      {pendingOrders.length > 0 && (
+        <div role="status" className="sticky top-0 z-30 border-b border-amber-200 bg-amber-50 px-4 py-3">
+          <div className="mx-auto flex max-w-2xl items-center gap-3">
+            <span className="relative flex h-3 w-3 shrink-0">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-500 opacity-60 motion-safe:animate-ping" />
+              <span className="relative inline-flex h-3 w-3 rounded-full bg-amber-600" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-amber-900">
+                Awaiting staff approval
+              </p>
+              <p className="text-xs text-amber-800/80">
+                {pendingOrders.length === 1
+                  ? "Your order was sent — a staff member is confirming it before it goes to the kitchen."
+                  : `${pendingOrders.length} orders are waiting for staff confirmation.`}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+      {approvalNotice && pendingOrders.length === 0 && (
+        <div
+          role="status"
+          className={`sticky top-0 z-30 border-b px-4 py-3 ${
+            approvalNotice.kind === "approved"
+              ? "border-emerald-200 bg-emerald-50"
+              : "border-rose-200 bg-rose-50"
+          }`}
+        >
+          <div className="mx-auto flex max-w-2xl items-center gap-3">
+            <span
+              className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-white ${
+                approvalNotice.kind === "approved" ? "bg-emerald-600" : "bg-rose-700"
+              }`}
+            >
+              {approvalNotice.kind === "approved" ? "✓" : "!"}
+            </span>
+            <p
+              className={`text-sm font-semibold ${
+                approvalNotice.kind === "approved" ? "text-emerald-900" : "text-rose-900"
+              }`}
+            >
+              {approvalNotice.kind === "approved"
+                ? "Approved — your order is now with the kitchen."
+                : "This order couldn't be accepted — your waiter will come over to help."}
+            </p>
+          </div>
+        </div>
+      )}
+
       <div className="mx-auto max-w-2xl">
         {/* recommendations, high on the page */}
         {recommended.length > 0 && cartCount > 0 && (
