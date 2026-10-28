@@ -41,6 +41,7 @@ function RestaurantHome() {
   const load = useServerFn(getRestaurantHome);
   const [active, setActive] = useState<string>("all");
   const [search, setSearch] = useState("");
+  const [detail, setDetail] = useState<Any>(null);
 
   const q = useQuery({
     queryKey: ["restaurant-home", slug],
@@ -98,7 +99,7 @@ function RestaurantHome() {
               <div className="mb-1 flex min-h-16 items-center justify-between gap-3 border-b border-border pb-2"><div className="min-w-0"><h2 className="text-lg font-semibold">{category.name}</h2><p className="mt-1 text-xs text-muted-foreground">{listItems.filter((i) => i.category_id === category.id).length} dishes</p></div><CategoryPhotos name={category.name} urls={category.image_urls} /></div>
               {listItems.filter((i) => i.category_id === category.id).map((i) => (
                 <div key={i.id} className="flex items-start gap-3 border-b border-border py-2.5 last:border-0">
-                  <div className="min-w-0 flex-1"><p className="text-sm font-medium">{i.name}{i.is_spicy && <span className="ml-1 text-destructive"> · spicy</span>}{i.is_veg && <span className="ml-1 text-success"> · veg</span>}</p>{menuDishNotes(i.notes) && <p className="mt-0.5 text-xs text-muted-foreground">{menuDishNotes(i.notes)}</p>}</div>
+                  <button type="button" onClick={() => setDetail(i)} className="min-w-0 flex-1 text-left" aria-label={`View ${i.name} details`}><p className="text-sm font-medium">{i.name}{i.is_spicy && <span className="ml-1 text-destructive"> · spicy</span>}{i.is_veg && <span className="ml-1 text-success"> · veg</span>}</p>{menuDishNotes(i.notes) && <p className="mt-0.5 text-xs text-muted-foreground">{menuDishNotes(i.notes)}</p>}</button>
                   <span className="shrink-0 text-sm font-semibold">{priceLabel(i)}</span>
                 </div>
               ))}
