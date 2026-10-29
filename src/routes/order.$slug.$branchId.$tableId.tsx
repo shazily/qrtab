@@ -151,7 +151,12 @@ function OrderView() {
   const prefs = state?.preferences ?? {};
   const guest = state?.guest ?? null;
 
-  const refresh = (next: unknown) => queryClient.setQueryData(["order-state", tableId, token], next);
+  // Cancel any in-flight poll before writing mutation results, so a stale
+  // refetch can't overwrite freshly added cart items (race with fast polling).
+  const refresh = async (next: unknown) => {
+    await queryClient.cancelQueries({ queryKey: ["order-state", tableId, token] });
+    queryClient.setQueryData(["order-state", tableId, token], next);
+  };
 
   const addMutation = useMutation({
     mutationFn: (v: { menuItemId: string; variantId?: string | null }) => add({ data: { ...ctx, ...v } }),
