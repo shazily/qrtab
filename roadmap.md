@@ -44,6 +44,7 @@
 - [ ] Verify POS/payments/messaging: external integrations are not connected.
 - [ ] Verify changes on published site: this testing used the local preview, and no deployment was requested.
 # Guest order visibility and dish details
-- [ ] Show live "awaiting staff approval" status after submission that updates on approve/reject without refresh.
-- [ ] Keep submitted orders visible when guests return to the menu; mark waiter-added items as new with an added-by indicator.
-- [ ] Add tappable dish popup with photo, preparation and ingredients; let restaurants edit these details.
+- [x] Show live "awaiting staff approval" status after submission that updates on approve/reject without refresh (verified: submit -> banner -> staff approve -> green notice, no refresh).
+- [x] Keep submitted orders visible when guests return to the menu; staff-added lines carry added_by and show a 'New - added by your waiter' badge. Note: badge currently persists for all staff lines, not only recently added ones.
+- [x] Add tappable dish popup with photo, preparation and ingredients; manager setup editor saves image URL, ingredients and preparation (menu_items columns added).
+- [x] Fixed draft-order race: fast polling + add created multiple drafts and emptied the cart; added orders_one_draft_per_session unique index, duplicate cleanup, race-tolerant ensureDraftOrder, and cancel-before-set on order-state refresh.

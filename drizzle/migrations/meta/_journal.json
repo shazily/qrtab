@@ -85,6 +85,13 @@
       "when": 1793148129849,
       "tag": "0011_order_item_origin_and_dish_details",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1793248680700,
+      "tag": "0012_one_draft_per_session",
+      "breakpoints": true
     }
   ]
 }
