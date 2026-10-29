@@ -58,23 +58,38 @@ async function ensureSession(db: any, restaurantId: string, branchId: string, ta
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function ensureDraftOrder(db: any, session: any) {
-  const { data: draft } = await db
+  // Tolerate legacy duplicate drafts: take the newest, never error on multiples.
+  const { data: drafts } = await db
     .from("orders")
     .select("*")
     .eq("table_session_id", session.id)
     .is("submitted_at", null)
-    .maybeSingle();
+    .order("created_at", { ascending: false })
+    .limit(1);
+  const draft = drafts?.[0];
   if (draft) return draft;
   const { data: created, error } = await db
     .from("orders")
-    .insert({
+     .insert({
       restaurant_id: session.restaurant_id,
       branch_id: session.branch_id,
       table_session_id: session.id,
     })
     .select("*")
     .single();
-  if (error) throw error;
+  if (error) {
+    // Concurrent insert lost the race against the unique one-draft-per-session
+    // index — re-select the winner instead of failing.
+    const { data: retry } = await db
+      .from("orders")
+      .select("*")
+      .eq("table_session_id", session.id)
+      .is("submitted_at", null)
+      .order("created_at", { ascending: false })
+      .limit(1);
+    if (retry?.[0]) return retry[0];
+    throw error;
+  }
   return created;
 }
 
