@@ -409,7 +409,7 @@ function OrderView() {
           </div>
         </div>
       )}
-      {approvalNotice && pendingOrders.length === 0 && (
+      {approvalNotice && (
         <div
           role="status"
           className={`sticky top-0 z-30 border-b px-4 py-3 ${
