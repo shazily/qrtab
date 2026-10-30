@@ -60,6 +60,10 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-success: var(--success);
+  --font-editorial: Georgia, "Times New Roman", serif;
+  --color-editorial-paper: var(--editorial-paper);
+  --color-editorial-ink: var(--editorial-ink);
+  --color-overlay: var(--overlay);
   --color-status-pending: var(--status-pending);
   --color-status-pending-foreground: var(--status-pending-foreground);
   --color-status-queued: var(--status-queued);
@@ -78,6 +82,9 @@
 
 :root {
   --radius: 0.625rem;
+  --editorial-paper: oklch(0.985 0.002 95);
+  --editorial-ink: oklch(0.2 0.008 60);
+  --overlay: oklch(0.15 0 0 / 55%);
   --background: oklch(0.992 0.006 70);
   --foreground: oklch(0.18 0.025 255);
   --card: oklch(1 0 0);
@@ -129,6 +136,8 @@
 }
 
 .dark {
+  --editorial-paper: oklch(0.2 0.008 60);
+  --editorial-ink: oklch(0.985 0.002 95);
   --background: oklch(0.129 0.042 264.695);
   --foreground: oklch(0.984 0.003 247.858);
   --card: oklch(0.208 0.042 265.755);
@@ -247,3 +256,11 @@
 @media (prefers-reduced-motion: reduce) {
   .kitchen-cancellation-flash { animation: none; opacity: 0.15; }
 }
+
+@keyframes menu-tab-enter {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.menu-tab-enter { animation: menu-tab-enter 220ms ease-out; }
+.guest-menu { --primary: var(--restaurant-primary); --primary-foreground: oklch(0.99 0 0); --accent: var(--restaurant-accent); --accent-foreground: oklch(0.2 0 0); --background: var(--editorial-paper); --foreground: var(--editorial-ink); }
+@media (prefers-reduced-motion: reduce) { .menu-tab-enter { animation: none; } }
