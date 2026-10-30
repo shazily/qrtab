@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   Award,
   ChefHat,
@@ -18,6 +18,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { RestaurantCredit } from "@/components/PublicChrome";
 import { CategoryPhotos } from "@/components/CategoryPhotos";
+import { GuestOrders } from "@/components/GuestOrders";
+import { MenuSwipePanel } from "@/components/MenuSwipePanel";
 import { money } from "@/lib/money";
 import { optionalCourse, reviewedCartKey } from "@/lib/order-checkout";
 import { MenuNavigator } from "@/components/MenuNavigator";
@@ -133,6 +135,7 @@ function OrderView() {
   const [justAdded, setJustAdded] = useState<{ name: string; suggestions: Any[]; reason: string } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
+  const [ordersOpen, setOrdersOpen] = useState(false);
   const [skipExtras, setSkipExtras] = useState(false);
   const [showWaiter, setShowWaiter] = useState(false);
   const [showOffers, setShowOffers] = useState(false);
@@ -245,9 +248,7 @@ function OrderView() {
 
   const visibleCategories = categories.filter((c) => filtered.some((i) => i.category_id === c.id));
   const currentCategory =
-    activeCategory === "all" || visibleCategories.some((c) => c.id === activeCategory)
-      ? activeCategory
-      : "all";
+    visibleCategories.some((c) => c.id === activeCategory) ? activeCategory : visibleCategories[0]?.id ?? "";
   const listItems = filtered.filter((i) => matchesMenuSearch(i, menuSearch) && (menuSearch.trim() || currentCategory === "all" || i.category_id === currentCategory));
   const menuSections = visibleCategories.filter((c) => listItems.some((i) => i.category_id === c.id));
 
@@ -306,7 +307,6 @@ function OrderView() {
     return undefined;
   }, [submitted]);
 
-  const pendingOrders = submitted.filter((o: Any) => o.approval_status === "pending");
 
   async function addItem(item: Any, variantId?: string | null) {
     setError(null);
@@ -348,161 +348,25 @@ function OrderView() {
     );
 
   return (
-    <div className="min-h-screen pb-32" style={{ backgroundColor: "#F7F4EE", color: "#201B17" }}>
-      <header className="px-4 pb-5 pt-6" style={{ backgroundColor: primary, color: "#fff" }}>
-        <div className="mx-auto max-w-2xl">
-          <div className="flex items-center gap-3">
-            {data.restaurant.logo_url ? (
-              <img src={data.restaurant.logo_url} alt="" className="h-12 w-12 rounded-full object-cover" />
-            ) : (
-              <div
-                className="grid h-12 w-12 place-items-center rounded-full text-lg font-semibold"
-                style={{ backgroundColor: accent }}
-              >
-                {String(data.restaurant.name).charAt(0)}
-              </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <h1 className="truncate text-xl font-semibold" style={{ fontFamily: "Georgia, serif" }}>
-                {data.restaurant.name}
-              </h1>
-              <p className="truncate text-xs uppercase tracking-[0.18em] opacity-80">{data.branch?.name}</p>
+    <div className="guest-menu min-h-screen bg-background pb-32 text-foreground" style={{ "--restaurant-primary": primary, "--restaurant-accent": accent } as CSSProperties}>
+      <header className="border-b border-border bg-card px-4 py-4">
+        <div className="mx-auto max-w-5xl">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+            <div className="flex min-w-0 items-center gap-3">
+              {data.restaurant.logo_url ? <img src={data.restaurant.logo_url} alt="" className="size-11 shrink-0 rounded-full object-contain" /> : <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary font-editorial text-xl text-primary-foreground">{String(data.restaurant.name).charAt(0)}</span>}
+              <div className="min-w-0"><h1 className="truncate font-editorial text-xl sm:text-2xl">{data.restaurant.name}</h1><p className="mt-1 truncate text-xs text-muted-foreground">{data.branch?.name} · Table {data.table.table_number}</p></div>
             </div>
-            <button
-              onClick={() => setConfirmReset(true)}
-              className="rounded-full border border-white/30 px-3 py-1.5 text-xs"
-            >
-              Start over
-            </button>
+            <GuestOrders orders={submitted} open={ordersOpen} onOpenChange={(open) => { setOrdersOpen(open); if (open) setApprovalNotice(null); }} restaurantNote={state?.restaurantNote} notification={approvalNotice?.kind ?? null} />
           </div>
-          <div className="mt-4 flex flex-wrap gap-2 text-xs">
-            <Chip>Table {data.table.table_number}</Chip>
-            {state?.waiterName && <Chip>Your waiter · {state.waiterName}</Chip>}
-            <button onClick={() => setShowLoyalty(true)}>
-              <Chip>{guest ? `${guest.points} points` : "Join rewards"}</Chip>
-            </button>
-            <button onClick={() => setShowWaiter(true)}>
-              <Chip>Help me choose</Chip>
-            </button>
+          <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span className="min-w-0 truncate">{state?.waiterName ? `Your waiter · ${state.waiterName}` : "A seat at the table. A menu to explore."}</span>
+            <div className="flex shrink-0 gap-1"><Button variant="ghost" size="sm" onClick={() => setShowLoyalty(true)}><Award />{guest ? `${guest.points} points` : "Rewards"}</Button><Button variant="ghost" size="icon" aria-label="Help me choose" title="Help me choose" onClick={() => setShowWaiter(true)}><UtensilsCrossed /></Button><Button variant="ghost" size="icon" aria-label="Clear draft order" title="Clear draft order" onClick={() => setConfirmReset(true)}><X /></Button></div>
           </div>
+          <span className="sr-only" role="status" aria-live="polite">{approvalNotice ? approvalNotice.kind === "approved" ? "Your order was approved. View My orders for progress." : "Your order was not accepted. View My orders for details." : ""}</span>
         </div>
       </header>
 
-      {/* live approval status — no refresh needed */}
-      {pendingOrders.length > 0 && (
-        <div role="status" className="sticky top-0 z-30 border-b border-amber-200 bg-amber-50 px-4 py-3">
-          <div className="mx-auto flex max-w-2xl items-center gap-3">
-            <span className="relative flex h-3 w-3 shrink-0">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-500 opacity-60 motion-safe:animate-ping" />
-              <span className="relative inline-flex h-3 w-3 rounded-full bg-amber-600" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-amber-900">
-                Awaiting staff approval
-              </p>
-              <p className="text-xs text-amber-800/80">
-                {pendingOrders.length === 1
-                  ? "Your order was sent — a staff member is confirming it before it goes to the kitchen."
-                  : `${pendingOrders.length} orders are waiting for staff confirmation.`}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-      {approvalNotice && (
-        <div
-          role="status"
-          className={`sticky top-0 z-30 border-b px-4 py-3 ${
-            approvalNotice.kind === "approved"
-              ? "border-emerald-200 bg-emerald-50"
-              : "border-rose-200 bg-rose-50"
-          }`}
-        >
-          <div className="mx-auto flex max-w-2xl items-center gap-3">
-            <span
-              className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-white ${
-                approvalNotice.kind === "approved" ? "bg-emerald-600" : "bg-rose-700"
-              }`}
-            >
-              {approvalNotice.kind === "approved" ? "✓" : "!"}
-            </span>
-            <p
-              className={`text-sm font-semibold ${
-                approvalNotice.kind === "approved" ? "text-emerald-900" : "text-rose-900"
-              }`}
-            >
-              {approvalNotice.kind === "approved"
-                ? "Approved — your order is now with the kitchen."
-                : "This order couldn't be accepted — your waiter will come over to help."}
-            </p>
-          </div>
-        </div>
-      )}
-
-      <div className="mx-auto max-w-2xl">
-        {/* current order status, first thing a returning guest sees */}
-        {submitted.length > 0 && (
-          <Panel title="Your order status">
-            {state?.restaurantNote && (
-              <p className="mt-1 rounded-xl bg-[#F7F4EE] px-3 py-2 text-xs opacity-80">{state.restaurantNote}</p>
-            )}
-            {submitted.map((o) => (
-              <div key={o.id} className="py-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs uppercase tracking-[0.14em] opacity-60">
-                    {new Date(o.submitted_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                  </span>
-                  <span
-                    className="rounded-full px-3 py-1 text-xs font-semibold text-white"
-                    style={{ backgroundColor: o.approval_status === "unavailable" ? "#9F1239" : primary }}
-                  >
-                    {o.allDone
-                      ? "Served"
-                      : o.allReady
-                        ? "Ready"
-                        : (STATUS_LABEL[o.approval_status] ?? o.approval_status)}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs opacity-70">
-                  {o.approval_status === "pending"
-                    ? "Awaiting staff approval — your waiter is confirming this order."
-                    : o.approval_status === "unavailable"
-                      ? "Something on this order isn't available — your waiter will come over."
-                      : o.allDone
-                        ? "Enjoy your meal."
-                        : o.allReady
-                          ? "Ready — on its way to your table."
-                          : o.minutesLeft !== null && o.minutesLeft > 0
-                            ? `Ready in about ${o.minutesLeft} min`
-                            : "Any moment now"}
-                </p>
-                {o.status_note && <p className="mt-1 text-xs opacity-70">{o.status_note}</p>}
-                <div className="mt-2 space-y-1">
-                  {o.order_items.map((l: Any) => (
-                    <div key={l.id} className="flex items-center justify-between gap-2 text-sm">
-                      <span className="min-w-0">
-                        {l.quantity} × {l.item_name}
-                        {l.variant_name ? ` · ${l.variant_name}` : ""}
-                        {l.added_by === "staff" && (
-                          <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wide text-sky-800">
-                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-500" />
-                            New · added by your waiter
-                          </span>
-                        )}
-                      </span>
-                      <span className="shrink-0 text-xs opacity-60">
-                        {o.approval_status === "pending"
-                          ? "Waiting to be confirmed"
-                          : (STATUS_LABEL[l.status] ?? l.status)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </Panel>
-        )}
-
+      <div className="mx-auto max-w-5xl">
         {/* recommendations, high on the page */}
         {recommended.length > 0 && cartCount > 0 && (
           <section className="mt-4 px-4">
@@ -536,10 +400,10 @@ function OrderView() {
           <MenuNavigator categories={visibleCategories} active={currentCategory} onCategory={(id) => { setActiveCategory(id); setMenuSearch(""); }} search={menuSearch} onSearch={setMenuSearch} count={listItems.length} filterCount={tastes.length + (period === "all" ? 0 : 1)} filters={<div className="space-y-4"><div><h3 className="mb-2 text-sm font-semibold">Meal time</h3><div className="grid grid-cols-2 gap-2">{PERIODS.map((p) => <Button key={p.id} variant={period === p.id ? "default" : "outline"} aria-pressed={period === p.id} onClick={() => setPeriod(p.id)}>{p.label}</Button>)}</div></div><div><h3 className="mb-2 text-sm font-semibold">Tastes</h3><div className="grid grid-cols-2 gap-2">{TASTES.map((t) => <Button key={t.id} variant={tastes.includes(t.id) ? "default" : "outline"} aria-pressed={tastes.includes(t.id)} className="h-auto min-h-10 whitespace-normal text-xs" onClick={() => setTastes((v) => v.includes(t.id) ? v.filter((x) => x !== t.id) : [...v, t.id])}>{t.label}</Button>)}</div></div><Button variant="ghost" className="w-full" onClick={() => { setTastes([]); setPeriod("all"); }}>Reset filters</Button></div>} />
         </div>
 
-        {filtered.some((i) => specialIds.includes(i.id)) && (
+        {filtered.some((i) => specialIds.includes(i.id) && (menuSearch.trim() || i.category_id === currentCategory)) && (
           <Panel title="Today's special">
             {filtered
-              .filter((i) => specialIds.includes(i.id))
+              .filter((i) => specialIds.includes(i.id) && (menuSearch.trim() || i.category_id === currentCategory))
               .map((i) => (
                 <ItemRow
                   key={i.id}
@@ -554,9 +418,10 @@ function OrderView() {
           </Panel>
         )}
 
+        <MenuSwipePanel categories={visibleCategories} active={currentCategory} onCategory={setActiveCategory} search={menuSearch}>
         {menuSections.map((category) => <section key={category.id} aria-label={category.name} className="mx-4 pt-4">
-          <div className="mb-1 flex min-h-16 items-center justify-between gap-3 border-b border-border pb-2"><div className="min-w-0"><h2 className="text-lg font-semibold">{category.name}</h2><p className="mt-1 text-xs text-muted-foreground">{listItems.filter((i) => i.category_id === category.id).length} dishes</p></div><CategoryPhotos name={category.name} urls={category.image_urls} /></div>
-          {listItems.filter((i) => i.category_id === category.id).map((i) => (
+          <div className="mb-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-border py-5"><div className="min-w-0"><p className="mb-2 text-xs text-muted-foreground">Browse · Order · Enjoy</p><h2 className="font-editorial text-3xl">{category.name}</h2><p className="mt-1 text-xs text-muted-foreground">{listItems.filter((i) => i.category_id === category.id).length} dishes</p></div><CategoryPhotos name={category.name} urls={category.image_urls} /></div>
+          <div className="grid gap-x-8 md:grid-cols-2">{listItems.filter((i) => i.category_id === category.id).map((i) => (
             <ItemRow
               key={i.id}
               item={i}
@@ -566,38 +431,13 @@ function OrderView() {
               onAdd={() => onAddTap(i)}
               onView={() => setDishDetail(i)}
             />
-          ))}
+          ))}</div>
         </section>)}
+        </MenuSwipePanel>
         {items.some((i) => i.notes?.includes(MENU_PRICE_NOTICE)) && <p className="mx-4 mt-3 text-xs text-muted-foreground">{MENU_PRICE_NOTICE}</p>}
           {listItems.length === 0 && (
             <p className="py-6 text-center text-sm opacity-60">Nothing matches those choices right now.</p>
           )}
-
-        <Panel title="Rewards">
-          {guest ? (
-            <div className="py-2">
-              <p className="text-sm">
-                <span className="font-semibold" style={{ color: accent }}>
-                  {Math.round(Number(guest.points))} points
-                </span>{" "}
-                · {guest.visits} {guest.visits === 1 ? "visit" : "visits"}
-              </p>
-              <p className="mt-1 text-xs opacity-60">Points are added automatically every time you order here.</p>
-            </div>
-          ) : (
-            <div className="py-2">
-              <p className="text-sm opacity-80">Collect points on every order with just your phone number.</p>
-              <button
-                onClick={() => setShowLoyalty(true)}
-                className="mt-3 rounded-full px-4 py-2 text-sm font-semibold text-white"
-                style={{ backgroundColor: primary }}
-              >
-                Join rewards
-              </button>
-            </div>
-          )}
-        </Panel>
-
 
         {error && <p className="mx-4 mt-4 text-sm text-red-700">{error}</p>}
       </div>
@@ -607,16 +447,16 @@ function OrderView() {
       {/* expanding order summary */}
       {cart.length > 0 && (
         <div className="fixed inset-x-0 bottom-4 z-30 px-4">
-          <div className="mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-[#E7E0D5] bg-white p-2 shadow-xl">
+          <div className="mx-auto flex max-w-md items-center gap-3 rounded-lg border border-border bg-card p-2 shadow-xl">
             <Button
               type="button"
               variant="ghost"
               onClick={() => setSummaryOpen(true)}
               className="h-14 min-w-0 flex-1 justify-start gap-3 rounded-xl px-3"
             >
-              <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full" style={{ backgroundColor: accent, color: "#fff" }}>
+              <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
                 <ConciergeBell className="h-5 w-5" aria-hidden="true" />
-                <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#201B17] px-1 text-[10px] text-white">
+                <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-foreground px-1 text-[10px] text-background">
                   {cartCount}
                 </span>
               </span>
@@ -881,7 +721,6 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
 
 function ItemRow({
   item,
-  accent,
   priceLabel,
   inCart,
   onAdd,
@@ -895,29 +734,12 @@ function ItemRow({
   onView?: () => void;
 }) {
   return (
-    <div className="flex items-center gap-3 py-3">
-      <button type="button" onClick={onView} className="min-w-0 flex-1 text-left" aria-label={`View ${item.name} details`}>
-        <p className="text-sm font-medium leading-tight">
-          {item.name}
-          {item.is_spicy && <span className="ml-1">🌶️</span>}
-          {item.is_veg && <span className="ml-1 text-green-700">•</span>}
-          {inCart > 0 && (
-            <span className="ml-2 rounded-full bg-[#F0EBE1] px-2 py-0.5 text-xs font-semibold">{inCart} added</span>
-          )}
-        </p>
-        {menuDishNotes(item.notes) && <p className="mt-0.5 text-xs opacity-60">{menuDishNotes(item.notes)}</p>}
-      </button>
-      <span className="text-sm font-semibold" style={{ color: accent }}>
-        {priceLabel}
-      </span>
-      <button
-        onClick={onAdd}
-        className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-white"
-        style={{ backgroundColor: accent }}
-        aria-label={`Add ${item.name}`}
-      >
-        +
-      </button>
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border py-4">
+      <Button type="button" variant="ghost" onClick={onView} className="h-auto min-w-0 justify-start whitespace-normal p-0 text-left hover:bg-transparent" aria-label={`View ${item.name} details`}>
+        {item.image_url && <img src={item.image_url} alt={item.name} loading="lazy" className="size-16 shrink-0 rounded-md object-cover" />}
+        <span className="min-w-0"><span className="block text-sm font-medium leading-5">{item.name}{item.is_spicy && <span className="ml-1">🌶️</span>}{item.is_veg && <span className="ml-1 text-success">•</span>}{inCart > 0 && <span className="ml-2 text-xs text-primary">{inCart} added</span>}</span>{menuDishNotes(item.notes) && <span className="mt-1 line-clamp-2 block text-xs font-normal text-muted-foreground">{menuDishNotes(item.notes)}</span>}<span className="mt-2 block text-sm font-semibold text-foreground">{priceLabel}</span></span>
+      </Button>
+      <Button variant="outline" size="icon" onClick={onAdd} className="size-11 shrink-0 rounded-full border-primary/30 text-primary" aria-label={`Add ${item.name}`}><Plus /></Button>
     </div>
   );
 }
@@ -1279,13 +1101,12 @@ function Sheet({ title, children, onClose, icon }: { title: string; children: Re
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4 backdrop-blur-[2px]" onClick={onClose}>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-overlay p-4 backdrop-blur-[2px]" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#E7E0D5] bg-white p-5 shadow-2xl"
-        style={{ color: "#201B17" }}
+        className="relative max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-lg border border-border bg-card p-5 text-card-foreground shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <Button type="button" variant="ghost" size="icon" className="absolute right-3 top-3 h-9 w-9 rounded-full" onClick={onClose} aria-label="Close">

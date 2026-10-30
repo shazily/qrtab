@@ -1,4 +1,10 @@
 # Customer order confirmation
+# Premium menu and homepage
+- [ ] Move submitted order status into My orders overlay with notification indicators, preserving live updates and approval.
+- [ ] Add swipeable category tabs and refine menu photography and spacing on ordering and browsing pages.
+- [ ] Redesign TableQR homepage with Browse / Order / Enjoy editorial imagery and verify desktop/phone flows.
+
+# Customer order confirmation
 - [x] Add final cart review and skippable missing drinks/desserts/coffee suggestions; verified adding a drink, updated total and skipping remaining extras on phone.
 - [x] Enforce guest staff-approval chain server-side and in the database; verified installed trigger and pending default, removed guest auto-send setting.
 - [x] Verified non-demo QA guest review/submission, kitchen exclusion before approval, signed-in staff confirmation and kitchen readback, and direct staff order accepted state. Ten regression tests pass; preview build OK. Not published.
