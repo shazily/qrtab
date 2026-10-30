@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
+import { Button } from "@/components/ui/button";
+import { MenuSwipePanel } from "@/components/MenuSwipePanel";
 import { getRestaurantHome } from "@/lib/public.functions";
 import { RestaurantCredit } from "@/components/PublicChrome";
 import { SOCIAL_PLATFORMS } from "@/lib/customer-feedback";
@@ -58,7 +60,7 @@ function RestaurantHome() {
   const branches: Any[] = data?.branches ?? [];
 
   const menuCategories = populatedCategories(categories, items);
-  const currentCategory = active === "all" || menuCategories.some((c) => c.id === active) ? active : "all";
+  const currentCategory = menuCategories.some((c) => c.id === active) ? active : menuCategories[0]?.id ?? "";
   const listItems = items.filter((i) => matchesMenuSearch(i, search) && (search.trim() || currentCategory === "all" || i.category_id === currentCategory));
   const sections = menuCategories.filter((c) => listItems.some((i) => i.category_id === c.id));
 
@@ -76,7 +78,7 @@ function RestaurantHome() {
     return (
       <div className="grid min-h-screen place-items-center bg-background px-6 text-center text-foreground">
         <div>
-          <h1 className="text-xl font-semibold">We couldn&apos;t find that restaurant</h1>
+          <h1 className="font-editorial text-2xl">We couldn&apos;t find that restaurant</h1>
           <p className="mt-2 text-sm opacity-70">Check the link, or scan the QR code on your table.</p>
         </div>
       </div>
@@ -84,28 +86,28 @@ function RestaurantHome() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="guest-menu min-h-screen bg-background text-foreground" style={{ "--restaurant-primary": restaurant.primary_color, "--restaurant-accent": restaurant.accent_color } as CSSProperties}>
       <header className="border-b border-border bg-card px-4 py-4">
         <div className="mx-auto flex max-w-5xl items-center gap-3">
           {restaurant.logo_url && <img src={restaurant.logo_url} alt={`${restaurant.name} logo`} className="h-12 w-12 rounded-md object-contain" />}
-          <div className="min-w-0"><h1 className="text-xl font-semibold">{restaurant.name}</h1><p className="text-xs text-muted-foreground">{branches.map((b) => b.name).join(" · ")} · Menu</p></div>
+          <div className="min-w-0"><h1 className="font-editorial text-2xl">{restaurant.name}</h1><p className="text-xs text-muted-foreground">{branches.map((b) => b.name).join(" · ")} · Menu</p></div>
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 pb-12">
         <MenuNavigator categories={menuCategories} active={currentCategory} onCategory={(id) => { setActive(id); setSearch(""); }} search={search} onSearch={setSearch} count={listItems.length} />
-        <div className="gap-8 md:columns-2 lg:columns-3">
+        <MenuSwipePanel categories={menuCategories} active={currentCategory} onCategory={setActive} search={search}>
           {sections.map((category) => (
             <section key={category.id} aria-label={category.name} className="min-w-0 break-inside-avoid py-3">
-              <div className="mb-1 flex min-h-16 items-center justify-between gap-3 border-b border-border pb-2"><div className="min-w-0"><h2 className="text-lg font-semibold">{category.name}</h2><p className="mt-1 text-xs text-muted-foreground">{listItems.filter((i) => i.category_id === category.id).length} dishes</p></div><CategoryPhotos name={category.name} urls={category.image_urls} /></div>
-              {listItems.filter((i) => i.category_id === category.id).map((i) => (
+              <div className="mb-1 flex min-h-16 items-center justify-between gap-3 border-b border-border pb-2"><div className="min-w-0"><p className="mb-2 text-xs text-muted-foreground">Browse · Order · Enjoy</p><h2 className="font-editorial text-3xl">{category.name}</h2><p className="mt-1 text-xs text-muted-foreground">{listItems.filter((i) => i.category_id === category.id).length} dishes</p></div><CategoryPhotos name={category.name} urls={category.image_urls} /></div>
+              <div className="grid gap-x-8 md:grid-cols-2">{listItems.filter((i) => i.category_id === category.id).map((i) => (
                 <div key={i.id} className="flex items-start gap-3 border-b border-border py-2.5 last:border-0">
-                  <button type="button" onClick={() => setDetail(i)} className="min-w-0 flex-1 text-left" aria-label={`View ${i.name} details`}><p className="text-sm font-medium">{i.name}{i.is_spicy && <span className="ml-1 text-destructive"> · spicy</span>}{i.is_veg && <span className="ml-1 text-success"> · veg</span>}</p>{menuDishNotes(i.notes) && <p className="mt-0.5 text-xs text-muted-foreground">{menuDishNotes(i.notes)}</p>}</button>
+                  <Button variant="ghost" type="button" onClick={() => setDetail(i)} className="h-auto min-w-0 flex-1 justify-start whitespace-normal p-0 text-left hover:bg-transparent" aria-label={`View ${i.name} details`}>{i.image_url && <img src={i.image_url} alt={i.name} className="size-16 shrink-0 rounded-md object-cover" loading="lazy" />}<span className="min-w-0"><span className="block text-sm font-medium">{i.name}{i.is_spicy && <span className="ml-1 text-destructive"> · spicy</span>}{i.is_veg && <span className="ml-1 text-success"> · veg</span>}</span>{menuDishNotes(i.notes) && <span className="mt-1 line-clamp-2 block text-xs text-muted-foreground">{menuDishNotes(i.notes)}</span>}</span></Button>
                   <span className="shrink-0 text-sm font-semibold">{priceLabel(i)}</span>
                 </div>
-              ))}
+              ))}</div>
             </section>
           ))}
-        </div>
+        </MenuSwipePanel>
         {items.some((i) => i.notes?.includes(MENU_PRICE_NOTICE)) && <p className="mt-3 text-xs text-muted-foreground">{MENU_PRICE_NOTICE}</p>}
         {!listItems.length && <p className="py-8 text-center text-sm text-muted-foreground">{search ? "No dishes match your search." : "Menu coming soon."}</p>}
         <details className="mt-4 border-t border-border py-3 text-sm">
@@ -133,7 +135,7 @@ function RestaurantHome() {
       </main>
       {detail && (
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4"
+          className="fixed inset-0 z-50 grid place-items-center bg-overlay p-4"
           role="dialog"
           aria-modal="true"
           aria-label={`${detail.name} details`}
