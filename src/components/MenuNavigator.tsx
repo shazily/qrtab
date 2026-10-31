@@ -30,7 +30,7 @@ export function MenuNavigator({ categories, active, onCategory, search, onSearch
         </div>}
         {(searchOpen || search) && <div className="relative min-w-0 flex-1">
           <Search className="absolute left-3 top-3.5 size-4 text-muted-foreground" aria-hidden="true" />
-          <input type="search" aria-label="Search dishes" placeholder="Find a dish" value={search} onChange={(e) => onSearch(e.target.value)} className="h-11 w-full rounded-md border border-input bg-card pl-9 pr-9 text-sm text-foreground outline-none focus:ring-1 focus:ring-ring" />
+          <input type="search" aria-label="Search dishes" placeholder="Find a dish" value={search} onChange={(e) => onSearch(e.target.value)} className="h-11 w-full appearance-none rounded-md border border-input bg-card pl-9 pr-9 text-sm text-foreground outline-none focus:ring-1 focus:ring-ring [&::-webkit-search-cancel-button]:hidden" />
           <Button variant="ghost" size="icon" aria-label="Clear dish search" onClick={() => { onSearch(""); setSearchOpen(false); }} className="absolute right-0 top-1 h-9 w-9"><X /></Button>
         </div>}
         <div className="flex shrink-0 gap-1">
