@@ -248,7 +248,8 @@ function OrderView() {
 
   const visibleCategories = categories.filter((c) => filtered.some((i) => i.category_id === c.id));
   const currentCategory =
-    visibleCategories.some((c) => c.id === activeCategory) ? activeCategory : visibleCategories[0]?.id ?? "";
+    activeCategory === "all" || visibleCategories.some((c) => c.id === activeCategory) ? activeCategory : "all";
+  const categoryPhoto = (categoryId: string) => visibleCategories.find((c) => c.id === categoryId)?.image_urls?.[0] ?? null;
   const listItems = filtered.filter((i) => matchesMenuSearch(i, menuSearch) && (menuSearch.trim() || currentCategory === "all" || i.category_id === currentCategory));
   const menuSections = visibleCategories.filter((c) => listItems.some((i) => i.category_id === c.id));
 
