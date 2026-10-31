@@ -38,8 +38,8 @@ function Landing() {
           <div className="min-w-0"><p className="text-xs text-muted-foreground">A little more hospitality.</p><h1 className="mt-2 font-editorial text-4xl sm:text-5xl">TableQR</h1></div>
           <p className="max-w-40 text-right text-xs leading-5 text-muted-foreground sm:max-w-none sm:text-sm">From the first look<br />to the last bite.</p>
         </div>
-        <div className="grid divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0">
-          {stories.map((story) => <section key={story.title} className="relative px-3 py-6 sm:px-6">
+        <div className="flex snap-x snap-mandatory divide-x divide-border overflow-x-auto [scrollbar-width:none] md:grid md:grid-cols-3">
+          {stories.map((story) => <section key={story.title} className="relative w-[88%] shrink-0 snap-start px-3 py-6 sm:px-6 md:w-auto">
             <div className="flex items-center justify-between text-xs text-muted-foreground"><span>{story.number} / THE TABLE EXPERIENCE</span><ArrowRight className="size-4" /></div>
             <img src={story.photo} alt={story.alt} width={1024} height={1024} loading={story.number === "01" ? "eager" : "lazy"} className="mx-auto my-3 aspect-square w-full max-w-72 object-contain mix-blend-multiply" />
             <h2 className="text-center font-editorial text-4xl">{story.title}</h2>
