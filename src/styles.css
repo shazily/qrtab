@@ -262,5 +262,6 @@
   to { opacity: 1; transform: translateX(0); }
 }
 .menu-tab-enter { animation: menu-tab-enter 220ms ease-out; }
+.menu-swipe-panel h2 { overflow-wrap: anywhere; }
 .guest-menu { --primary: var(--restaurant-primary); --primary-foreground: oklch(0.99 0 0); --accent: var(--restaurant-accent); --accent-foreground: oklch(0.2 0 0); --background: var(--editorial-paper); --foreground: var(--editorial-ink); }
 @media (prefers-reduced-motion: reduce) { .menu-tab-enter { animation: none; } }

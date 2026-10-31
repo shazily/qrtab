@@ -5,7 +5,7 @@ export function MenuSwipePanel({ categories, active, onCategory, search, childre
   categories: BrowseCategory[]; active: string; onCategory: (id: string) => void; search: string; children: ReactNode;
 }) {
   const start = useRef<{ x: number; y: number } | null>(null);
-  return <div className="menu-swipe-panel min-w-0 touch-pan-y" onTouchStart={(e) => {
+  return <div className="menu-swipe-panel min-w-0 touch-pan-y overflow-x-clip" onTouchStart={(e) => {
     const touch = e.touches[0];
     if (touch) start.current = { x: touch.clientX, y: touch.clientY };
   }} onTouchEnd={(e) => {

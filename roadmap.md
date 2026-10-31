@@ -1,8 +1,7 @@
-# Customer order confirmation
 # Premium menu and homepage
-- [ ] Move submitted order status into My orders overlay with notification indicators, preserving live updates and approval.
-- [ ] Add swipeable category tabs and refine menu photography and spacing on ordering and browsing pages.
-- [ ] Redesign TableQR homepage with Browse / Order / Enjoy editorial imagery and verify desktop/phone flows.
+- [x] Move submitted order status into My orders overlay with notification indicators, preserving polling and staff approval; verified existing submitted orders and progress in the preview overlay. No approval backend changes.
+- [x] Add swipeable category tabs and refine menu photography and spacing on ordering and browsing pages; verified touch switching, cross-category search, dish popup and no phone overflow.
+- [x] Redesign TableQR homepage with Browse / Order / Enjoy editorial imagery; verified desktop and phone pages. Eleven existing menu/price/checkout/validation tests passed with Bun; preview build OK. Not published; this turn's visual checks used Daily Restaurant, not actual-restaurant production verification.
 
 # Customer order confirmation
 - [x] Add final cart review and skippable missing drinks/desserts/coffee suggestions; verified adding a drink, updated total and skipping remaining extras on phone.
