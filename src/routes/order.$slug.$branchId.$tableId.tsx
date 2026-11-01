@@ -11,6 +11,8 @@ import {
   History,
   PartyPopper,
   Plus,
+  ChevronLeft,
+  LogOut,
   UtensilsCrossed,
   Wifi,
   X,
@@ -361,7 +363,7 @@ function OrderView() {
           </div>
           <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
             <span className="min-w-0 truncate">{state?.waiterName ? `Your waiter · ${state.waiterName}` : "A seat at the table. A menu to explore."}</span>
-            <div className="flex shrink-0 gap-1"><Button variant="ghost" size="sm" onClick={() => setShowLoyalty(true)}><Award />{guest ? `${guest.points} points` : "Rewards"}</Button><Button variant="ghost" size="icon" aria-label="Help me choose" title="Help me choose" onClick={() => setShowWaiter(true)}><UtensilsCrossed /></Button><Button variant="ghost" size="icon" aria-label="Clear draft order" title="Clear draft order" onClick={() => setConfirmReset(true)}><X /></Button></div>
+            <div className="flex shrink-0 gap-1"><Button variant="ghost" size="sm" onClick={() => setShowLoyalty(true)}><Award />{guest ? `${guest.points} points` : "Rewards"}</Button><Button variant="ghost" size="icon" aria-label="Help me choose" title="Help me choose" onClick={() => setShowWaiter(true)}><UtensilsCrossed /></Button><Button variant="ghost" size="icon" aria-label="Clear draft order" title="Clear draft order" onClick={() => setConfirmReset(true)}><X /></Button>{data.restaurant.is_demo && <Button asChild variant="outline" size="sm"><a href="/"><LogOut />Exit demo</a></Button>}</div>
           </div>
           <span className="sr-only" role="status" aria-live="polite">{approvalNotice ? approvalNotice.kind === "approved" ? "Your order was approved. View My orders for progress." : "Your order was not accepted. View My orders for details." : ""}</span>
         </div>
@@ -401,32 +403,64 @@ function OrderView() {
           <MenuNavigator categories={visibleCategories} active={currentCategory} onCategory={(id) => { setActiveCategory(id); setMenuSearch(""); }} search={menuSearch} onSearch={setMenuSearch} count={listItems.length} filterCount={tastes.length + (period === "all" ? 0 : 1)} filters={<div className="space-y-4"><div><h3 className="mb-2 text-sm font-semibold">Meal time</h3><div className="grid grid-cols-2 gap-2">{PERIODS.map((p) => <Button key={p.id} variant={period === p.id ? "default" : "outline"} aria-pressed={period === p.id} onClick={() => setPeriod(p.id)}>{p.label}</Button>)}</div></div><div><h3 className="mb-2 text-sm font-semibold">Tastes</h3><div className="grid grid-cols-2 gap-2">{TASTES.map((t) => <Button key={t.id} variant={tastes.includes(t.id) ? "default" : "outline"} aria-pressed={tastes.includes(t.id)} className="h-auto min-h-10 whitespace-normal text-xs" onClick={() => setTastes((v) => v.includes(t.id) ? v.filter((x) => x !== t.id) : [...v, t.id])}>{t.label}</Button>)}</div></div><Button variant="ghost" className="w-full" onClick={() => { setTastes([]); setPeriod("all"); }}>Reset filters</Button></div>} />
         </div>
 
-        {filtered.some((i) => specialIds.includes(i.id) && (menuSearch.trim() || i.category_id === currentCategory)) && (
-          <Panel title="Today's special">
-            {filtered
-              .filter((i) => specialIds.includes(i.id) && (menuSearch.trim() || i.category_id === currentCategory))
-              .map((i) => (
-                <ItemRow
-                  key={i.id}
-                  item={i}
-                  accent={accent}
-                  priceLabel={priceLabel(i)}
-                  inCart={cart.filter((l) => l.menu_item_id === i.id).reduce((s, l) => s + l.quantity, 0)}
-                  onAdd={() => onAddTap(i)}
-                  onView={() => setDishDetail(i)}
-                />
-              ))}
-          </Panel>
+        {filtered.some((i) => specialIds.includes(i.id) && (menuSearch.trim() || currentCategory === "all" || i.category_id === currentCategory)) && (
+          <section className="mt-4 px-4" aria-label="Today's special">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Today's special</p>
+            <div className="-mx-4 mt-2 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {filtered
+                .filter((i) => specialIds.includes(i.id) && (menuSearch.trim() || currentCategory === "all" || i.category_id === currentCategory))
+                .map((i) => {
+                  const photo = i.image_url || categoryPhoto(i.category_id);
+                  return (
+                    <div key={i.id} className="w-56 shrink-0 snap-start overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+                      <button type="button" onClick={() => setDishDetail(i)} className="block w-full text-left" aria-label={`View ${i.name} details`}>
+                        <DishPhoto src={photo} name={i.name} className="aspect-[4/3] w-full" />
+                        <span className="block px-3 pt-3 text-sm font-semibold leading-tight">{i.name}</span>
+                      </button>
+                      <div className="flex items-center justify-between px-3 pb-3 pt-2">
+                        <span className="text-sm font-semibold text-primary">{priceLabel(i)}</span>
+                        <Button size="icon" onClick={() => onAddTap(i)} className="size-9 rounded-full" aria-label={`Add ${i.name}`}><Plus /></Button>
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+          </section>
         )}
 
+        {currentCategory === "all" && !menuSearch.trim() ? (
+          <section aria-label="Menu categories" className="px-4 pt-4">
+            <div className="mb-3 flex items-end justify-between">
+              <div><p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">Browse · Order · Enjoy</p><h2 className="font-editorial text-3xl">Our menu</h2></div>
+              <p className="text-xs text-muted-foreground">{listItems.length} dishes</p>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {menuSections.map((category) => (
+                <button key={category.id} type="button" onClick={() => setActiveCategory(category.id)} className="group overflow-hidden rounded-2xl border border-border bg-card text-left shadow-sm transition-transform active:scale-[0.98]">
+                  <DishPhoto src={category.image_urls?.[0] ?? null} name={category.name} className="aspect-[4/3] w-full transition-transform duration-500 group-hover:scale-105" />
+                  <span className="block px-3 pt-2.5 text-sm font-semibold uppercase tracking-wide">{category.name}</span>
+                  <span className="block px-3 pb-3 text-xs text-muted-foreground">{listItems.filter((i) => i.category_id === category.id).length} dishes</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        ) : (
         <MenuSwipePanel categories={visibleCategories} active={currentCategory} onCategory={setActiveCategory} search={menuSearch}>
-        {menuSections.map((category) => <section key={category.id} aria-label={category.name} className="mx-4 pt-4">
-          <div className="mb-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-border py-5"><div className="min-w-0"><p className="mb-2 text-xs text-muted-foreground">Browse · Order · Enjoy</p><h2 className="font-editorial text-3xl">{category.name}</h2><p className="mt-1 text-xs text-muted-foreground">{listItems.filter((i) => i.category_id === category.id).length} dishes</p></div><CategoryPhotos name={category.name} urls={category.image_urls} /></div>
-          <div className="grid gap-x-8 md:grid-cols-2">{listItems.filter((i) => i.category_id === category.id).map((i) => (
+        {menuSections.map((category) => <section key={category.id} aria-label={category.name} className="mx-4 pt-3">
+          <div className="relative mb-4 overflow-hidden rounded-2xl bg-muted">
+            {category.image_urls?.[0] && <img src={category.image_urls[0]} alt="" className="absolute inset-0 size-full object-cover" />}
+            <div className="relative bg-gradient-to-t from-foreground/80 via-foreground/30 to-transparent px-4 pb-4 pt-20 text-background">
+              {!menuSearch.trim() && <button type="button" onClick={() => setActiveCategory("all")} className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/90 px-3 py-1.5 text-xs font-medium text-foreground shadow-sm"><ChevronLeft className="size-3.5" />All categories</button>}
+              <h2 className="font-editorial text-3xl">{category.name}</h2>
+              <p className="text-xs opacity-80">{listItems.filter((i) => i.category_id === category.id).length} dishes · swipe for more</p>
+            </div>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">{listItems.filter((i) => i.category_id === category.id).map((i) => (
             <ItemRow
               key={i.id}
               item={i}
               accent={accent}
+              photo={i.image_url || category.image_urls?.[0] || null}
               priceLabel={priceLabel(i)}
               inCart={cart.filter((l) => l.menu_item_id === i.id).reduce((s, l) => s + l.quantity, 0)}
               onAdd={() => onAddTap(i)}
@@ -435,6 +469,7 @@ function OrderView() {
           ))}</div>
         </section>)}
         </MenuSwipePanel>
+        )}
         {items.some((i) => i.notes?.includes(MENU_PRICE_NOTICE)) && <p className="mx-4 mt-3 text-xs text-muted-foreground">{MENU_PRICE_NOTICE}</p>}
           {listItems.length === 0 && (
             <p className="py-6 text-center text-sm opacity-60">Nothing matches those choices right now.</p>
