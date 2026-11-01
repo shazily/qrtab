@@ -460,7 +460,7 @@ function OrderView() {
               key={i.id}
               item={i}
               accent={accent}
-              photo={i.image_url || category.image_urls?.[0] || null}
+              photo={i.image_url || null}
               priceLabel={priceLabel(i)}
               inCart={cart.filter((l) => l.menu_item_id === i.id).reduce((s, l) => s + l.quantity, 0)}
               onAdd={() => onAddTap(i)}
@@ -781,7 +781,7 @@ function ItemRow({
 }) {
   const notes = menuDishNotes(item.notes);
   return (
-    <div className={`grid grid-cols-[minmax(0,1fr)_7rem] overflow-hidden rounded-2xl border bg-card shadow-sm transition-colors ${inCart > 0 ? "border-primary/50" : "border-border"}`}>
+    <div className={`grid ${photo || item.image_url ? "grid-cols-[minmax(0,1fr)_7rem]" : "grid-cols-[minmax(0,1fr)_auto] items-center"} overflow-hidden rounded-2xl border bg-card shadow-sm transition-colors ${inCart > 0 ? "border-primary/50" : "border-border"}`}>
       <div className="flex min-w-0 flex-col justify-between gap-2 p-4">
         <button type="button" onClick={onView} className="min-w-0 text-left" aria-label={`View ${item.name} details`}>
           <span className="block text-[15px] font-semibold leading-5">{item.name}{item.is_spicy && <span className="ml-1">🌶️</span>}{item.is_veg && <span className="ml-1 text-success">•</span>}</span>
@@ -792,12 +792,12 @@ function ItemRow({
           {inCart > 0 && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">{inCart} in order</span>}
         </div>
       </div>
-      <div className="relative">
+      {!(photo || item.image_url) ? <div className="pr-4"><Button size="icon" onClick={onAdd} className="size-10 rounded-full shadow-md" aria-label={`Add ${item.name}`}><Plus /></Button></div> : <div className="relative">
         <button type="button" onClick={onView} className="block size-full min-h-28" aria-label={`View ${item.name} photo`} tabIndex={-1}>
           <DishPhoto src={photo ?? item.image_url ?? null} name={item.name} className="size-full min-h-28" />
         </button>
         <Button size="icon" onClick={onAdd} className="absolute bottom-2 right-2 size-10 rounded-full shadow-md" aria-label={`Add ${item.name}`}><Plus /></Button>
-      </div>
+      </div>}
     </div>
   );
 }
