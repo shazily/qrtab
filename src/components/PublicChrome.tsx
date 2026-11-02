@@ -22,11 +22,11 @@ export function PublicHeader({ current }: { current?: "home" | "demo" | "auth" |
       <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link to="/" aria-label="TableQR home"><BrandMark /></Link>
         <nav aria-label="Main navigation" className="flex items-center gap-1 sm:gap-3">
-          <Button asChild variant="ghost" size="sm" className={current === "home" ? "bg-accent text-accent-foreground" : ""}>
+          <Button asChild variant="ghost" size="sm" className={`hidden sm:inline-flex ${current === "home" ? "bg-accent text-accent-foreground" : ""}`}>
             <Link to="/">Home</Link>
           </Button>
-          <Button asChild variant="outline" size="sm" className="hidden border-primary/25 bg-primary/5 text-primary hover:bg-primary/10 sm:inline-flex">
-            <Link to="/demo">Try staff demo <ArrowRight /></Link>
+          <Button asChild variant="outline" size="sm" className="border-primary/25 bg-primary/5 text-primary hover:bg-primary/10">
+            <Link to="/demo">Staff demo <ArrowRight /></Link>
           </Button>
           {current !== "auth" && (
             <Button asChild size="sm"><Link to="/auth">Staff sign in</Link></Button>
