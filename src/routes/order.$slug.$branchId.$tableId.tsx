@@ -134,7 +134,6 @@ function OrderView() {
   const [period, setPeriod] = useState<string>("all");
   const [variantFor, setVariantFor] = useState<Any>(null);
   const [dishDetail, setDishDetail] = useState<Any>(null);
-  const [justAdded, setJustAdded] = useState<{ name: string; suggestions: Any[]; reason: string } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [ordersOpen, setOrdersOpen] = useState(false);
@@ -280,12 +279,6 @@ function OrderView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cartItemIds, cartGroups, learned, pairings, items, prefs.allergies]);
 
-  const recTitle = cartItemIds.size
-    ? learned.length
-      ? "Guests often add"
-      : "Chef recommends with your order"
-    : "Chef's picks";
-
   useEffect(() => {
     if (data && !prefs.partySize && !submitted.length && !cart.length) setShowWaiter(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -315,25 +308,7 @@ function OrderView() {
     setError(null);
     await addMutation.mutateAsync({ menuItemId: item.id, variantId: variantId ?? null });
     setVariantFor(null);
-    const group = item.group_tag as string | null;
-    const rule = group ? pairings.find((p) => p.source_group === group && !cartGroups.has(p.target_group)) : null;
-    const learnedIds = learned
-      .filter((s) => s.item_a === item.id)
-      .sort((a, b) => b.co_orders - a.co_orders)
-      .map((s) => s.item_b);
-    const suggestions = [
-      ...learnedIds.map((id) => items.find((i) => i.id === id)),
-      ...(rule ? items.filter((i) => i.group_tag === rule.target_group) : []),
-    ]
-      .filter(Boolean)
-      .filter((i: Any) => !cartItemIds.has(i.id) && !allergyBlocked(i))
-      .slice(0, 3) as Any[];
-    if (suggestions.length && !summaryOpen)
-      setJustAdded({
-        name: item.name,
-        suggestions,
-        reason: learnedIds.length ? "Guests usually pair these" : rule?.reason || "Goes well together",
-      });
+
   }
 
   function onAddTap(item: Any) {
@@ -370,34 +345,6 @@ function OrderView() {
       </header>
 
       <div className="mx-auto max-w-5xl">
-        {/* recommendations, high on the page */}
-        {recommended.length > 0 && cartCount > 0 && (
-          <section className="mt-4 px-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] opacity-60">{recTitle}</p>
-            <div className="-mx-4 mt-2 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {recommended.slice(0, 8).map((i) => (
-                <div key={i.id} className="w-44 shrink-0 rounded-2xl bg-white p-3 shadow-sm">
-                  <p className="text-sm font-medium leading-tight">{i.name}</p>
-                  {i.notes && <p className="mt-1 line-clamp-2 text-xs opacity-60">{i.notes}</p>}
-                  <div className="mt-3 flex items-center justify-between">
-                    <span className="text-sm font-semibold" style={{ color: accent }}>
-                      {priceLabel(i)}
-                    </span>
-                    <button
-                      onClick={() => onAddTap(i)}
-                      className="grid h-8 w-8 place-items-center rounded-full text-white"
-                      style={{ backgroundColor: accent }}
-                      aria-label={`Add ${i.name}`}
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
         {/* categories */}
         <div className="sticky top-0 z-20 px-4 bg-background">
           <MenuNavigator categories={visibleCategories} active={currentCategory} onCategory={(id) => { setActiveCategory(id); setMenuSearch(""); }} search={menuSearch} onSearch={setMenuSearch} count={listItems.length} filterCount={tastes.length + (period === "all" ? 0 : 1)} filters={<div className="space-y-4"><div><h3 className="mb-2 text-sm font-semibold">Meal time</h3><div className="grid grid-cols-2 gap-2">{PERIODS.map((p) => <Button key={p.id} variant={period === p.id ? "default" : "outline"} aria-pressed={period === p.id} onClick={() => setPeriod(p.id)}>{p.label}</Button>)}</div></div><div><h3 className="mb-2 text-sm font-semibold">Tastes</h3><div className="grid grid-cols-2 gap-2">{TASTES.map((t) => <Button key={t.id} variant={tastes.includes(t.id) ? "default" : "outline"} aria-pressed={tastes.includes(t.id)} className="h-auto min-h-10 whitespace-normal text-xs" onClick={() => setTastes((v) => v.includes(t.id) ? v.filter((x) => x !== t.id) : [...v, t.id])}>{t.label}</Button>)}</div></div><Button variant="ghost" className="w-full" onClick={() => { setTastes([]); setPeriod("all"); }}>Reset filters</Button></div>} />
@@ -464,6 +411,7 @@ function OrderView() {
               priceLabel={priceLabel(i)}
               inCart={cart.filter((l) => l.menu_item_id === i.id).reduce((s, l) => s + l.quantity, 0)}
               onAdd={() => onAddTap(i)}
+              busy={addMutation.isPending}
               onView={() => setDishDetail(i)}
             />
           ))}</div>
@@ -525,7 +473,7 @@ function OrderView() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Button type="button" variant="outline" size="icon" aria-label={`Remove one ${l.item_name}`} disabled={qtyMutation.isPending || sendMutation.isPending} className="size-11 rounded-full" onClick={() => qtyMutation.mutate({ orderItemId: l.id, quantity: l.quantity - 1 })}>–</Button>
-                  <span className="w-5 text-center text-sm">{l.quantity}</span>
+                  <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-primary text-lg font-bold tabular-nums text-primary-foreground">{l.quantity}</span>
                   <Button type="button" size="icon" aria-label={`Add one ${l.item_name}`} disabled={qtyMutation.isPending || sendMutation.isPending} className="size-11 rounded-full" style={{ backgroundColor: accent }} onClick={() => qtyMutation.mutate({ orderItemId: l.id, quantity: l.quantity + 1 })}><Plus className="h-4 w-4" /></Button>
                 </div>
               </div>
@@ -615,35 +563,6 @@ function OrderView() {
               </div>
             );
           })()}
-        </Sheet>
-      )}
-
-      {justAdded && (
-        <Sheet onClose={() => setJustAdded(null)} title={`${justAdded.name} added`}>
-          <p className="text-sm opacity-70">{justAdded.reason}</p>
-          <div className="mt-4 space-y-2">
-            {justAdded.suggestions.map((s) => (
-              <button
-                key={s.id}
-                onClick={() => {
-                  setJustAdded(null);
-                  onAddTap(s);
-                }}
-                className="flex w-full items-center justify-between rounded-xl border border-[#E7E0D5] px-4 py-3 text-left"
-              >
-                <span className="text-sm font-medium">{s.name}</span>
-                <span className="text-sm font-semibold" style={{ color: accent }}>
-                  {priceLabel(s)}
-                </span>
-              </button>
-            ))}
-          </div>
-          <button
-            onClick={() => setJustAdded(null)}
-            className="mt-4 w-full rounded-xl border border-[#E7E0D5] py-3 text-sm font-medium"
-          >
-            No thanks
-          </button>
         </Sheet>
       )}
 
@@ -769,6 +688,7 @@ function ItemRow({
   priceLabel,
   inCart,
   onAdd,
+  busy,
   onView,
 }: {
   item: Any;
@@ -777,6 +697,7 @@ function ItemRow({
   priceLabel: string;
   inCart: number;
   onAdd: () => void;
+  busy: boolean;
   onView?: () => void;
 }) {
   const notes = menuDishNotes(item.notes);
@@ -787,16 +708,16 @@ function ItemRow({
           <span className="block text-[15px] font-semibold leading-5">{item.name}{item.is_spicy && <span className="ml-1">🌶️</span>}{item.is_veg && <span className="ml-1 text-success">•</span>}</span>
           {notes && <span className="mt-1 line-clamp-2 block text-xs text-muted-foreground">{notes}</span>}
         </button>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm font-semibold text-primary">{priceLabel}</span>
-          {inCart > 0 && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">{inCart} in order</span>}
+          {inCart > 0 && <span className="inline-flex items-center gap-2" role="status" aria-label={`${inCart} ${item.name} in your cart`}><span className="grid size-11 shrink-0 place-items-center rounded-lg bg-primary text-xl font-bold tabular-nums text-primary-foreground">{inCart}</span><span className="text-xs font-medium text-primary">in cart</span></span>}
         </div>
       </div>
-      {!(photo || item.image_url) ? <div className="pr-4"><Button size="icon" onClick={onAdd} className="size-10 rounded-full shadow-md" aria-label={`Add ${item.name}`}><Plus /></Button></div> : <div className="relative">
+      {!(photo || item.image_url) ? <div className="pr-4"><Button size="icon" disabled={busy} onClick={onAdd} className="size-10 rounded-full shadow-md" aria-label={`Add ${item.name}`}><Plus /></Button></div> : <div className="relative">
         <button type="button" onClick={onView} className="block size-full min-h-28" aria-label={`View ${item.name} photo`} tabIndex={-1}>
           <DishPhoto src={photo ?? item.image_url ?? null} name={item.name} className="size-full min-h-28" />
         </button>
-        <Button size="icon" onClick={onAdd} className="absolute bottom-2 right-2 size-10 rounded-full shadow-md" aria-label={`Add ${item.name}`}><Plus /></Button>
+        <Button size="icon" disabled={busy} onClick={onAdd} className="absolute bottom-2 right-2 size-10 rounded-full shadow-md" aria-label={`Add ${item.name}`}><Plus /></Button>
       </div>}
     </div>
   );
