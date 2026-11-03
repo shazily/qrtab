@@ -7,6 +7,8 @@ import { StaffShell, Card } from "@/components/StaffShell";
 import { getManagerAnalytics } from "@/lib/staff.functions";
 import { money, type Any } from "@/components/floor";
 import { CustomerVoice } from "@/components/CustomerVoice";
+import { channelSummary } from "@/lib/order-channels";
+import { PlatformAvatar } from "@/components/OrderChannel";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/analytics/$restaurantId")({
@@ -38,7 +40,7 @@ function AnalyticsPage() {
   const [days, setDays] = useState(30);
   const [branchId, setBranchId] = useState("");
   const [focusItem, setFocusItem] = useState("");
-  const [tab, setTab] = useState<"sales" | "voice">("sales");
+  const [tab, setTab] = useState<"sales" | "voice" | "channels">("sales");
 
   const q = useQuery({
     queryKey: ["manager-analytics", restaurantId, days, branchId],
@@ -118,7 +120,7 @@ function AnalyticsPage() {
     const members = sessions.filter((x) => x.guest_profile_id).length;
 
     const tables: Record<string, number> = {};
-    live.forEach((o) => {
+    live.filter((o) => (o.fulfillment_type ?? "dine_in") === "dine_in").forEach((o) => {
       const sess = sessions.find((x) => x.id === o.table_session_id);
       const n = sess?.restaurant_tables?.table_number ?? "?";
       tables[n] = (tables[n] ?? 0) + total(o);
@@ -159,6 +161,7 @@ function AnalyticsPage() {
     };
   }, [q.data, days]);
 
+  const channels = channelSummary(q.data?.orders ?? []);
   const heatMax = Math.max(1, ...s.heat.flat());
   const hourMax = Math.max(1, ...s.hourly);
   const dayMax = Math.max(1, ...s.dailyList.map(([, d]) => d.revenue));
@@ -193,6 +196,7 @@ function AnalyticsPage() {
     >
       <div role="tablist" aria-label="Analytics views" className="mb-4 flex flex-wrap gap-2">
         <Button role="tab" aria-selected={tab === "sales"} variant={tab === "sales" ? "default" : "outline"} onClick={() => setTab("sales")}>Sales performance</Button>
+        <Button role="tab" aria-selected={tab === "channels"} variant={tab === "channels" ? "default" : "outline"} onClick={() => setTab("channels")}>Delivery & channels</Button>
         <Button role="tab" aria-selected={tab === "voice"} variant={tab === "voice" ? "default" : "outline"} onClick={() => setTab("voice")}>Voice of customer</Button>
       </div>
       <div className="mb-5 flex flex-wrap items-center gap-2">
@@ -222,7 +226,17 @@ function AnalyticsPage() {
       {q.isLoading && <p className="text-sm text-muted-foreground">Loading reports…</p>}
       {q.error && <p className="text-sm text-destructive">{(q.error as Error).message}</p>}
 
-      {tab === "voice" ? <CustomerVoice restaurantId={restaurantId} days={days} branchId={branchId} /> : <>
+      {tab === "voice" ? <CustomerVoice restaurantId={restaurantId} days={days} branchId={branchId} /> : tab === "channels" ? <>
+        <section aria-label="Fulfillment analytics" className="grid gap-3 sm:grid-cols-3">
+          {channels.filter((c) => c.kind === "fulfillment").map((c) => <Card key={c.id}><p className="text-sm font-bold">{c.name}</p><p className="mt-2 text-3xl font-black">{c.orders} <span className="text-sm font-medium text-muted-foreground">orders</span></p><p className="mt-1 font-bold">{money(c.revenue)}</p></Card>)}
+        </section>
+        <section className="mt-6" aria-label="Delivery platform analytics">
+          <h2 className="mb-3 text-xl font-black">Delivery platforms</h2>
+          <div className="overflow-x-auto"><table className="w-full min-w-[650px] text-sm"><thead className="border-b border-border text-left text-muted-foreground"><tr><th className="py-3">Platform</th><th>Orders</th><th>Accepted</th><th>Sales</th><th>Avg order</th><th>Cancelled</th><th>Cancel rate</th></tr></thead><tbody>{channels.filter((c) => c.kind === "platform").map((c) => <tr key={c.id} className="border-b border-border"><td className="flex items-center gap-3 py-4 font-bold"><PlatformAvatar platform={c.id} />{c.name}</td><td className="text-lg font-black">{c.orders}</td><td>{c.accepted}</td><td className="font-bold">{money(c.revenue)}</td><td>{money(c.aov)}</td><td>{c.cancelled}</td><td>{c.cancelRate.toFixed(1)}%</td></tr>)}</tbody></table></div>
+          <p className="mt-3 text-xs text-muted-foreground">Sales reflect accepted dish values before platform fees; pending, cancelled and unavailable orders are excluded.</p>
+        </section>
+        <section className="mt-6 border-t border-border pt-5"><h2 className="text-lg font-bold">Automatic imports</h2><p className="mt-2 text-sm text-muted-foreground">Not connected. Platform partner approval and restaurant account authorization are required.</p></section>
+      </> : <>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Kpi label="Revenue" value={money(s.revenue)} />
         <Kpi label="Orders" value={String(s.orders)} />

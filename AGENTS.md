@@ -31,3 +31,6 @@
 - MenuNavigator owns category tabs and compact search/filter popovers; MenuSwipePanel shares touch category switching between browsing and ordering without changing cross-category search.
 - GuestOrders owns the submitted-order overlay; live guest-state polling remains independent of overlay visibility so notifications stay current.
 - Guest submission validates a reviewed-cart fingerprint and always enters pending approval; the database guards origin and approval transitions, while role-checked staff entry remains direct-to-kitchen.
+
+- Orders separate fulfillment and delivery platform from authenticated source; off-premise sessions use an internal dispatch station, excluded from floor occupancy, guest access and printable QR setup.
+- Delivery analytics count channel demand separately from accepted dish-value sales, excluding cancelled/unavailable lines; automatic imports require approved tenant-authorized integrations, never simulated connections.

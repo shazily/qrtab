@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { Ban, BellRing, Check, CirclePlus, Clock3, Plus, Radio, Utensils } from "lucide-react";
+import { DELIVERY_PLATFORMS, FULFILLMENT, type Fulfillment, type DeliveryPlatform } from "@/lib/order-channels";
 import { StaffShell } from "@/components/StaffShell";
 import { StaffOrderCard, OrderLane, type StaffOrderState } from "@/components/StaffOrderCard";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,9 @@ function Waiter() {
   const { confirm, dialog } = useOrderConfirmation();
 
   const [openTable, setOpenTable] = useState<string | null>(null);
+  const [fulfillment, setFulfillment] = useState<Fulfillment>("dine_in");
+  const [platform, setPlatform] = useState<DeliveryPlatform>("talabat");
+  const [externalNumber, setExternalNumber] = useState("");
   const [taking, setTaking] = useState(false);
   const [lines, setLines] = useState<Record<string, number>>({});
   const [banner, setBanner] = useState<string | null>(null);
@@ -99,12 +103,15 @@ function Waiter() {
     onError: (cause: Error) => setError(cause.message),
   });
   const orderMutation = useMutation({
-    mutationFn: (value: { tableId: string }) =>
+    mutationFn: (value: { tableId?: string }) =>
       takeOrder({
         data: {
           restaurantId,
           branchId,
-          tableId: value.tableId,
+          tableId: fulfillment === "dine_in" ? value.tableId : undefined,
+          fulfillmentType: fulfillment,
+          deliveryPlatform: fulfillment === "delivery" ? platform : undefined,
+          externalOrderNumber: externalNumber.trim() || undefined,
           lines: Object.entries(lines)
             .filter(([, quantity]) => quantity > 0)
             .map(([menuItemId, quantity]) => ({ menuItemId, variantId: null, quantity })),
@@ -114,6 +121,7 @@ function Waiter() {
       setLines({});
       setTaking(false);
       setOpenTable(null);
+      setExternalNumber("");
       void refresh();
     },
     onError: (cause: Error) => setError(cause.message),
@@ -187,7 +195,7 @@ function Waiter() {
       subtitle={`${orderRows.length} live ${orderRows.length === 1 ? "order" : "orders"} · ${urgentCount} need attention`}
       history={{ restaurantId, branchId }}
       actions={
-        <Button className="h-12 touch-manipulation select-none px-5 text-base font-bold" onClick={() => { setTaking(true); setOpenTable(null); }}>
+        <Button className="h-12 touch-manipulation select-none px-5 text-base font-bold" onClick={() => { setTaking(true); setOpenTable(null); setFulfillment("dine_in"); }}>
           <CirclePlus /> Take order
         </Button>
       }
@@ -248,7 +256,7 @@ function Waiter() {
             <Button
               key={row.table.id}
               variant="outline"
-              onClick={() => { setOpenTable(row.table.id); setTaking(true); }}
+              onClick={() => { setOpenTable(row.table.id); setFulfillment("dine_in"); setTaking(true); }}
               className={`h-24 flex-col items-start rounded-lg p-4 text-left ${stateStyles[row.state]}`}
             >
               <span className="text-xl font-black">Table {row.table.table_number}</span>
@@ -260,7 +268,12 @@ function Waiter() {
 
       {taking && (
         <Sheet title="Take an order" onClose={() => setTaking(false)}>
-          <label className="block text-sm">
+          <div className="mb-4 grid grid-cols-3 gap-2" role="group" aria-label="Order type">
+            {Object.entries(FULFILLMENT).map(([id, label]) => <Button key={id} variant={fulfillment === id ? "default" : "outline"} className="h-12 px-2 font-bold" onClick={() => setFulfillment(id as Fulfillment)}>{label}</Button>)}
+          </div>
+          {fulfillment === "delivery" && <label className="mb-3 block text-sm font-bold">Delivery platform<select aria-label="Delivery platform" value={platform} onChange={(e) => setPlatform(e.target.value as DeliveryPlatform)} className="mt-1 min-h-12 w-full rounded-md border border-input bg-background px-3">{DELIVERY_PLATFORMS.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
+          {fulfillment !== "dine_in" && <label className="mb-3 block text-sm font-bold">External order number (optional)<input aria-label="External order number" maxLength={80} value={externalNumber} onChange={(e) => setExternalNumber(e.target.value)} className="mt-1 min-h-12 w-full rounded-md border border-input bg-background px-3" /></label>}
+          {fulfillment === "dine_in" && <label className="block text-sm">
             <span className="mb-1 block text-xs font-bold text-muted-foreground">Table</span>
             <select
               className="w-full rounded-md border border-input bg-background px-3 py-3 text-sm"
@@ -270,7 +283,7 @@ function Waiter() {
               <option value="">Choose a table</option>
               {rows.map((row) => <option key={row.table.id} value={row.table.id}>Table {row.table.table_number}</option>)}
             </select>
-          </label>
+          </label>}
           <div className="mt-4 max-h-80 space-y-2 overflow-y-auto">
             {items.filter((item) => item.is_active).map((item) => (
               <div key={item.id} className="flex items-center gap-3 rounded-lg border border-border px-3 py-2">
@@ -285,8 +298,8 @@ function Waiter() {
             ))}
           </div>
           <Button
-            disabled={!openTable || orderMutation.isPending}
-            onClick={() => { if (openTable) { const tableId = openTable; confirm({ title: "Send new order to kitchen?", description: "Confirm this table and its selected dishes.", run: () => orderMutation.mutateAsync({ tableId }) }); } }}
+            disabled={(fulfillment === "dine_in" && !openTable) || !Object.values(lines).some((q) => q > 0) || orderMutation.isPending}
+            onClick={() => { confirm({ title: "Send new order to kitchen?", description: `Confirm this ${FULFILLMENT[fulfillment].toLowerCase()} order and its selected dishes.`, run: () => orderMutation.mutateAsync({ tableId: openTable ?? undefined }) }); }}
             className="mt-4 h-12 w-full text-sm font-bold"
           >
             {orderMutation.isPending ? "Sending…" : "Send to kitchen"}
