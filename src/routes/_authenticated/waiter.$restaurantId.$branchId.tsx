@@ -103,15 +103,15 @@ function Waiter() {
     onError: (cause: Error) => setError(cause.message),
   });
   const orderMutation = useMutation({
-    mutationFn: (value: { tableId?: string }) =>
+    mutationFn: (value: { tableId?: string | undefined }) =>
       takeOrder({
         data: {
           restaurantId,
           branchId,
-          tableId: fulfillment === "dine_in" ? value.tableId : undefined,
+          ...(fulfillment === "dine_in" && value.tableId ? { tableId: value.tableId } : {}),
           fulfillmentType: fulfillment,
-          deliveryPlatform: fulfillment === "delivery" ? platform : undefined,
-          externalOrderNumber: externalNumber.trim() || undefined,
+          ...(fulfillment === "delivery" ? { deliveryPlatform: platform } : {}),
+          ...(externalNumber.trim() ? { externalOrderNumber: externalNumber.trim() } : {}),
           lines: Object.entries(lines)
             .filter(([, quantity]) => quantity > 0)
             .map(([menuItemId, quantity]) => ({ menuItemId, variantId: null, quantity })),
