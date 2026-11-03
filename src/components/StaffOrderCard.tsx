@@ -10,6 +10,7 @@ import {
   Printer,
   ReceiptText,
   Send,
+  ShoppingBag,
   UtensilsCrossed,
 } from "lucide-react";
 import { cn } from "@/lib/utils";

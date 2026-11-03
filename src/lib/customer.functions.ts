@@ -26,7 +26,7 @@ async function resolveTable(db: any, d: Ctx) {
     .eq("branch_id", d.branchId)
     .eq("restaurant_id", restaurant.id)
     .maybeSingle();
-  if (!table) throw new Error("Table not found");
+  if (!table || table.is_service_station) throw new Error("Table not found");
   if (table.qr_token !== d.token) throw new Error("This QR code is no longer valid. Please ask staff for help.");
 
   const { data: branch } = await db.from("branches").select("*").eq("id", d.branchId).maybeSingle();
@@ -511,6 +511,7 @@ export const getDemoTable = createServerFn({ method: "GET" }).handler(async () =
     .from("restaurant_tables")
     .select("id, branch_id, table_number, qr_token")
     .eq("restaurant_id", restaurant.id)
+    .eq("is_service_station", false)
     .order("table_number")
     .limit(1)
     .maybeSingle();
@@ -519,7 +520,7 @@ export const getDemoTable = createServerFn({ method: "GET" }).handler(async () =
   const { data: allTables } = await db
     .from("restaurant_tables")
     .select("id, table_number, qr_token")
-    .eq("branch_id", table.branch_id);
+    .eq("branch_id", table.branch_id).eq("is_service_station", false);
   const tables = (allTables ?? [])
     .map((t) => ({ id: t.id as string, number: t.table_number as string, token: t.qr_token as string }))
     .sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }));
