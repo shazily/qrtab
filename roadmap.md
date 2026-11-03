@@ -1,3 +1,8 @@
+# Delivery channels and order visibility
+- [ ] Add manual delivery/takeaway entry, platform avatars and vivid order identities.
+- [ ] Add platform and fulfillment analytics; verify persisted non-demo orders.
+- [ ] Automatic imports: blocked by platform partner approval, merchant authorization and production credentials; no delivery App User Connector is available.
+
 # Premium menu and homepage
 - [x] Move submitted order status into My orders overlay with notification indicators, preserving polling and staff approval; verified existing submitted orders and progress in the preview overlay. No approval backend changes.
 - [x] Add swipeable category tabs and refine menu photography and spacing on ordering and browsing pages; verified touch switching, cross-category search, dish popup and no phone overflow.

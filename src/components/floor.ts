@@ -56,7 +56,7 @@ export const statusDot: Record<string, string> = {
 
 /** Builds per-table view models from a getFloor() payload. */
 export function buildFloor(tables: Any[], sessions: Any[], orders: Any[]) {
-  return tables.map((table) => {
+  return tables.filter((table) => !table.is_service_station).map((table) => {
     const session = sessions.find((s) => s.table_id === table.id) ?? null;
     const tableOrders = session ? orders.filter((o) => o.table_session_id === session.id) : [];
     const items = tableOrders.flatMap((o) => (o.order_items ?? []) as Any[]);

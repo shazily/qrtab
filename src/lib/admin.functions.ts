@@ -41,7 +41,7 @@ export const getRestaurantSetup = createServerFn({ method: "POST" })
     return {
       restaurant,
       branches: (branches ?? []) as Record<string, string>[],
-      tables: (tables ?? []) as Record<string, string>[],
+      tables: (tables ?? []).filter((t) => !t.is_service_station).map(({ is_service_station: _station, ...table }) => table),
       staff: (staff ?? []) as Record<string, string>[],
     };
   });
@@ -83,9 +83,9 @@ export const addTables = createServerFn({ method: "POST" })
       .maybeSingle();
     const { data: existing } = await supabase
       .from("restaurant_tables")
-      .select("id, table_number, branch_id")
+      .select("id, table_number, branch_id, is_service_station")
       .eq("restaurant_id", data.restaurantId);
-    const all = existing ?? [];
+    const all = (existing ?? []).filter((t) => !t.is_service_station);
     const count = Math.max(1, Math.min(data.count || 1, 50));
     if (restaurant && all.length + count > restaurant.max_tables)
       throw new Error("Your plan's table limit has been reached");

@@ -339,7 +339,10 @@ export const takeStaffOrder = createServerFn({ method: "POST" })
     (d: {
       restaurantId: string;
       branchId: string;
-      tableId: string;
+      tableId?: string;
+      fulfillmentType?: "dine_in" | "takeaway" | "delivery";
+      deliveryPlatform?: "talabat" | "deliveroo" | "careem" | "noon" | "keeta" | "direct";
+      externalOrderNumber?: string;
       lines: { menuItemId: string; variantId: string | null; quantity: number }[];
     }) => staffOrderSchema.parse(d),
   )
@@ -348,8 +351,8 @@ export const takeStaffOrder = createServerFn({ method: "POST" })
     await requireRole(supabase, userId, data.restaurantId, ["waiter", "cashier", "manager"]);
     if (!data.lines.length) throw new Error("Add at least one item");
 
-    const { data: table } = await supabase.from("restaurant_tables").select("id").eq("id", data.tableId).eq("branch_id", data.branchId).eq("restaurant_id", data.restaurantId).maybeSingle();
-    if (!table) throw new Error("Table not found in this restaurant branch");
+    const { data: table } = await supabase.from("restaurant_tables").select("id, is_service_station").eq("id", data.tableId ?? "00000000-0000-0000-0000-000000000000").eq("branch_id", data.branchId).eq("restaurant_id", data.restaurantId).maybeSingle();
+    if (data.fulfillmentType === "dine_in" && (!table || table.is_service_station)) throw new Error("Table not found in this restaurant branch");
     const ids = data.lines.map((l) => l.menuItemId);
     const { data: items, error: menuError } = await supabase.from("menu_items").select("*").eq("restaurant_id", data.restaurantId).in("id", ids);
     const { data: variants, error: variantError } = await supabase.from("menu_item_variants").select("*").eq("restaurant_id", data.restaurantId).in("menu_item_id", ids);
@@ -362,16 +365,23 @@ export const takeStaffOrder = createServerFn({ method: "POST" })
     let { data: session } = await supabase
       .from("table_sessions")
       .select("*")
-      .eq("table_id", data.tableId)
+      .eq("table_id", data.tableId ?? "00000000-0000-0000-0000-000000000000")
       .eq("status", "active")
       .maybeSingle();
+    if (data.fulfillmentType !== "dine_in") {
+      const { data: sessionId, error } = await supabase.rpc("create_offpremise_session", { _restaurant_id: data.restaurantId, _branch_id: data.branchId });
+      if (error) throw error;
+      const { data: dispatch, error: readError } = await supabase.from("table_sessions").select("*").eq("id", sessionId).single();
+      if (readError) throw readError;
+      session = dispatch;
+    }
     if (!session) {
       const { data: created, error } = await supabase
         .from("table_sessions")
         .insert({
           restaurant_id: data.restaurantId,
           branch_id: data.branchId,
-          table_id: data.tableId,
+          table_id: data.tableId ?? "",
           token: crypto.randomUUID().replace(/-/g, ""),
         })
         .select("*")
@@ -380,6 +390,7 @@ export const takeStaffOrder = createServerFn({ method: "POST" })
       session = created;
     }
 
+    if (!session) throw new Error("Could not open an order session");
     const { data: order, error: orderError } = await supabase
       .from("orders")
       .insert({
@@ -387,6 +398,9 @@ export const takeStaffOrder = createServerFn({ method: "POST" })
         branch_id: data.branchId,
         table_session_id: session.id,
         source: "staff",
+        fulfillment_type: data.fulfillmentType,
+        delivery_platform: data.deliveryPlatform ?? null,
+        external_order_number: data.externalOrderNumber ?? null,
         submitted_at: new Date().toISOString(),
         approval_status: "accepted",
       })
@@ -571,7 +585,7 @@ export const getManagerAnalytics = createServerFn({ method: "POST" })
     let oq = supabase
       .from("orders")
       .select(
-        "id, branch_id, submitted_at, approval_status, source, table_session_id, order_items(item_name, quantity, unit_price, status, menu_item_id)",
+        "id, branch_id, submitted_at, approval_status, source, fulfillment_type, delivery_platform, external_order_number, table_session_id, order_items(item_name, quantity, unit_price, status, menu_item_id)",
       )
       .eq("restaurant_id", data.restaurantId)
       .not("submitted_at", "is", null)

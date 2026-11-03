@@ -265,3 +265,15 @@
 .menu-swipe-panel h2 { overflow-wrap: anywhere; }
 .guest-menu { --primary: var(--restaurant-primary); --primary-foreground: oklch(0.99 0 0); --accent: var(--restaurant-accent); --accent-foreground: oklch(0.2 0 0); --background: var(--editorial-paper); --foreground: var(--editorial-ink); }
 @media (prefers-reduced-motion: reduce) { .menu-tab-enter { animation: none; } }
+
+/* Channel identities retain brand recognition independently of ticket status. */
+:root { --channel-talabat: oklch(0.65 0.2 40); --channel-deliveroo: oklch(0.72 0.12 185); --channel-careem: oklch(0.55 0.16 150); --channel-noon: oklch(0.9 0.17 95); --channel-keeta: oklch(0.88 0.17 105); --channel-ink: oklch(0.17 0.02 150); --channel-paper: oklch(0.99 0 0); }
+.channel-talabat { background: var(--channel-talabat); color: var(--channel-paper); }
+.channel-deliveroo { background: var(--channel-deliveroo); color: var(--channel-ink); }
+.channel-careem { background: var(--channel-careem); color: var(--channel-paper); }
+.channel-noon { background: var(--channel-noon); color: var(--channel-ink); }
+.channel-keeta { background: var(--channel-keeta); color: var(--channel-ink); }
+.channel-direct { background: var(--foreground); color: var(--background); }
+.fulfillment-dine_in { background: var(--status-ready); color: var(--status-ready-foreground); }
+.fulfillment-takeaway { background: var(--status-pending); color: var(--status-pending-foreground); }
+.fulfillment-delivery { background: var(--status-preparing); color: var(--status-preparing-foreground); }

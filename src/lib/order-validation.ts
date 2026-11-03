@@ -2,8 +2,15 @@ import { z } from "zod";
 
 export const cartQuantity = z.number().int().min(0).max(500);
 export const staffOrderSchema = z.object({
-  restaurantId: z.string().uuid(), branchId: z.string().uuid(), tableId: z.string().uuid(),
+  restaurantId: z.string().uuid(), branchId: z.string().uuid(), tableId: z.string().uuid().optional(),
+  fulfillmentType: z.enum(["dine_in", "takeaway", "delivery"]).default("dine_in"),
+  deliveryPlatform: z.enum(["talabat", "deliveroo", "careem", "noon", "keeta", "direct"]).optional(),
+  externalOrderNumber: z.string().trim().min(1).max(80).optional(),
   lines: z.array(z.object({ menuItemId: z.string().uuid(), variantId: z.string().uuid().nullable(), quantity: z.number().int().min(1).max(500) })).min(1).max(100),
+}).superRefine((d, ctx) => {
+  if (d.fulfillmentType === "dine_in" && !d.tableId) ctx.addIssue({ code: "custom", message: "Choose a table", path: ["tableId"] });
+  if (d.fulfillmentType !== "delivery" && d.deliveryPlatform) ctx.addIssue({ code: "custom", message: "Platform requires delivery", path: ["deliveryPlatform"] });
+  if (d.fulfillmentType === "delivery" && !d.deliveryPlatform) ctx.addIssue({ code: "custom", message: "Choose a delivery platform", path: ["deliveryPlatform"] });
 });
 
 export function validateOrderSelection(

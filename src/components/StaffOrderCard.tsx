@@ -10,9 +10,11 @@ import {
   Printer,
   ReceiptText,
   Send,
+  ShoppingBag,
   UtensilsCrossed,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { OrderChannel, PlatformAvatar } from "@/components/OrderChannel";
 import { minutesSince, orderNumber, type Any } from "@/components/floor";
 
 export type StaffOrderState = "pending" | "queued" | "preparing" | "ready" | "served" | "paid" | "delayed" | "cancelled";
@@ -85,19 +87,24 @@ export function StaffOrderCard({
   return (
     <article className={cn("overflow-hidden rounded-lg border-2 bg-card text-card-foreground shadow-sm transition-[border-color,background-color,box-shadow] duration-500", details.className, isUpdating && "staff-card-update", className)}>
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-current/15 px-5 py-4">
-        <div>
+        <div className="flex min-w-0 items-center gap-3">
+          <PlatformAvatar platform={order.delivery_platform} />
+          <div className="min-w-0">
           <div className="flex items-center gap-2 text-xs font-bold uppercase text-current/65">
             <ReceiptText className="h-4 w-4" /> Order
           </div>
-          <p className="mt-1 text-3xl font-black leading-none">#{orderNumber(order.id)}</p>
+          <p className="mt-1 break-all text-4xl font-black leading-none">#{orderNumber(order.id)}</p>
+          {order.external_order_number && <p className="mt-2 break-all text-sm font-bold">Platform #{order.external_order_number}</p>}
+          </div>
         </div>
         <div className="text-right">
           <div className="flex items-center justify-end gap-2 text-xs font-bold uppercase text-current/65">
-            <UtensilsCrossed className="h-4 w-4" /> Table
+            <UtensilsCrossed className="h-4 w-4" /> {(!order.fulfillment_type || order.fulfillment_type === "dine_in") ? "Table" : "Dispatch"}
           </div>
-          <p className="mt-1 text-3xl font-black leading-none">{tableNumber}</p>
+          <p className="mt-1 text-4xl font-black leading-none">{(!order.fulfillment_type || order.fulfillment_type === "dine_in") ? tableNumber : <ShoppingBag className="ml-auto size-9" />}</p>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 pt-1">
+          <div className="w-full"><OrderChannel fulfillment={order.fulfillment_type} platform={order.delivery_platform} /></div>
           <span className="inline-flex min-h-10 items-center gap-2 rounded-full bg-card/65 px-3 py-1.5 text-sm font-bold">
             <span className="relative grid h-6 w-6 shrink-0 place-items-center">
               {details.active && <span className={cn("absolute h-5 w-5 rounded-full opacity-25 staff-status-pulse", details.dot)} />}

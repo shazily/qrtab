@@ -745,6 +745,9 @@ export type Database = {
           approval_status: string
           branch_id: string
           created_at: string
+          delivery_platform: string | null
+          external_order_number: string | null
+          fulfillment_type: string
           id: string
           is_printed: boolean
           restaurant_id: string
@@ -757,6 +760,9 @@ export type Database = {
           approval_status?: string
           branch_id: string
           created_at?: string
+          delivery_platform?: string | null
+          external_order_number?: string | null
+          fulfillment_type?: string
           id?: string
           is_printed?: boolean
           restaurant_id: string
@@ -769,6 +775,9 @@ export type Database = {
           approval_status?: string
           branch_id?: string
           created_at?: string
+          delivery_platform?: string | null
+          external_order_number?: string | null
+          fulfillment_type?: string
           id?: string
           is_printed?: boolean
           restaurant_id?: string
@@ -967,6 +976,7 @@ export type Database = {
           branch_id: string
           created_at: string
           id: string
+          is_service_station: boolean
           qr_token: string
           restaurant_id: string
           table_number: string
@@ -975,6 +985,7 @@ export type Database = {
           branch_id: string
           created_at?: string
           id?: string
+          is_service_station?: boolean
           qr_token?: string
           restaurant_id: string
           table_number: string
@@ -983,6 +994,7 @@ export type Database = {
           branch_id?: string
           created_at?: string
           id?: string
+          is_service_station?: boolean
           qr_token?: string
           restaurant_id?: string
           table_number?: string
@@ -1220,6 +1232,10 @@ export type Database = {
         Returns: boolean
       }
       claim_platform_owner: { Args: never; Returns: boolean }
+      create_offpremise_session: {
+        Args: { _branch_id: string; _restaurant_id: string }
+        Returns: string
+      }
       has_restaurant_role: {
         Args: {
           _restaurant_id: string
