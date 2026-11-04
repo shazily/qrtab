@@ -2,14 +2,15 @@ import { Bell, Check, ChefHat, Clock, ConciergeBell, UtensilsCrossed, XCircle } 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { money } from "@/lib/money";
+import { guestOrderNumber } from "@/lib/guest-order";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Order = any;
 const labels: Record<string, string> = { pending: "Awaiting staff approval", accepted: "In the kitchen", queued: "Queued", preparing: "Preparing", ready: "Ready to serve", served: "Served", unavailable: "Not available", rejected: "Not accepted", cancelled: "Cancelled", delayed: "Delayed" };
 
-export function GuestOrders({ orders, open, onOpenChange, restaurantNote, notification }: {
+export function GuestOrders({ orders, open, onOpenChange, restaurantNote, notification, tableNumber }: {
   orders: Order[]; open: boolean; onOpenChange: (open: boolean) => void; restaurantNote?: string;
-  notification: "approved" | "rejected" | null;
+  notification: "approved" | "rejected" | null; tableNumber?: string | number;
 }) {
   const pending = orders.some((o) => o.approval_status === "pending");
   return <>
@@ -21,7 +22,7 @@ export function GuestOrders({ orders, open, onOpenChange, restaurantNote, notifi
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[88dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg bg-card text-card-foreground" aria-describedby="guest-order-description">
         <DialogTitle className="font-editorial text-3xl font-normal">My orders</DialogTitle>
-        <DialogDescription id="guest-order-description">Your table’s orders, from confirmation to the first bite.</DialogDescription>
+        <DialogDescription id="guest-order-description">{tableNumber ? `Table ${tableNumber} · ` : ""}Your table’s orders, from confirmation to the first bite.</DialogDescription>
         {restaurantNote && <p className="border-l-2 border-primary pl-3 text-sm text-muted-foreground">{restaurantNote}</p>}
         {orders.length === 0 && <div className="py-10 text-center"><ConciergeBell className="mx-auto mb-3 size-8 text-muted-foreground" /><p className="text-sm text-muted-foreground">No orders sent yet.</p></div>}
         {orders.map((o: Order) => {
@@ -33,7 +34,7 @@ export function GuestOrders({ orders, open, onOpenChange, restaurantNote, notifi
           const Icon = rejected ? XCircle : stage === 0 ? Clock : stage === 4 ? Check : ChefHat;
           return <section key={o.id} className="border-t border-border pt-5">
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-              <div className="min-w-0"><h3 className="text-sm font-semibold">Order #{o.order_number ?? String(o.id).slice(0, 6).toUpperCase()}</h3><p className="mt-1 text-xs text-muted-foreground">{new Date(o.submitted_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p></div>
+              <div className="min-w-0"><h3 className="text-sm font-semibold">Order #{guestOrderNumber(o)}</h3><p className="mt-1 text-xs text-muted-foreground">{new Date(o.submitted_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p></div>
               <span className={`inline-flex items-center gap-2 rounded-md px-2 py-2 text-xs font-medium ${rejected ? "bg-status-cancelled text-status-cancelled-foreground" : stage === 0 ? "bg-status-pending text-status-pending-foreground" : "bg-status-ready text-status-ready-foreground"}`}><Icon className={`size-4 shrink-0 ${stage < 4 && !rejected ? "motion-safe:animate-pulse" : ""}`} /><span className="max-w-36">{status}</span></span>
             </div>
             {!rejected && <ol className="my-5 grid grid-cols-5 gap-1" aria-label="Order progress">{[Clock, Bell, ChefHat, ConciergeBell, UtensilsCrossed].map((StepIcon, index) => <li key={index} aria-current={stage === index ? "step" : undefined} className="text-center"><div className={`mb-2 h-1 rounded-full ${index <= stage ? "bg-primary" : "bg-muted"}`} /><StepIcon className={`mx-auto size-4 ${index <= stage ? "text-primary" : "text-muted-foreground"}`} /><span className="mt-1 block text-[10px] text-muted-foreground">{["Approval", "Queued", "Preparing", "Ready", "Served"][index]}</span></li>)}</ol>}
