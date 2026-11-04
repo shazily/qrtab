@@ -23,6 +23,7 @@ import { CategoryPhotos } from "@/components/CategoryPhotos";
 import { GuestOrders } from "@/components/GuestOrders";
 import { MenuSwipePanel } from "@/components/MenuSwipePanel";
 import { money } from "@/lib/money";
+import { guestOrderNumber } from "@/lib/guest-order";
 import { optionalCourse, reviewedCartKey } from "@/lib/order-checkout";
 import { MenuNavigator } from "@/components/MenuNavigator";
 import { matchesMenuPeriod, matchesMenuSearch, menuDishNotes, MENU_PRICE_NOTICE } from "@/lib/menu-browsing";
@@ -152,6 +153,11 @@ function OrderView() {
   const state = (stateQuery.data ?? data?.state) as Any;
   const cart: Any[] = state?.cart ?? [];
   const submitted: Any[] = state?.submitted ?? [];
+  const latestOrder: Any = submitted.reduce<Any>(
+    (newest, order) =>
+      !newest || new Date(order.submitted_at).getTime() >= new Date(newest.submitted_at).getTime() ? order : newest,
+    null,
+  );
   const prefs = state?.preferences ?? {};
   const guest = state?.guest ?? null;
 
@@ -334,7 +340,7 @@ function OrderView() {
               {data.restaurant.logo_url ? <img src={data.restaurant.logo_url} alt="" className="size-11 shrink-0 rounded-full object-contain" /> : <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary font-editorial text-xl text-primary-foreground">{String(data.restaurant.name).charAt(0)}</span>}
               <div className="min-w-0"><h1 className="truncate font-editorial text-xl sm:text-2xl">{data.restaurant.name}</h1><p className="mt-1 truncate text-xs text-muted-foreground">{data.branch?.name} · Table {data.table.table_number}</p></div>
             </div>
-            <GuestOrders orders={submitted} open={ordersOpen} onOpenChange={(open) => { setOrdersOpen(open); if (open) setApprovalNotice(null); }} restaurantNote={state?.restaurantNote} notification={approvalNotice?.kind ?? null} />
+            <GuestOrders orders={submitted} open={ordersOpen} onOpenChange={(open) => { setOrdersOpen(open); if (open) setApprovalNotice(null); }} restaurantNote={state?.restaurantNote} notification={approvalNotice?.kind ?? null} tableNumber={data.table.table_number} />
           </div>
           <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
             <span className="min-w-0 truncate">{state?.waiterName ? `Your waiter · ${state.waiterName}` : "A seat at the table. A menu to explore."}</span>
@@ -603,9 +609,12 @@ function OrderView() {
             guest={guest}
             primary={primary}
             accent={accent}
+            tableNumber={data.table.table_number}
+            order={latestOrder}
             onAdd={(item) => { setShowOffers(false); onAddTap(item); }}
             onRewards={() => { setShowOffers(false); setShowLoyalty(true); }}
             onMoreItems={() => setShowOffers(false)}
+            onViewOrder={() => { setShowOffers(false); setOrdersOpen(true); }}
           />
         </Sheet>
       )}
@@ -924,9 +933,12 @@ function PostOrderExperience({
   guest,
   primary,
   accent,
+  tableNumber,
+  order,
   onAdd,
   onRewards,
   onMoreItems,
+  onViewOrder,
 }: {
   view: PostOrderView;
   setView: (view: PostOrderView) => void;
@@ -937,9 +949,12 @@ function PostOrderExperience({
   guest: Any;
   primary: string;
   accent: string;
+  tableNumber: string | number;
+  order: Any;
   onAdd: (item: Any) => void;
   onRewards: () => void;
   onMoreItems: () => void;
+  onViewOrder: () => void;
 }) {
   const promotionOffers = offers.filter((offer) => !["catering", "party", "event"].includes(String(offer.kind).toLowerCase()));
   const cateringOffers = offers.filter((offer) => ["catering", "party", "event"].includes(String(offer.kind).toLowerCase()));
@@ -1022,7 +1037,22 @@ function PostOrderExperience({
 
   return (
     <div>
-      <p className="text-sm leading-6 opacity-70">
+      <div className="rounded-xl border border-border bg-muted/60 p-4">
+        <div className="grid grid-cols-2 items-start gap-3">
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">Table</p>
+            <p className="mt-1 font-editorial text-3xl leading-none">{tableNumber}</p>
+          </div>
+          <div className="border-l border-border pl-3">
+            <p className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">Order</p>
+            <p className="mt-1 font-editorial text-3xl leading-none">#{guestOrderNumber(order)}</p>
+          </div>
+        </div>
+        <Button type="button" className="mt-4 h-12 w-full rounded-xl" style={{ backgroundColor: primary }} onClick={onViewOrder}>
+          <ConciergeBell className="mr-2 h-4 w-4" /> View your order
+        </Button>
+      </div>
+      <p className="mt-4 text-sm leading-6 opacity-70">
         Your order is waiting for staff approval. What would you like to explore while you wait?
       </p>
       <div className="mt-5 grid grid-cols-2 gap-2">
