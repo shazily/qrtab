@@ -1,6 +1,6 @@
 # Delivery channels and order visibility
-- [ ] Add manual delivery/takeaway entry, platform avatars and vivid order identities.
-- [ ] Add platform and fulfillment analytics; verify persisted non-demo orders.
+- [x] Add manual delivery/takeaway entry, platform initial avatars and vivid order identities; verified non-demo Talabat entry, refresh persistence and kitchen readback, plus desktop/phone card rendering.
+- [x] Add platform and fulfillment analytics; non-demo QA Talabat order reads back as 1 order / AED 40. Twelve channel/validation/approval/correction tests passed; preview build OK. Not published.
 - [ ] Automatic imports: blocked by platform partner approval, merchant authorization and production credentials; no delivery App User Connector is available.
 
 # Premium menu and homepage

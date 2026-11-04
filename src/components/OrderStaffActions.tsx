@@ -74,7 +74,7 @@ export function OrderStaffActions({
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2">
       {canChange && (current === "cancelled" ? <Button variant="outline" className="h-12" onClick={() => confirm({ title: `Restore order #${orderNumber(order.id)}?`, description: "Return this order to Needs approval. It will not reach the kitchen until approved again.", run: () => restoreMutation.mutateAsync() })}><RotateCcw /> Bring order back</Button> : <>
-      <label className="flex min-w-0 flex-1 items-center gap-2 text-xs font-bold text-muted-foreground">
+      <label className="flex w-full min-w-0 items-center gap-2 text-xs font-bold text-muted-foreground">
         Status
         <select
           aria-label="Change order status"
