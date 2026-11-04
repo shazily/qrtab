@@ -13,6 +13,7 @@ export function GuestOrders({ orders, open, onOpenChange, restaurantNote, notifi
   notification: "approved" | "rejected" | null; tableNumber?: string | number;
 }) {
   const pending = orders.some((o) => o.approval_status === "pending");
+  const newestFirst = [...orders].sort((a, b) => new Date(b.submitted_at ?? 0).getTime() - new Date(a.submitted_at ?? 0).getTime());
   return <>
     <Button variant="ghost" onClick={() => onOpenChange(true)} aria-label={`My orders${orders.length ? `, ${orders.length} orders` : ""}`} title="My orders" className="relative h-11 gap-2 px-2 sm:px-3">
       <span className="relative"><ConciergeBell className="size-5" />{orders.length > 0 && <span className={`absolute -right-1 -top-1 size-2 rounded-full ${notification === "rejected" ? "bg-destructive" : "bg-primary"} ${pending || notification ? "motion-safe:animate-pulse" : ""}`} />}</span>
@@ -25,7 +26,7 @@ export function GuestOrders({ orders, open, onOpenChange, restaurantNote, notifi
         <DialogDescription id="guest-order-description">{tableNumber ? `Table ${tableNumber} · ` : ""}Your table’s orders, from confirmation to the first bite.</DialogDescription>
         {restaurantNote && <p className="border-l-2 border-primary pl-3 text-sm text-muted-foreground">{restaurantNote}</p>}
         {orders.length === 0 && <div className="py-10 text-center"><ConciergeBell className="mx-auto mb-3 size-8 text-muted-foreground" /><p className="text-sm text-muted-foreground">No orders sent yet.</p></div>}
-        {orders.map((o: Order) => {
+        {newestFirst.map((o: Order) => {
           const lines: Order[] = o.order_items ?? [];
           const rejected = ["unavailable", "rejected", "cancelled"].includes(o.approval_status);
           const preparing = lines.some((l) => l.status === "preparing" || l.status === "delayed");
