@@ -256,7 +256,7 @@ export const getSessionState = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const db = await getAdmin();
     const { restaurant, branch, table } = await resolveTable(db, data);
-    const session = await ensureSession(db, restaurant.id, branch.id, table.id);
+    const session = await boundSession(db, data, restaurant, table, true);
     return sessionState(db, session);
   });
 
@@ -272,7 +272,7 @@ export const savePreferences = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const db = await getAdmin();
     const { restaurant, branch, table } = await resolveTable(db, data);
-    const session = await ensureSession(db, restaurant.id, branch.id, table.id);
+    const session = await boundSession(db, data, restaurant, table);
     await db
       .from("table_sessions")
       .update({
@@ -291,7 +291,7 @@ export const addToCart = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const db = await getAdmin();
     const { restaurant, branch, table } = await resolveTable(db, data);
-    const session = await ensureSession(db, restaurant.id, branch.id, table.id);
+    const session = await boundSession(db, data, restaurant, table);
     const draft = await ensureDraftOrder(db, session);
 
     const { data: item } = await db.from("menu_items").select("*").eq("id", data.menuItemId).maybeSingle();
@@ -333,7 +333,7 @@ export const setCartQuantity = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const db = await getAdmin();
     const { restaurant, branch, table } = await resolveTable(db, data);
-    const session = await ensureSession(db, restaurant.id, branch.id, table.id);
+    const session = await boundSession(db, data, restaurant, table);
     const draft = await ensureDraftOrder(db, session);
     if (data.quantity <= 0) {
       await db.from("order_items").delete().eq("id", data.orderItemId).eq("order_id", draft.id);
@@ -352,7 +352,7 @@ export const resetCart = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const db = await getAdmin();
     const { restaurant, branch, table } = await resolveTable(db, data);
-    const session = await ensureSession(db, restaurant.id, branch.id, table.id);
+    const session = await boundSession(db, data, restaurant, table);
     const draft = await ensureDraftOrder(db, session);
     await db.from("order_items").delete().eq("order_id", draft.id);
     return sessionState(db, session);
@@ -397,7 +397,7 @@ export const submitOrder = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const db = await getAdmin();
     const { restaurant, branch, table } = await resolveTable(db, data);
-    const session = await ensureSession(db, restaurant.id, branch.id, table.id);
+    const session = await boundSession(db, data, restaurant, table);
     const draft = await ensureDraftOrder(db, session);
     const { data: cart } = await db
       .from("order_items")
@@ -514,7 +514,7 @@ export const verifyGuestOtp = createServerFn({ method: "POST" })
       await db.from("guest_profiles").update({ visits: guest.visits + 1 }).eq("id", guest.id);
     }
 
-    const session = await ensureSession(db, restaurant.id, branch.id, table.id);
+    const session = await boundSession(db, data, restaurant, table);
     await db.from("table_sessions").update({ guest_profile_id: guest.id }).eq("id", session.id);
     const { data: fresh } = await db.from("table_sessions").select("*").eq("id", session.id).maybeSingle();
     return sessionState(db, fresh ?? session);
@@ -569,7 +569,7 @@ export const rateVisit = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const db = await getAdmin();
     const { restaurant, branch, table } = await resolveTable(db, data);
-    const session = await ensureSession(db, restaurant.id, branch.id, table.id);
+    const session = await boundSession(db, data, restaurant, table);
     const { error } = await db.from("order_ratings").upsert(
       {
         restaurant_id: restaurant.id,
