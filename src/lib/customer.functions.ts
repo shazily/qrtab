@@ -1,8 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { cartQuantity, validateOrderSelection } from "./order-validation";
 import { requireReviewedCart } from "./order-checkout";
+import { emptyGuestVisit, guestDemoVisit, requireActiveGuestSession } from "./guest-session";
 
-type Ctx = { slug: string; branchId: string; tableId: string; token: string };
+type Ctx = { slug: string; branchId: string; tableId: string; token: string; visitId?: string; sessionToken?: string };
 
 const ctxValidator = (d: Ctx) => {
   if (!d?.slug || !d?.branchId || !d?.tableId || !d?.token) throw new Error("Missing table details");
@@ -34,13 +35,15 @@ async function resolveTable(db: any, d: Ctx) {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function ensureSession(db: any, restaurantId: string, branchId: string, tableId: string) {
-  const { data: existing } = await db
+async function ensureSession(db: any, restaurantId: string, branchId: string, tableId: string, demoVisitId: string | null) {
+  let query = db
     .from("table_sessions")
     .select("*")
     .eq("table_id", tableId)
-    .eq("status", "active")
-    .maybeSingle();
+    .eq("status", "active");
+  query = demoVisitId ? query.eq("demo_visit_id", demoVisitId) : query.is("demo_visit_id", null);
+  const { data: existing, error: readError } = await query.maybeSingle();
+  if (readError) throw readError;
   if (existing) return existing;
   const { data: created, error } = await db
     .from("table_sessions")
@@ -48,12 +51,28 @@ async function ensureSession(db: any, restaurantId: string, branchId: string, ta
       restaurant_id: restaurantId,
       branch_id: branchId,
       table_id: tableId,
+      demo_visit_id: demoVisitId,
       token: crypto.randomUUID().replace(/-/g, ""),
     })
     .select("*")
     .single();
-  if (error) throw error;
+  if (error) {
+    const { data: winner } = await query.maybeSingle();
+    if (winner) return winner;
+    throw error;
+  }
   return created;
+}
+
+// The QR identifies a table; this capability identifies one dining party.
+async function boundSession(db: any, d: Ctx, restaurant: any, table: any, allowClosed = false) {
+  if (!d.sessionToken) throw new Error("Please scan the table QR code again.");
+  const { data: session, error } = await db.from("table_sessions").select("*")
+    .eq("table_id", table.id).eq("restaurant_id", restaurant.id).eq("branch_id", d.branchId)
+    .eq("token", d.sessionToken).maybeSingle();
+  if (error) throw error;
+  if (!allowClosed || !session) requireActiveGuestSession(session);
+  return session;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -106,6 +125,7 @@ async function guestFor(db: any, session: any) {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function sessionState(db: any, session: any) {
+  if (session.status !== "active") return emptyGuestVisit(session.id, session.token);
   const draft = await ensureDraftOrder(db, session);
   const { data: cart } = await db.from("order_items").select("*").eq("order_id", draft.id).order("created_at");
   const { data: submittedRaw } = await db
@@ -165,6 +185,8 @@ async function sessionState(db: any, session: any) {
 
   return {
     sessionId: session.id as string,
+    sessionToken: session.token as string,
+    sessionClosed: false,
     draftOrderId: draft.id as string,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     cart: (cart ?? []) as any[],
@@ -189,7 +211,7 @@ export const getOrderingContext = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const db = await getAdmin();
     const { restaurant, branch, table } = await resolveTable(db, data);
-    const session = await ensureSession(db, restaurant.id, branch.id, table.id);
+    const session = await ensureSession(db, restaurant.id, branch.id, table.id, guestDemoVisit(restaurant.is_demo, data.visitId));
 
     const [
       { data: categories },
@@ -234,7 +256,7 @@ export const getSessionState = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const db = await getAdmin();
     const { restaurant, branch, table } = await resolveTable(db, data);
-    const session = await ensureSession(db, restaurant.id, branch.id, table.id);
+    const session = await boundSession(db, data, restaurant, table, true);
     return sessionState(db, session);
   });
 
@@ -250,7 +272,7 @@ export const savePreferences = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const db = await getAdmin();
     const { restaurant, branch, table } = await resolveTable(db, data);
-    const session = await ensureSession(db, restaurant.id, branch.id, table.id);
+    const session = await boundSession(db, data, restaurant, table);
     await db
       .from("table_sessions")
       .update({
@@ -269,7 +291,7 @@ export const addToCart = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const db = await getAdmin();
     const { restaurant, branch, table } = await resolveTable(db, data);
-    const session = await ensureSession(db, restaurant.id, branch.id, table.id);
+    const session = await boundSession(db, data, restaurant, table);
     const draft = await ensureDraftOrder(db, session);
 
     const { data: item } = await db.from("menu_items").select("*").eq("id", data.menuItemId).maybeSingle();
@@ -311,7 +333,7 @@ export const setCartQuantity = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const db = await getAdmin();
     const { restaurant, branch, table } = await resolveTable(db, data);
-    const session = await ensureSession(db, restaurant.id, branch.id, table.id);
+    const session = await boundSession(db, data, restaurant, table);
     const draft = await ensureDraftOrder(db, session);
     if (data.quantity <= 0) {
       await db.from("order_items").delete().eq("id", data.orderItemId).eq("order_id", draft.id);
@@ -330,7 +352,7 @@ export const resetCart = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const db = await getAdmin();
     const { restaurant, branch, table } = await resolveTable(db, data);
-    const session = await ensureSession(db, restaurant.id, branch.id, table.id);
+    const session = await boundSession(db, data, restaurant, table);
     const draft = await ensureDraftOrder(db, session);
     await db.from("order_items").delete().eq("order_id", draft.id);
     return sessionState(db, session);
@@ -375,7 +397,7 @@ export const submitOrder = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const db = await getAdmin();
     const { restaurant, branch, table } = await resolveTable(db, data);
-    const session = await ensureSession(db, restaurant.id, branch.id, table.id);
+    const session = await boundSession(db, data, restaurant, table);
     const draft = await ensureDraftOrder(db, session);
     const { data: cart } = await db
       .from("order_items")
@@ -492,7 +514,7 @@ export const verifyGuestOtp = createServerFn({ method: "POST" })
       await db.from("guest_profiles").update({ visits: guest.visits + 1 }).eq("id", guest.id);
     }
 
-    const session = await ensureSession(db, restaurant.id, branch.id, table.id);
+    const session = await boundSession(db, data, restaurant, table);
     await db.from("table_sessions").update({ guest_profile_id: guest.id }).eq("id", session.id);
     const { data: fresh } = await db.from("table_sessions").select("*").eq("id", session.id).maybeSingle();
     return sessionState(db, fresh ?? session);
@@ -503,6 +525,7 @@ export const getDemoTable = createServerFn({ method: "GET" }).handler(async () =
   const { data: restaurant } = await db
     .from("restaurants")
     .select("id, slug, name")
+    .eq("is_demo", true)
     .order("created_at")
     .limit(1)
     .maybeSingle();
@@ -546,7 +569,7 @@ export const rateVisit = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const db = await getAdmin();
     const { restaurant, branch, table } = await resolveTable(db, data);
-    const session = await ensureSession(db, restaurant.id, branch.id, table.id);
+    const session = await boundSession(db, data, restaurant, table);
     const { error } = await db.from("order_ratings").upsert(
       {
         restaurant_id: restaurant.id,

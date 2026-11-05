@@ -1,3 +1,7 @@
+# Guest session privacy
+- [x] Bind guest requests to their visit; closed visits return no orders or cart and cannot add/submit into the next party's session. Verified non-demo QA close, fresh customer empty My orders, and direct old-session mutation denial after turnover.
+- [x] Isolate each new customer demo visit; verified submit, Exit demo and reopen with empty cart and no past orders. Thirteen privacy/approval/validation/correction checks pass; preview build OK. Not published.
+
 # Guest order identity
 - [x] Show table number, order number and a "View your order" button on the post-order overlay; the overlay opens My orders with that order first and names the table.
 - [x] Verified on the non-demo QA tenant (Table 1, order #D03F09 read back as the top order) and on Daily Restaurant on desktop and phone; guest-order reference tests pass and preview build OK. Not published.

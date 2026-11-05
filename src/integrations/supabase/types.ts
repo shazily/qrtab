@@ -1140,6 +1140,7 @@ export type Database = {
           branch_id: string
           closed_at: string | null
           created_at: string
+          demo_visit_id: string | null
           diet_preferences: string[]
           guest_profile_id: string | null
           id: string
@@ -1156,6 +1157,7 @@ export type Database = {
           branch_id: string
           closed_at?: string | null
           created_at?: string
+          demo_visit_id?: string | null
           diet_preferences?: string[]
           guest_profile_id?: string | null
           id?: string
@@ -1172,6 +1174,7 @@ export type Database = {
           branch_id?: string
           closed_at?: string | null
           created_at?: string
+          demo_visit_id?: string | null
           diet_preferences?: string[]
           guest_profile_id?: string | null
           id?: string

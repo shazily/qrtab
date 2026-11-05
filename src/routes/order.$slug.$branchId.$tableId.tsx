@@ -99,7 +99,9 @@ function matchesTaste(item: Any, taste: string) {
 function OrderView() {
   const { slug, branchId, tableId } = Route.useParams();
   const { token } = Route.useSearch();
-  const ctx = { slug, branchId, tableId, token };
+  const [visitId, setVisitId] = useState("");
+  useEffect(() => { setVisitId(crypto.randomUUID()); }, [slug, branchId, tableId, token]);
+  const entryCtx = { slug, branchId, tableId, token, visitId };
   const queryClient = useQueryClient();
 
   const loadContext = useServerFn(getOrderingContext);
@@ -113,17 +115,23 @@ function OrderView() {
   const checkOtp = useServerFn(verifyGuestOtp);
 
   const contextQuery = useQuery({
-    queryKey: ["order-ctx", tableId, token],
-    queryFn: () => loadContext({ data: ctx }),
+    queryKey: ["order-ctx", tableId, token, visitId],
+    queryFn: () => loadContext({ data: entryCtx }),
+    enabled: !!visitId,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     retry: false,
   });
+  const ctx = { ...entryCtx, sessionToken: contextQuery.data?.state.sessionToken ?? "" };
   const stateQuery = useQuery({
-    queryKey: ["order-state", tableId, token],
+    queryKey: ["order-state", tableId, token, visitId],
     queryFn: () => loadState({ data: ctx }),
     enabled: !!contextQuery.data,
     // Poll quickly while staff approval is pending so the guest sees the decision live.
     refetchInterval: (q) => {
       const s = q.state.data as Any;
+      if (s?.sessionClosed) return false;
       return s?.submitted?.some((o: Any) => o.approval_status === "pending") ? 2500 : 8000;
     },
     retry: false,
@@ -164,8 +172,8 @@ function OrderView() {
   // Cancel any in-flight poll before writing mutation results, so a stale
   // refetch can't overwrite freshly added cart items (race with fast polling).
   const refresh = async (next: unknown) => {
-    await queryClient.cancelQueries({ queryKey: ["order-state", tableId, token] });
-    queryClient.setQueryData(["order-state", tableId, token], next);
+    await queryClient.cancelQueries({ queryKey: ["order-state", tableId, token, visitId] });
+    queryClient.setQueryData(["order-state", tableId, token, visitId], next);
   };
 
   const addMutation = useMutation({
@@ -292,6 +300,16 @@ function OrderView() {
 
   // Watch for staff approval decisions and surface them without a refresh.
   useEffect(() => {
+    if (!state?.sessionClosed) return;
+    prevApproval.current.clear();
+    setApprovalNotice(null);
+    setShowOffers(false);
+    setSummaryOpen(false);
+    setShowLoyalty(false);
+    setShowWaiter(false);
+  }, [state?.sessionClosed]);
+
+  useEffect(() => {
     const prev = prevApproval.current;
     let notice: { kind: "approved" | "rejected"; at: number } | null = null;
     submitted.forEach((o: Any) => {
@@ -323,13 +341,15 @@ function OrderView() {
     else void addItem(item);
   }
 
-  if (contextQuery.isLoading) return <CenterMessage>Loading your table…</CenterMessage>;
+  if (!visitId || contextQuery.isLoading) return <CenterMessage>Loading your table…</CenterMessage>;
   if (contextQuery.error || !data)
     return (
       <CenterMessage>
         {(contextQuery.error as Error)?.message ?? "This table link isn't valid. Please ask a staff member for help."}
       </CenterMessage>
     );
+
+  if (state?.sessionClosed) return <CenterMessage>This table visit has ended. Please scan the table QR code again.</CenterMessage>;
 
   return (
     <div className="guest-menu min-h-screen bg-background pb-32 text-foreground" style={{ "--restaurant-primary": primary, "--restaurant-accent": accent } as CSSProperties}>
