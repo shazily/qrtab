@@ -1,3 +1,6 @@
+# Guest session privacy
+- [ ] Isolate newly opened menu demos and prevent stale customer order state after a paid table closes; verify non-demo table turnover and fresh demo entry.
+
 # Guest order identity
 - [x] Show table number, order number and a "View your order" button on the post-order overlay; the overlay opens My orders with that order first and names the table.
 - [x] Verified on the non-demo QA tenant (Table 1, order #D03F09 read back as the top order) and on Daily Restaurant on desktop and phone; guest-order reference tests pass and preview build OK. Not published.
