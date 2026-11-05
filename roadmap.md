@@ -1,3 +1,7 @@
+# Guest order identity
+- [x] Show table number, order number and a "View your order" button on the post-order overlay; the overlay opens My orders with that order first and names the table.
+- [x] Verified on the non-demo QA tenant (Table 1, order #D03F09 read back as the top order) and on Daily Restaurant on desktop and phone; guest-order reference tests pass and preview build OK. Not published.
+
 # Delivery channels and order visibility
 - [x] Add manual delivery/takeaway entry, platform initial avatars and vivid order identities; verified non-demo Talabat entry, refresh persistence and kitchen readback, plus desktop/phone card rendering.
 - [x] Add platform and fulfillment analytics; non-demo QA Talabat order reads back as 1 order / AED 40. Twelve channel/validation/approval/correction tests passed; preview build OK. Not published.

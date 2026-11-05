@@ -21,7 +21,7 @@ export function GuestOrders({ orders, open, onOpenChange, restaurantNote, notifi
       {orders.length > 0 && <span className="grid size-5 place-items-center rounded-full bg-muted text-[10px]">{orders.length}</span>}
     </Button>
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[88dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg bg-card text-card-foreground" aria-describedby="guest-order-description">
+      <DialogContent className="max-h-[88dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg bg-card pb-8 text-card-foreground" aria-describedby="guest-order-description">
         <DialogTitle className="font-editorial text-3xl font-normal">My orders</DialogTitle>
         <DialogDescription id="guest-order-description">{tableNumber ? `Table ${tableNumber} · ` : ""}Your table’s orders, from confirmation to the first bite.</DialogDescription>
         {restaurantNote && <p className="border-l-2 border-primary pl-3 text-sm text-muted-foreground">{restaurantNote}</p>}
