@@ -30,6 +30,7 @@
 - Public browsing and QR ordering share menu-navigation helpers and controls so empty-category filtering and cross-category search stay consistent; meal filters are explicit rather than inferred from the current time.
 - MenuNavigator owns category tabs and compact search/filter popovers; MenuSwipePanel shares touch category switching between browsing and ordering without changing cross-category search.
 - GuestOrders owns the submitted-order overlay; live guest-state polling remains independent of overlay visibility so notifications stay current.
+- Guest reads and writes bind to the dining-session capability, never rejoin a subsequent party after closure; customer demo visits use isolated session identities so shared staff simulations do not leak into guest demos.
 - Guest submission validates a reviewed-cart fingerprint and always enters pending approval; the database guards origin and approval transitions, while role-checked staff entry remains direct-to-kitchen.
 
 - Orders separate fulfillment and delivery platform from authenticated source; off-premise sessions use an internal dispatch station, excluded from floor occupancy, guest access and printable QR setup.
