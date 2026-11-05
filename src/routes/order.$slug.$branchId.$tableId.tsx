@@ -118,6 +118,9 @@ function OrderView() {
     queryKey: ["order-ctx", tableId, token, visitId],
     queryFn: () => loadContext({ data: entryCtx }),
     enabled: !!visitId,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     retry: false,
   });
   const ctx = { ...entryCtx, sessionToken: contextQuery.data?.state.sessionToken ?? "" };
