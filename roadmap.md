@@ -1,5 +1,6 @@
 # Guest session privacy
-- [ ] Isolate newly opened menu demos and prevent stale customer order state after a paid table closes; verify non-demo table turnover and fresh demo entry.
+- [x] Bind guest requests to their visit; closed visits return no orders or cart and cannot add/submit into the next party's session. Verified non-demo QA close, fresh customer empty My orders, and direct old-session mutation denial after turnover.
+- [x] Isolate each new customer demo visit; verified submit, Exit demo and reopen with empty cart and no past orders. Thirteen privacy/approval/validation/correction checks pass; preview build OK. Not published.
 
 # Guest order identity
 - [x] Show table number, order number and a "View your order" button on the post-order overlay; the overlay opens My orders with that order first and names the table.
