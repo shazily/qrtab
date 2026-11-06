@@ -64,7 +64,7 @@ function TablesView() {
     const session = active ?? recentClosed ?? null;
     const own = session ? orders.filter((o) => o.table_session_id === session.id) : [];
     const items = own.flatMap((o) => (o.order_items ?? []) as Any[]);
-    const total = items.reduce((s, i) => s + Number(i.unit_price) * i.quantity, 0);
+    const total = own.filter(o=>!["cancelled","unavailable","rejected"].includes(o.approval_status)).reduce((s,o)=>s+Number(o.bill_snapshot?.total ?? (o.order_items??[]).reduce((n:number,i:Any)=>n+Number(i.unit_price)*i.quantity,0)*1.05),0);
     let state: TState = "free";
     if (!active && recentClosed) state = "leaving";
     else if (active && active.demo_simulated && own.every((o) => o.is_printed)) state = "billed";

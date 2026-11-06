@@ -8,6 +8,8 @@ import { money, orderNumber } from "@/components/floor";
 import { Button } from "@/components/ui/button";
 import { StaffActionLog } from "@/components/StaffActionLog";
 import { OrderStaffActions } from "@/components/OrderStaffActions";
+import { BillSummary } from "@/components/BillSummary";
+import { calculateBill, type Bill } from "@/lib/billing";
 
 export const Route = createFileRoute("/_authenticated/orders/$restaurantId/$branchId")({
   head: () => ({
@@ -165,6 +167,7 @@ export function OrderHistoryView({
         {orders.map((o) => {
           const session = sessions.get(o.sessionId);
           const total = o.items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
+          const bill:Bill = o.bill ?? calculateBill(total);
           const events = eventsByOrder.get(o.id) ?? [];
           const isOpen = open === o.id;
           return (
@@ -187,7 +190,7 @@ export function OrderHistoryView({
                 >
                   {o.isPrinted ? "Ticket printed" : "Not printed"}
                 </span>
-                <span className="text-sm font-semibold">{money(total)}</span>
+                <span className="text-sm font-semibold">{money(bill.total)}</span>
               </button>
 
               {isOpen && (
@@ -205,6 +208,7 @@ export function OrderHistoryView({
                         </li>
                       ))}
                     </ul>
+                    <div className="mt-4"><BillSummary bill={bill} /></div>
                   </div>
                   <div>
                     <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">Timeline</h3>
