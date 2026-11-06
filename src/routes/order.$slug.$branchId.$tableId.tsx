@@ -23,6 +23,9 @@ import { CategoryPhotos } from "@/components/CategoryPhotos";
 import { GuestOrders } from "@/components/GuestOrders";
 import { MenuSwipePanel } from "@/components/MenuSwipePanel";
 import { money } from "@/lib/money";
+import { calculateBill, defaultBilling, type Promo } from "@/lib/billing";
+import { BillSummary } from "@/components/BillSummary";
+import { Input } from "@/components/ui/input";
 import { guestOrderNumber } from "@/lib/guest-order";
 import { optionalCourse, reviewedCartKey } from "@/lib/order-checkout";
 import { MenuNavigator } from "@/components/MenuNavigator";
@@ -38,6 +41,7 @@ import {
   requestGuestOtp,
   verifyGuestOtp,
   rateVisit,
+  previewGuestPromo,
 } from "@/lib/customer.functions";
 
 export const Route = createFileRoute("/order/$slug/$branchId/$tableId")({
@@ -103,6 +107,10 @@ function OrderView() {
   useEffect(() => { setVisitId(crypto.randomUUID()); }, [slug, branchId, tableId, token]);
   const entryCtx = { slug, branchId, tableId, token, visitId };
   const queryClient = useQueryClient();
+  const [pendingAdds, setPendingAdds] = useState<Any[]>([]);
+  const [promoCode,setPromoCode] = useState("");
+  const [promo,setPromo] = useState<Promo|null>(null);
+  const previewPromo = useServerFn(previewGuestPromo);
 
   const loadContext = useServerFn(getOrderingContext);
   const loadState = useServerFn(getSessionState);
@@ -127,7 +135,7 @@ function OrderView() {
   const stateQuery = useQuery({
     queryKey: ["order-state", tableId, token, visitId],
     queryFn: () => loadState({ data: ctx }),
-    enabled: !!contextQuery.data,
+    enabled: !!contextQuery.data && pendingAdds.length === 0,
     // Poll quickly while staff approval is pending so the guest sees the decision live.
     refetchInterval: (q) => {
       const s = q.state.data as Any;
@@ -159,7 +167,11 @@ function OrderView() {
 
   const data = contextQuery.data as Any;
   const state = (stateQuery.data ?? data?.state) as Any;
-  const cart: Any[] = state?.cart ?? [];
+  const cart: Any[] = state?.sessionClosed ? [] : (state?.cart ?? []).map((l:Any)=>({...l}));
+  if (!state?.sessionClosed) for (const pending of pendingAdds) {
+    const existing=cart.find(l=>l.menu_item_id===pending.menu_item_id && (l.variant_name??null)===(pending.variant_name??null));
+    if(existing) existing.quantity+=1; else cart.push({...pending,quantity:1});
+  }
   const submitted: Any[] = state?.submitted ?? [];
   const latestOrder: Any = submitted.reduce<Any>(
     (newest, order) =>
@@ -177,10 +189,21 @@ function OrderView() {
   };
 
   const addMutation = useMutation({
+    scope: { id: `guest-add-${visitId}` },
     mutationFn: (v: { menuItemId: string; variantId?: string | null }) => add({ data: { ...ctx, ...v } }),
-    onSuccess: refresh,
+    onMutate: (v) => {
+      const item=(contextQuery.data as Any)?.items.find((i:Any)=>i.id===v.menuItemId);
+      const variant=(contextQuery.data as Any)?.variants.find((i:Any)=>i.id===v.variantId);
+      const id=crypto.randomUUID();
+      setPendingAdds(p=>[...p,{id,menu_item_id:v.menuItemId,item_name:item?.name,variant_name:variant?.variant_name??null,unit_price:variant?.price??item?.base_price,quantity:1}]);
+      void queryClient.cancelQueries({queryKey:["order-state",tableId,token,visitId]});
+      return {id};
+    },
+    onSuccess: async (r,_v,c) => { await refresh(r); setPendingAdds(p=>p.filter(l=>l.id!==c?.id)); },
     onError: (e: Error) => setError(e.message),
+    onSettled: (_r,_e,_v,c) => setPendingAdds(p=>p.filter(l=>l.id!==c?.id)),
   });
+  const promoMutation=useMutation({mutationFn:()=>previewPromo({data:{...ctx,code:promoCode}}),onSuccess:r=>{setPromo(r.promo);setError(null);},onError:(e:Error)=>{setPromo(null);setError(e.message);}});
   const qtyMutation = useMutation({
     mutationFn: (v: { orderItemId: string; quantity: number }) => setQty({ data: { ...ctx, ...v } }),
     onSuccess: refresh,
@@ -193,12 +216,13 @@ function OrderView() {
     },
   });
   const sendMutation = useMutation({
-    mutationFn: (reviewedCart: string) => send({ data: { ...ctx, reviewedCart } }),
+    mutationFn: (reviewedCart: string) => send({ data: { ...ctx, reviewedCart, promoCode:promo?.code ?? "" } }),
     onSuccess: (r) => {
       refresh(r);
       setSummaryOpen(false);
       setPostOrderView("home");
       setShowOffers(true);
+      setPromo(null);setPromoCode("");
     },
     onError: (e: Error) => setError(e.message),
   });
@@ -232,6 +256,7 @@ function OrderView() {
   };
 
   const cartTotal = cart.reduce((sum, l) => sum + Number(l.unit_price) * l.quantity, 0);
+  const cartBill = calculateBill(cartTotal,state?.billing ?? defaultBilling,promo);
   const cartCount = cart.reduce((sum, l) => sum + l.quantity, 0);
   const cartItemIds = useMemo(() => new Set(cart.map((l) => l.menu_item_id)), [cart]);
   const cartGroups = useMemo(() => {
@@ -307,6 +332,7 @@ function OrderView() {
     setSummaryOpen(false);
     setShowLoyalty(false);
     setShowWaiter(false);
+    setPendingAdds([]);setPromo(null);setPromoCode("");
   }, [state?.sessionClosed]);
 
   useEffect(() => {
@@ -330,8 +356,8 @@ function OrderView() {
 
   async function addItem(item: Any, variantId?: string | null) {
     setError(null);
-    await addMutation.mutateAsync({ menuItemId: item.id, variantId: variantId ?? null });
     setVariantFor(null);
+    addMutation.mutate({ menuItemId: item.id, variantId: variantId ?? null });
 
   }
 
@@ -437,7 +463,7 @@ function OrderView() {
               priceLabel={priceLabel(i)}
               inCart={cart.filter((l) => l.menu_item_id === i.id).reduce((s, l) => s + l.quantity, 0)}
               onAdd={() => onAddTap(i)}
-              busy={addMutation.isPending}
+              busy={sendMutation.isPending}
               onView={() => setDishDetail(i)}
             />
           ))}</div>
@@ -472,7 +498,7 @@ function OrderView() {
               </span>
               <span className="min-w-0 text-left">
                 <span className="block text-xs font-medium opacity-60">Your order</span>
-                <span className="block text-base font-semibold" style={{ color: accent }}>{money(cartTotal)}</span>
+                <span className="block text-base font-semibold" style={{ color: accent }}>{money(cartBill.total)}</span>
               </span>
             </Button>
             <Button
@@ -506,11 +532,13 @@ function OrderView() {
             ))}
           </div>
           {!skipExtras && checkoutExtras.length > 0 && <section className="mt-4 border-t border-border pt-3"><div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Drinks, dessert or coffee?</h3><Button variant="ghost" className="h-11" onClick={() => setSkipExtras(true)}>Skip extras</Button></div><div className="space-y-2">{checkoutExtras.map((item) => <div key={item.id} className="flex items-center gap-3"><div className="min-w-0 flex-1"><p className="text-sm font-medium">{item.name}</p><p className="text-xs text-muted-foreground">{priceLabel(item)}</p></div><Button variant="outline" size="icon" className="size-11 shrink-0" aria-label={`Add ${item.name} to order`} disabled={addMutation.isPending || sendMutation.isPending} onClick={() => onAddTap(item)}><Plus className="size-4" /></Button></div>)}</div></section>}
+          <div className="my-4 flex gap-2"><Input aria-label="Promo code" placeholder="Promo code" value={promoCode} onChange={e=>{setPromoCode(e.target.value);setPromo(null);}} /><Button variant="outline" disabled={promoMutation.isPending || pendingAdds.length>0 || !promoCode.trim()} onClick={()=>promoMutation.mutate()}>Apply</Button>{promo && <Button variant="ghost" onClick={()=>{setPromo(null);setPromoCode("");}}>Remove</Button>}</div>
+          <BillSummary bill={cartBill} />
           <p className="mt-4 text-sm text-muted-foreground">Your waiter will approve this order before it reaches the kitchen.</p>
           {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
           <div className="mt-4 flex items-center justify-between border-t border-[#F0EBE1] pt-4">
-            <div><p className="text-xs opacity-60">Total</p><p className="text-xl font-semibold" style={{ color: accent }}>{money(cartTotal)}</p></div>
-            <Button type="button" className="h-11 px-4" disabled={!cartCount || sendMutation.isPending || qtyMutation.isPending || addMutation.isPending} onClick={() => sendMutation.mutate(reviewedCartKey(cart))}>{sendMutation.isPending ? "Sending…" : "Confirm & send"}</Button>
+            <div><p className="text-xs opacity-60">Total</p><p className="text-xl font-semibold" style={{ color: accent }}>{money(cartBill.total)}</p></div>
+            <Button type="button" className="h-11 px-4" disabled={!cartCount || sendMutation.isPending || qtyMutation.isPending || addMutation.isPending || pendingAdds.length>0 || promoMutation.isPending} onClick={() => sendMutation.mutate(reviewedCartKey(cart))}>{sendMutation.isPending ? "Sending…" : "Confirm & send"}</Button>
           </div>
         </Sheet>
       )}

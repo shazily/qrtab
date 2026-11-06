@@ -460,6 +460,14 @@ export const submitOrder = createServerFn({ method: "POST" })
     return sessionState(db, session);
   });
 
+export const previewGuestPromo = createServerFn({method:"POST"}).inputValidator((d:Ctx & {code:string})=>({...ctxValidator(d),code:String(d.code??"").trim().toUpperCase()})).handler(async ({data})=>{
+  const db=await getAdmin(); const {restaurant,table}=await resolveTable(db,data); const session=await boundSession(db,data,restaurant,table);
+  const {data:promo,error}=await db.from("restaurant_promos").select("code,kind,value").eq("restaurant_id",restaurant.id).eq("code",data.code).eq("active",true).maybeSingle();
+  if(error || !promo) throw new Error("Promo code is not valid");
+  const state=await sessionState(db,session);
+  return {promo:promo as Promo,bill:calculateBill(state.cart.reduce((s:number,l:any)=>s+Number(l.unit_price)*l.quantity,0),state.billing,promo)};
+});
+
 export const requestGuestOtp = createServerFn({ method: "POST" })
   .inputValidator((d: Ctx & { phone: string }) => {
     if (!d.phone || d.phone.replace(/\D/g, "").length < 7) throw new Error("Enter a valid phone number");

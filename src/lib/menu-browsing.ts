@@ -16,8 +16,8 @@ export function matchesMenuPeriod(item: BrowseItem, period: string) {
   return period === "all" || !item.meal_periods?.length || item.meal_periods.includes(period);
 }
 
-export const MENU_PRICE_NOTICE = "All prices in AED; VAT inclusive. Packaging charges may apply.";
+export const MENU_PRICE_NOTICE = "Prices in AED. VAT and applicable charges appear on the final bill.";
 
 export function menuDishNotes(notes?: string | null) {
-  return (notes ?? "").replace(MENU_PRICE_NOTICE, "").trim();
+  return (notes ?? "").replace(MENU_PRICE_NOTICE, "").replace("All prices in AED; VAT inclusive. Packaging charges may apply.", "").trim();
 }

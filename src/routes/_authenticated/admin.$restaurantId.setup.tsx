@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { money } from "@/lib/money";
+import { AccountingSettings } from "@/components/AccountingSettings";
 import { RestaurantLinks } from "@/components/RestaurantLinks";
 import { QRCodeSVG } from "qrcode.react";
 import { StaffShell, Card } from "@/components/StaffShell";
@@ -47,7 +48,7 @@ export const Route = createFileRoute("/_authenticated/admin/$restaurantId/setup"
 });
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-type Tab = "branding" | "tables" | "menu" | "specials" | "pairings" | "guest" | "staff";
+type Tab = "branding" | "tables" | "menu" | "specials" | "pairings" | "guest" | "staff" | "accounting";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -119,6 +120,7 @@ function AdminSetup() {
             ["specials", "Daily specials"],
             ["pairings", "Pairing rules"],
             ["guest", "Guest experience"],
+            ["accounting", "Accounting"],
             ["staff", "Staff"],
           ] as [Tab, string][]
         ).map(([key, label]) => (
@@ -140,6 +142,7 @@ function AdminSetup() {
       {tab === "branding" && restaurant && (
         <BrandingTab restaurantId={restaurantId} restaurant={restaurant} onSaved={refetchAll} setError={setError} />
       )}
+      {tab === "accounting" && <AccountingSettings restaurantId={restaurantId} />}
 
       {tab === "tables" && (
         <TablesTab
