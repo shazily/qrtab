@@ -113,6 +113,13 @@
       "when": 1793938163985,
       "tag": "0015_restaurant_billing_and_cart_cleanup",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1793938302002,
+      "tag": "0016_refresh_bill_snapshot_and_guard_closed_carts",
+      "breakpoints": true
     }
   ]
 }
