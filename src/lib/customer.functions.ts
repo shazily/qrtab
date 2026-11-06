@@ -465,7 +465,7 @@ export const previewGuestPromo = createServerFn({method:"POST"}).inputValidator(
   const {data:promo,error}=await db.from("restaurant_promos").select("code,kind,value").eq("restaurant_id",restaurant.id).eq("code",data.code).eq("active",true).maybeSingle();
   if(error || !promo) throw new Error("Promo code is not valid");
   const state=await sessionState(db,session);
-  return {promo:promo as Promo,bill:calculateBill(state.cart.reduce((s:number,l:any)=>s+Number(l.unit_price)*l.quantity,0),state.billing,promo)};
+  return {promo:promo as Promo,bill:calculateBill(state.cart.reduce((s:number,l:any)=>s+Number(l.unit_price)*l.quantity,0),"billing" in state ? state.billing : defaultBilling,promo as Promo)};
 });
 
 export const requestGuestOtp = createServerFn({ method: "POST" })

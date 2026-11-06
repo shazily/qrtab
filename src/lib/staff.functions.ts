@@ -249,7 +249,7 @@ export const getOrderHistory = createServerFn({ method: "POST" })
     let query = supabase
       .from("orders")
       .select(
-        "id, created_at, submitted_at, approval_status, status_note, is_printed, source, branch_id, table_session_id, order_items(id, item_name, variant_name, quantity, unit_price, status)",
+        "id, created_at, submitted_at, approval_status, status_note, is_printed, source, branch_id, table_session_id, bill_snapshot, order_items(id, item_name, variant_name, quantity, unit_price, status)",
       )
       .eq("restaurant_id", data.restaurantId)
       .not("submitted_at", "is", null)
@@ -292,6 +292,7 @@ export const getOrderHistory = createServerFn({ method: "POST" })
         source: o.source as string,
         branchId: o.branch_id as string,
         sessionId: o.table_session_id as string,
+        bill: o.bill_snapshot,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         items: ((o.order_items ?? []) as any[]).map((i) => ({
           id: i.id as string,
@@ -425,6 +426,8 @@ export const takeStaffOrder = createServerFn({ method: "POST" })
     });
     const { error } = await supabase.from("order_items").insert(rows);
     if (error) throw error;
+    const {error:billError}=await supabase.from("orders").update({promo_code:null}).eq("id",order.id);
+    if(billError) throw billError;
     await logEvents(supabase, data.restaurantId, [order.id], "accepted", "Order taken by staff", userId);
     return { ok: true };
   });

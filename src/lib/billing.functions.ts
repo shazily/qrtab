@@ -12,7 +12,7 @@ export const getBillingSetup = createServerFn({method:"POST"}).middleware([requi
   await authorize(context.supabase, context.userId, data.restaurantId);
   const [settings, promos] = await Promise.all([context.supabase.from("restaurant_billing").select("*").eq("restaurant_id",data.restaurantId).maybeSingle(), context.supabase.from("restaurant_promos").select("*").eq("restaurant_id",data.restaurantId).order("code")]);
   if(settings.error || promos.error) throw new Error("Could not load accounting settings");
-  return {settings: settings.data ?? defaultBilling, promos:promos.data ?? []};
+  return {settings: billingSchema.parse(settings.data ?? defaultBilling), promos:promos.data ?? []};
 });
 export const saveBillingSetup = createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator(v => restaurantInput.extend({settings:billingSchema}).parse(v)).handler(async ({data,context}) => {
   await authorize(context.supabase,context.userId,data.restaurantId);
