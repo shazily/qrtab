@@ -7,6 +7,7 @@ import { useOrderConfirmation } from "@/components/OrderConfirmation";
 import { OrderActivity } from "@/components/OrderActivity";
 import { markOrderPrinted, setOrderStatus, decideOrder } from "@/lib/staff.functions";
 import { money, orderNumber, type Any } from "@/components/floor";
+import { calculateBill } from "@/lib/billing";
 
 type Status = "queued" | "preparing" | "ready" | "served" | "cancelled";
 const OPTIONS: { value: Status; label: string }[] = [
@@ -28,11 +29,12 @@ function printTicket(order: Any, tableNumber: string) {
     )
     .join("");
   const total = ((order.order_items ?? []) as Any[]).reduce((t, i) => t + Number(i.unit_price) * i.quantity, 0);
+  const bill=order.bill_snapshot ?? calculateBill(total);
   const w = window.open("", "_blank", "width=380,height=600");
   if (!w) return;
   w.document.write(`<html><head><title>Order #${orderNumber(order.id)}</title><style>body{font-family:monospace;padding:12px;font-size:14px}table{width:100%;border-collapse:collapse}td{padding:4px 0;border-bottom:1px dashed #999}</style></head><body>
 <h2 style="margin:0">Table ${esc(tableNumber)}</h2><p>Order #${orderNumber(order.id)}<br/>${new Date(order.submitted_at ?? order.created_at).toLocaleString()}</p>
-<table>${items}</table><p style="text-align:right"><b>Total ${money(total)}</b></p>${order.status_note ? `<p>Note: ${esc(order.status_note)}</p>` : ""}
+<table>${items}</table><p>Subtotal ${money(bill.subtotal)}<br/>Discount −${money(bill.discount)}<br/>Service ${money(bill.service)}<br/>Delivery ${money(bill.delivery)}<br/>${esc(bill.taxLabel)} (${bill.taxRate}%) ${money(bill.tax)}</p><p style="text-align:right"><b>Final bill ${money(bill.total)}</b></p>${order.status_note ? `<p>Note: ${esc(order.status_note)}</p>` : ""}
 <script>window.onload=function(){window.print();setTimeout(function(){window.close()},300)}</script></body></html>`);
   w.document.close();
 }

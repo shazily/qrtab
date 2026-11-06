@@ -16,6 +16,8 @@ import {
 import { cn } from "@/lib/utils";
 import { OrderChannel, PlatformAvatar } from "@/components/OrderChannel";
 import { minutesSince, orderNumber, type Any } from "@/components/floor";
+import { BillSummary } from "@/components/BillSummary";
+import { calculateBill } from "@/lib/billing";
 
 export type StaffOrderState = "pending" | "queued" | "preparing" | "ready" | "served" | "paid" | "delayed" | "cancelled";
 
@@ -151,10 +153,11 @@ export function StaffOrderCard({
         })}
       </div>
 
-      {(order.status_note || children) && (
+      {(order.status_note || children || order.bill_snapshot) && (
         <footer className="border-t border-current/15 bg-card px-5 py-4 text-card-foreground">
           {order.status_note && <p className="mb-3 text-sm font-medium text-muted-foreground">{order.status_note}</p>}
           {children}
+          <div className="mt-3"><BillSummary bill={order.bill_snapshot ?? calculateBill(items.reduce((s,l)=>s+Number(l.unit_price)*l.quantity,0))} /></div>
         </footer>
       )}
     </article>

@@ -1,3 +1,8 @@
+# Billing and fast ordering
+- [ ] Clear unfinished guest cart on paid-table closure while retaining submitted staff history; verify badges and history.
+- [ ] Make guest additions immediate with queued persistence and rollback on errors.
+- [ ] Add restaurant accounting settings, promo codes, delivery/service/tax charges and bill-level UAE 5% VAT; verify discounted final totals.
+
 # Guest session privacy
 - [x] Bind guest requests to their visit; closed visits return no orders or cart and cannot add/submit into the next party's session. Verified non-demo QA close, fresh customer empty My orders, and direct old-session mutation denial after turnover.
 - [x] Isolate each new customer demo visit; verified submit, Exit demo and reopen with empty cart and no past orders. Thirteen privacy/approval/validation/correction checks pass; preview build OK. Not published.

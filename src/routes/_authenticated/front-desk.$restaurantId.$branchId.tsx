@@ -6,6 +6,7 @@ import { withDemoFloor, isDemoId } from "@/components/demo-floor";
 import { useDemoOrders, demoFloorExtras } from "@/components/demo-orders";
 import { toast } from "sonner";
 import { StaffShell, Card } from "@/components/StaffShell";
+import { BillSummary } from "@/components/BillSummary";
 import { getFloor, markPrinted, closeTable } from "@/lib/staff.functions";
 import { buildFloor, minutesSince, money, stateLabel, stateStyles, type Any } from "@/components/floor";
 
@@ -16,6 +17,8 @@ export const Route = createFileRoute("/_authenticated/front-desk/$restaurantId/$
       { name: "description", content: "Branch-wide table overview with printable tickets and table close-out." },
       { property: "og:title", content: "Front desk · TableQR" },
       { property: "og:description", content: "Print a ticket for your till and close paid tables." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: FrontDesk,
@@ -103,10 +106,7 @@ function FrontDesk() {
                 ))}
                 {selected.items.length === 0 && <p className="text-sm text-slate-500">No order at this table yet.</p>}
               </div>
-              <div className="mt-3 flex justify-between text-base font-semibold">
-                <span>Total</span>
-                <span>{money(selected.total)}</span>
-              </div>
+              <div className="mt-3"><BillSummary bill={selected.bill} /></div>
             </div>
 
             <div className="mt-5 space-y-2 print:hidden">

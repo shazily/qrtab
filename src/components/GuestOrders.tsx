@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { money } from "@/lib/money";
 import { guestOrderNumber } from "@/lib/guest-order";
+import { BillSummary } from "@/components/BillSummary";
+import { calculateBill } from "@/lib/billing";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Order = any;
@@ -42,7 +44,7 @@ export function GuestOrders({ orders, open, onOpenChange, restaurantNote, notifi
             <p role="status" className="my-3 text-xs text-muted-foreground">{rejected ? "Your waiter can help you choose an alternative." : stage === 0 ? "Staff will confirm your order before it reaches the kitchen." : stage === 4 ? "Enjoy your meal." : o.minutesLeft > 0 ? `Estimated ready in ${o.minutesLeft} minutes` : "Your order is with the restaurant team."}</p>
             {o.status_note && <p className="mb-3 text-sm text-muted-foreground">{o.status_note}</p>}
             <div className="divide-y divide-border">{lines.map((line) => <div key={line.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-3 text-sm"><div className="min-w-0"><p>{line.quantity} × {line.item_name}{line.variant_name ? ` · ${line.variant_name}` : ""}</p><p className={`mt-1 text-[10px] ${line.added_by === "staff" ? "text-status-preparing-foreground" : "text-muted-foreground"}`}>{line.added_by === "staff" ? "Added by your waiter" : "Added by you"}</p></div><div className="shrink-0 text-right"><p>{money(Number(line.unit_price) * line.quantity)}</p><p className="mt-1 text-[10px] text-muted-foreground">{o.approval_status === "pending" ? "Awaiting approval" : labels[line.status] ?? line.status}</p></div></div>)}</div>
-            <div className="mt-2 flex justify-between border-t border-border pt-3 text-sm font-semibold"><span>Order total</span><span>{money(lines.reduce((sum, l) => sum + Number(l.unit_price) * l.quantity, 0))}</span></div>
+            <div className="mt-2"><BillSummary bill={o.bill_snapshot ?? calculateBill(lines.reduce((sum, l) => sum + Number(l.unit_price) * l.quantity, 0))} /></div>
           </section>;
         })}
         <Button variant="outline" className="mt-2 h-11" onClick={() => onOpenChange(false)}>Continue browsing</Button>

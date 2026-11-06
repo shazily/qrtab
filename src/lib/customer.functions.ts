@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { cartQuantity, validateOrderSelection } from "./order-validation";
 import { requireReviewedCart } from "./order-checkout";
 import { emptyGuestVisit, guestDemoVisit, requireActiveGuestSession } from "./guest-session";
+import { calculateBill, defaultBilling, type Promo } from "./billing";
 
 type Ctx = { slug: string; branchId: string; tableId: string; token: string; visitId?: string; sessionToken?: string };
 
@@ -131,7 +132,7 @@ async function sessionState(db: any, session: any) {
   const { data: submittedRaw } = await db
     .from("orders")
     .select(
-      "id, submitted_at, approval_status, status_note, order_items(id, menu_item_id, item_name, variant_name, quantity, unit_price, status, added_by, created_at)",
+      "id, submitted_at, approval_status, status_note, bill_snapshot, order_items(id, menu_item_id, item_name, variant_name, quantity, unit_price, status, added_by, created_at)",
     )
     .eq("table_session_id", session.id)
     .not("submitted_at", "is", null)
@@ -143,6 +144,7 @@ async function sessionState(db: any, session: any) {
     .eq("id", session.restaurant_id)
     .maybeSingle();
   const defaultPrep = Number(restaurant?.default_prep_minutes ?? 15);
+  const {data: billing} = await db.from("restaurant_billing").select("country,tax_label,tax_rate,service_rate,delivery_charge").eq("restaurant_id",session.restaurant_id).maybeSingle();
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const orders = (submittedRaw ?? []) as any[];
@@ -187,6 +189,7 @@ async function sessionState(db: any, session: any) {
     sessionId: session.id as string,
     sessionToken: session.token as string,
     sessionClosed: false,
+    billing: billing ?? defaultBilling,
     draftOrderId: draft.id as string,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     cart: (cart ?? []) as any[],
@@ -389,7 +392,7 @@ async function recordCoOrders(db: any, restaurantId: string, menuItemIds: string
 }
 
 export const submitOrder = createServerFn({ method: "POST" })
-  .inputValidator((d: Ctx & { reviewedCart: string }) => {
+  .inputValidator((d: Ctx & { reviewedCart: string; promoCode?: string }) => {
     ctxValidator(d);
     if (typeof d.reviewedCart !== "string") throw new Error("Please review your order before confirming");
     return d;
@@ -409,6 +412,7 @@ export const submitOrder = createServerFn({ method: "POST" })
       .update({
         submitted_at: new Date().toISOString(),
         approval_status: "pending",
+        promo_code: data.promoCode?.trim().toUpperCase() || null,
       })
       .eq("id", draft.id);
     if (submissionError) throw submissionError;
@@ -455,6 +459,14 @@ export const submitOrder = createServerFn({ method: "POST" })
 
     return sessionState(db, session);
   });
+
+export const previewGuestPromo = createServerFn({method:"POST"}).inputValidator((d:Ctx & {code:string})=>({...ctxValidator(d),code:String(d.code??"").trim().toUpperCase()})).handler(async ({data})=>{
+  const db=await getAdmin(); const {restaurant,table}=await resolveTable(db,data); const session=await boundSession(db,data,restaurant,table);
+  const {data:promo,error}=await db.from("restaurant_promos").select("code,kind,value").eq("restaurant_id",restaurant.id).eq("code",data.code).eq("active",true).maybeSingle();
+  if(error || !promo) throw new Error("Promo code is not valid");
+  const state=await sessionState(db,session);
+  return {promo:promo as Promo,bill:calculateBill(state.cart.reduce((s:number,l:any)=>s+Number(l.unit_price)*l.quantity,0),"billing" in state ? state.billing : defaultBilling,promo as Promo)};
+});
 
 export const requestGuestOtp = createServerFn({ method: "POST" })
   .inputValidator((d: Ctx & { phone: string }) => {

@@ -743,6 +743,7 @@ export type Database = {
       orders: {
         Row: {
           approval_status: string
+          bill_snapshot: Json | null
           branch_id: string
           created_at: string
           delivery_platform: string | null
@@ -750,6 +751,7 @@ export type Database = {
           fulfillment_type: string
           id: string
           is_printed: boolean
+          promo_code: string | null
           restaurant_id: string
           source: string
           status_note: string | null
@@ -758,6 +760,7 @@ export type Database = {
         }
         Insert: {
           approval_status?: string
+          bill_snapshot?: Json | null
           branch_id: string
           created_at?: string
           delivery_platform?: string | null
@@ -765,6 +768,7 @@ export type Database = {
           fulfillment_type?: string
           id?: string
           is_printed?: boolean
+          promo_code?: string | null
           restaurant_id: string
           source?: string
           status_note?: string | null
@@ -773,6 +777,7 @@ export type Database = {
         }
         Update: {
           approval_status?: string
+          bill_snapshot?: Json | null
           branch_id?: string
           created_at?: string
           delivery_platform?: string | null
@@ -780,6 +785,7 @@ export type Database = {
           fulfillment_type?: string
           id?: string
           is_printed?: boolean
+          promo_code?: string | null
           restaurant_id?: string
           source?: string
           status_note?: string | null
@@ -930,6 +936,41 @@ export type Database = {
         }
         Relationships: []
       }
+      restaurant_billing: {
+        Row: {
+          country: string
+          delivery_charge: number
+          restaurant_id: string
+          service_rate: number
+          tax_label: string
+          tax_rate: number
+        }
+        Insert: {
+          country?: string
+          delivery_charge?: number
+          restaurant_id: string
+          service_rate?: number
+          tax_label?: string
+          tax_rate?: number
+        }
+        Update: {
+          country?: string
+          delivery_charge?: number
+          restaurant_id?: string
+          service_rate?: number
+          tax_label?: string
+          tax_rate?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_billing_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: true
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       restaurant_offers: {
         Row: {
           body: string | null
@@ -964,6 +1005,41 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "restaurant_offers_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      restaurant_promos: {
+        Row: {
+          active: boolean
+          code: string
+          id: string
+          kind: string
+          restaurant_id: string
+          value: number
+        }
+        Insert: {
+          active?: boolean
+          code: string
+          id?: string
+          kind: string
+          restaurant_id: string
+          value: number
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          id?: string
+          kind?: string
+          restaurant_id?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_promos_restaurant_id_fkey"
             columns: ["restaurant_id"]
             isOneToOne: false
             referencedRelation: "restaurants"

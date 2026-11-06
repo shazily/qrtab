@@ -1,5 +1,6 @@
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Any = any;
+import { calculateBill, combinedBills } from "@/lib/billing";
 
 export { money } from "@/lib/money";
 
@@ -61,9 +62,10 @@ export function buildFloor(tables: Any[], sessions: Any[], orders: Any[]) {
     const tableOrders = session ? orders.filter((o) => o.table_session_id === session.id) : [];
     const items = tableOrders.flatMap((o) => (o.order_items ?? []) as Any[]);
     const firstAt = tableOrders[0]?.submitted_at ?? null;
-    const total = items.reduce((sum, i) => sum + Number(i.unit_price) * i.quantity, 0);
+    const bill = combinedBills(tableOrders.filter(o=>!["cancelled","unavailable","rejected"].includes(o.approval_status)).map(o=>o.bill_snapshot ?? calculateBill((o.order_items??[]).reduce((sum:number,i:Any)=>sum+Number(i.unit_price)*i.quantity,0))));
+    const total = bill.total;
     const printed = tableOrders.length > 0 && tableOrders.every((o) => o.is_printed);
-    return { table, session, orders: tableOrders, items, firstAt, total, printed, state: tableState(items) };
+    return { table, session, orders: tableOrders, items, firstAt, total, bill, printed, state: tableState(items) };
   });
 }
 

@@ -32,6 +32,8 @@
 - GuestOrders owns the submitted-order overlay; live guest-state polling remains independent of overlay visibility so notifications stay current.
 - Guest reads and writes bind to the dining-session capability, never rejoin a subsequent party after closure; customer demo visits use isolated session identities so shared staff simulations do not leak into guest demos.
 - Guest submission validates a reviewed-cart fingerprint and always enters pending approval; the database guards origin and approval transitions, while role-checked staff entry remains direct-to-kitchen.
+- Bill charges and validated tenant promo codes are captured server-side at submission; shared bill summaries preserve historical snapshots, and closed sessions atomically clear only unfinished guest cart lines.
+- Guest additions render immediately as pending increments, persist serially and reconcile with server state; submission waits for persistence and failed increments roll back.
 
 - Orders separate fulfillment and delivery platform from authenticated source; off-premise sessions use an internal dispatch station, excluded from floor occupancy, guest access and printable QR setup.
 - Delivery analytics count channel demand separately from accepted dish-value sales, excluding cancelled/unavailable lines; automatic imports require approved tenant-authorized integrations, never simulated connections.
