@@ -1,8 +1,6 @@
 # Billing and fast ordering
-- [ ] Add visible cart removal/minus controls on menu items; verify decreasing quantities.
-- [ ] Clear unfinished guest cart on paid-table closure while retaining submitted staff history; verify badges and history.
-- [ ] Make guest additions immediate with queued persistence and rollback on errors.
-- [ ] Add restaurant accounting settings, promo codes, delivery/service/tax charges and bill-level UAE 5% VAT; verify discounted final totals.
+- [x] Implement visible minus controls, instant pending additions, accounting settings, promo codes and bill-level UAE VAT; eight billing/privacy tests passed.
+- [ ] Browser verification was interrupted when credits ended: end-to-end add/remove, promo, paid-cart cleanup and history readback remain untested. Build error fixed after interruption; await a fresh build confirmation.
 
 # Guest session privacy
 - [x] Bind guest requests to their visit; closed visits return no orders or cart and cannot add/submit into the next party's session. Verified non-demo QA close, fresh customer empty My orders, and direct old-session mutation denial after turnover.
