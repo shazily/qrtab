@@ -259,6 +259,8 @@ function OrderView() {
   const cartBill = calculateBill(cartTotal,state?.billing ?? defaultBilling,promo);
   const cartCount = cart.reduce((sum, l) => sum + l.quantity, 0);
   const cartItemIds = useMemo(() => new Set(cart.map((l) => l.menu_item_id)), [cart]);
+  const cartLineFor = (itemId: string) => cart.find((l) => l.menu_item_id === itemId);
+  const removeOne = (item: Any) => { const line = cartLineFor(item.id); if (line) qtyMutation.mutate({ orderItemId: line.id, quantity: line.quantity - 1 }); };
   const cartGroups = useMemo(() => {
     const set = new Set<string>();
     cart.forEach((l) => {
@@ -463,6 +465,7 @@ function OrderView() {
               priceLabel={priceLabel(i)}
               inCart={cart.filter((l) => l.menu_item_id === i.id).reduce((s, l) => s + l.quantity, 0)}
               onAdd={() => onAddTap(i)}
+              onRemove={() => removeOne(i)}
               busy={sendMutation.isPending}
               onView={() => setDishDetail(i)}
             />
@@ -745,6 +748,7 @@ function ItemRow({
   priceLabel,
   inCart,
   onAdd,
+  onRemove,
   busy,
   onView,
 }: {
@@ -754,6 +758,7 @@ function ItemRow({
   priceLabel: string;
   inCart: number;
   onAdd: () => void;
+  onRemove: () => void;
   busy: boolean;
   onView?: () => void;
 }) {
@@ -767,7 +772,7 @@ function ItemRow({
         </button>
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm font-semibold text-primary">{priceLabel}</span>
-          {inCart > 0 && <span className="inline-flex items-center gap-2" role="status" aria-label={`${inCart} ${item.name} in your cart`}><span className="grid size-11 shrink-0 place-items-center rounded-lg bg-primary text-xl font-bold tabular-nums text-primary-foreground">{inCart}</span><span className="text-xs font-medium text-primary">in cart</span></span>}
+          {inCart > 0 && <span className="inline-flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/10 p-1" role="status" aria-label={`${inCart} ${item.name} in your cart`}><Button type="button" size="icon" variant="ghost" aria-label={`Remove one ${item.name}`} className="size-10 rounded-lg" onClick={(e)=>{e.stopPropagation();onRemove();}}><Minus /></Button><span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary text-xl font-bold tabular-nums text-primary-foreground">{inCart}</span><span className="pr-2 text-xs font-medium text-primary">in cart</span></span>}
         </div>
       </div>
       {!(photo || item.image_url) ? <div className="pr-4"><Button size="icon" disabled={busy} onClick={onAdd} className="size-10 rounded-full shadow-md" aria-label={`Add ${item.name}`}><Plus /></Button></div> : <div className="relative">

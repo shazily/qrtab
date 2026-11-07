@@ -1,4 +1,5 @@
 # Billing and fast ordering
+- [ ] Add visible cart removal/minus controls on menu items; verify decreasing quantities.
 - [ ] Clear unfinished guest cart on paid-table closure while retaining submitted staff history; verify badges and history.
 - [ ] Make guest additions immediate with queued persistence and rollback on errors.
 - [ ] Add restaurant accounting settings, promo codes, delivery/service/tax charges and bill-level UAE 5% VAT; verify discounted final totals.
