@@ -13,6 +13,7 @@ import {
   Plus,
   ChevronLeft,
   LogOut,
+  Minus,
   UtensilsCrossed,
   Wifi,
   X,
