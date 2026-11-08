@@ -1,6 +1,7 @@
 # Billing and fast ordering
 - [x] Implement visible minus controls, instant pending additions, accounting settings, promo codes and bill-level UAE VAT; eight billing/privacy tests passed.
-- [ ] Browser verification was interrupted when credits ended: end-to-end add/remove, promo, paid-cart cleanup and history readback remain untested. Build error fixed after interruption; await a fresh build confirmation.
+- [ ] Finish mobile review add/remove and rapid-tap testing; fix failures without changing menu design.
+- [ ] Verify non-demo promo discounts, bill-level UAE 5% VAT, paid-cart cleanup and staff history end to end.
 
 # Guest session privacy
 - [x] Bind guest requests to their visit; closed visits return no orders or cart and cannot add/submit into the next party's session. Verified non-demo QA close, fresh customer empty My orders, and direct old-session mutation denial after turnover.
