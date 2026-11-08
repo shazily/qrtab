@@ -109,6 +109,7 @@ function OrderView() {
   const entryCtx = { slug, branchId, tableId, token, visitId };
   const queryClient = useQueryClient();
   const [pendingAdds, setPendingAdds] = useState<Any[]>([]);
+  const [pendingRemovals, setPendingRemovals] = useState<{ id: string; menu_item_id: string }[]>([]);
   const [promoCode,setPromoCode] = useState("");
   const [promo,setPromo] = useState<Promo|null>(null);
   const previewPromo = useServerFn(previewGuestPromo);
@@ -173,6 +174,11 @@ function OrderView() {
     const existing=cart.find(l=>l.menu_item_id===pending.menu_item_id && (l.variant_name??null)===(pending.variant_name??null));
     if(existing) existing.quantity+=1; else cart.push({...pending,quantity:1});
   }
+  if (!state?.sessionClosed) for (const r of pendingRemovals) {
+    const line=cart.find(l=>l.menu_item_id===r.menu_item_id && l.quantity>0);
+    if(line) line.quantity-=1;
+  }
+  for (let i=cart.length-1;i>=0;i--) if(cart[i].quantity<=0) cart.splice(i,1);
   const submitted: Any[] = state?.submitted ?? [];
   const latestOrder: Any = submitted.reduce<Any>(
     (newest, order) =>
@@ -205,6 +211,20 @@ function OrderView() {
     onSettled: (_r,_e,_v,c) => setPendingAdds(p=>p.filter(l=>l.id!==c?.id)),
   });
   const promoMutation=useMutation({mutationFn:()=>previewPromo({data:{...ctx,code:promoCode}}),onSuccess:r=>{setPromo(r.promo);setError(null);},onError:(e:Error)=>{setPromo(null);setError(e.message);}});
+  // Removals share the add queue so they run after in-flight adds and always
+  // target the real persisted line; the badge updates instantly meanwhile.
+  const removeMutation = useMutation({
+    scope: { id: `guest-add-${visitId}` },
+    mutationFn: async (v: { menuItemId: string; rid: string }) => {
+      const cur = queryClient.getQueryData(["order-state", tableId, token, visitId]) as Any;
+      const line = (cur?.cart ?? []).find((l: Any) => l.menu_item_id === v.menuItemId && l.quantity > 0);
+      if (!line) return cur;
+      return setQty({ data: { ...ctx, orderItemId: line.id, quantity: line.quantity - 1 } });
+    },
+    onSuccess: async (r) => { if (r) await refresh(r); },
+    onError: (e: Error) => setError(e.message),
+    onSettled: (_r, _e, v) => setPendingRemovals(p => p.filter(x => x.id !== v.rid)),
+  });
   const qtyMutation = useMutation({
     mutationFn: (v: { orderItemId: string; quantity: number }) => setQty({ data: { ...ctx, ...v } }),
     onSuccess: refresh,
@@ -261,7 +281,13 @@ function OrderView() {
   const cartCount = cart.reduce((sum, l) => sum + l.quantity, 0);
   const cartItemIds = useMemo(() => new Set(cart.map((l) => l.menu_item_id)), [cart]);
   const cartLineFor = (itemId: string) => cart.find((l) => l.menu_item_id === itemId);
-  const removeOne = (item: Any) => { const line = cartLineFor(item.id); if (line) qtyMutation.mutate({ orderItemId: line.id, quantity: line.quantity - 1 }); };
+  const removeOne = (item: Any) => {
+    if (!cartLineFor(item.id)) return;
+    const rid = crypto.randomUUID();
+    setPendingRemovals(p => [...p, { id: rid, menu_item_id: item.id }]);
+    void queryClient.cancelQueries({ queryKey: ["order-state", tableId, token, visitId] });
+    removeMutation.mutate({ menuItemId: item.id, rid });
+  };
   const cartGroups = useMemo(() => {
     const set = new Set<string>();
     cart.forEach((l) => {
@@ -764,24 +790,45 @@ function ItemRow({
   onView?: () => void;
 }) {
   const notes = menuDishNotes(item.notes);
-  return (
-    <div className={`grid ${photo || item.image_url ? "grid-cols-[minmax(0,1fr)_7rem]" : "grid-cols-[minmax(0,1fr)_auto] items-center"} overflow-hidden rounded-2xl border bg-card shadow-sm transition-colors ${inCart > 0 ? "border-primary/50" : "border-border"}`}>
-      <div className="flex min-w-0 flex-col justify-between gap-2 p-4">
-        <button type="button" onClick={onView} className="min-w-0 text-left" aria-label={`View ${item.name} details`}>
-          <span className="block text-[15px] font-semibold leading-5">{item.name}{item.is_spicy && <span className="ml-1">🌶️</span>}{item.is_veg && <span className="ml-1 text-success">•</span>}</span>
-          {notes && <span className="mt-1 line-clamp-2 block text-xs text-muted-foreground">{notes}</span>}
+  const img = photo ?? item.image_url ?? null;
+  const stepper = (
+    <div
+      className={`flex h-11 items-center overflow-hidden rounded-full shadow-md transition-[width,background-color] duration-200 ease-out ${inCart > 0 ? "w-[7.5rem] bg-primary" : "w-11 bg-primary"}`}
+      role="group"
+      aria-label={inCart > 0 ? `${inCart} ${item.name} in your order` : undefined}
+    >
+      {inCart > 0 && (
+        <button type="button" onClick={(e) => { e.stopPropagation(); onRemove(); }} aria-label={`Remove one ${item.name}`}
+          className="grid size-11 shrink-0 place-items-center text-primary-foreground active:scale-90 transition-transform touch-manipulation">
+          <Minus className="size-4" strokeWidth={2.5} />
         </button>
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-sm font-semibold text-primary">{priceLabel}</span>
-          {inCart > 0 && <span className="inline-flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/10 p-1" role="status" aria-label={`${inCart} ${item.name} in your cart`}><Button type="button" size="icon" variant="ghost" aria-label={`Remove one ${item.name}`} className="size-10 rounded-lg" onClick={(e)=>{e.stopPropagation();onRemove();}}><Minus /></Button><span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary text-xl font-bold tabular-nums text-primary-foreground">{inCart}</span><span className="pr-2 text-xs font-medium text-primary">in cart</span></span>}
+      )}
+      {inCart > 0 && (
+        <span key={inCart} className="flex-1 text-center text-lg font-bold tabular-nums text-primary-foreground animate-in zoom-in-75 duration-150">{inCart}</span>
+      )}
+      <button type="button" disabled={busy} onClick={(e) => { e.stopPropagation(); onAdd(); }} aria-label={`Add ${item.name}`}
+        className="grid size-11 shrink-0 place-items-center text-primary-foreground active:scale-90 transition-transform touch-manipulation disabled:opacity-50">
+        <Plus className="size-5" strokeWidth={2.5} />
+      </button>
+    </div>
+  );
+  return (
+    <div className={`flex gap-4 rounded-3xl border bg-card p-3 transition-colors duration-200 ${inCart > 0 ? "border-primary/40 ring-1 ring-primary/15" : "border-border/70"}`}>
+      {img && (
+        <button type="button" onClick={onView} className="size-24 shrink-0 overflow-hidden rounded-2xl" aria-label={`View ${item.name} photo`} tabIndex={-1}>
+          <DishPhoto src={img} name={item.name} className="size-full" />
+        </button>
+      )}
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 py-1 pl-1">
+        <button type="button" onClick={onView} className="min-w-0 text-left" aria-label={`View ${item.name} details`}>
+          <span className="block font-editorial text-[17px] leading-snug tracking-tight text-foreground">{item.name}{item.is_spicy && <span className="ml-1 text-sm">🌶️</span>}{item.is_veg && <span className="ml-1.5 inline-block size-2 rounded-full bg-success align-middle" aria-label="Vegetarian" />}</span>
+          {notes && <span className="mt-1 line-clamp-2 block text-[13px] leading-5 text-muted-foreground">{notes}</span>}
+        </button>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[15px] font-semibold tabular-nums text-foreground">{priceLabel}</span>
+          {stepper}
         </div>
       </div>
-      {!(photo || item.image_url) ? <div className="pr-4"><Button size="icon" disabled={busy} onClick={onAdd} className="size-10 rounded-full shadow-md" aria-label={`Add ${item.name}`}><Plus /></Button></div> : <div className="relative">
-        <button type="button" onClick={onView} className="block size-full min-h-28" aria-label={`View ${item.name} photo`} tabIndex={-1}>
-          <DishPhoto src={photo ?? item.image_url ?? null} name={item.name} className="size-full min-h-28" />
-        </button>
-        <Button size="icon" disabled={busy} onClick={onAdd} className="absolute bottom-2 right-2 size-10 rounded-full shadow-md" aria-label={`Add ${item.name}`}><Plus /></Button>
-      </div>}
     </div>
   );
 }
