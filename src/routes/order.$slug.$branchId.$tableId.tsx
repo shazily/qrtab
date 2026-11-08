@@ -821,7 +821,7 @@ function ItemRow({
       )}
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 py-1 pl-1">
         <button type="button" onClick={onView} className="min-w-0 text-left" aria-label={`View ${item.name} details`}>
-          <span className="block font-display text-[17px] leading-snug tracking-tight text-foreground">{item.name}{item.is_spicy && <span className="ml-1 text-sm">🌶️</span>}{item.is_veg && <span className="ml-1.5 inline-block size-2 rounded-full bg-success align-middle" aria-label="Vegetarian" />}</span>
+          <span className="block font-editorial text-[17px] leading-snug tracking-tight text-foreground">{item.name}{item.is_spicy && <span className="ml-1 text-sm">🌶️</span>}{item.is_veg && <span className="ml-1.5 inline-block size-2 rounded-full bg-success align-middle" aria-label="Vegetarian" />}</span>
           {notes && <span className="mt-1 line-clamp-2 block text-[13px] leading-5 text-muted-foreground">{notes}</span>}
         </button>
         <div className="flex items-center justify-between gap-3">
