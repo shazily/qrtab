@@ -173,6 +173,11 @@ function OrderView() {
     const existing=cart.find(l=>l.menu_item_id===pending.menu_item_id && (l.variant_name??null)===(pending.variant_name??null));
     if(existing) existing.quantity+=1; else cart.push({...pending,quantity:1});
   }
+  if (!state?.sessionClosed) for (const r of pendingRemovals) {
+    const line=cart.find(l=>l.menu_item_id===r.menu_item_id && l.quantity>0);
+    if(line) line.quantity-=1;
+  }
+  for (let i=cart.length-1;i>=0;i--) if(cart[i].quantity<=0) cart.splice(i,1);
   const submitted: Any[] = state?.submitted ?? [];
   const latestOrder: Any = submitted.reduce<Any>(
     (newest, order) =>
@@ -205,6 +210,20 @@ function OrderView() {
     onSettled: (_r,_e,_v,c) => setPendingAdds(p=>p.filter(l=>l.id!==c?.id)),
   });
   const promoMutation=useMutation({mutationFn:()=>previewPromo({data:{...ctx,code:promoCode}}),onSuccess:r=>{setPromo(r.promo);setError(null);},onError:(e:Error)=>{setPromo(null);setError(e.message);}});
+  // Removals share the add queue so they run after in-flight adds and always
+  // target the real persisted line; the badge updates instantly meanwhile.
+  const removeMutation = useMutation({
+    scope: { id: `guest-add-${visitId}` },
+    mutationFn: async (v: { menuItemId: string; rid: string }) => {
+      const cur = queryClient.getQueryData(["order-state", tableId, token, visitId]) as Any;
+      const line = (cur?.cart ?? []).find((l: Any) => l.menu_item_id === v.menuItemId && l.quantity > 0);
+      if (!line) return cur;
+      return setQty({ data: { ...ctx, orderItemId: line.id, quantity: line.quantity - 1 } });
+    },
+    onSuccess: async (r) => { if (r) await refresh(r); },
+    onError: (e: Error) => setError(e.message),
+    onSettled: (_r, _e, v) => setPendingRemovals(p => p.filter(x => x.id !== v.rid)),
+  });
   const qtyMutation = useMutation({
     mutationFn: (v: { orderItemId: string; quantity: number }) => setQty({ data: { ...ctx, ...v } }),
     onSuccess: refresh,
@@ -261,7 +280,13 @@ function OrderView() {
   const cartCount = cart.reduce((sum, l) => sum + l.quantity, 0);
   const cartItemIds = useMemo(() => new Set(cart.map((l) => l.menu_item_id)), [cart]);
   const cartLineFor = (itemId: string) => cart.find((l) => l.menu_item_id === itemId);
-  const removeOne = (item: Any) => { const line = cartLineFor(item.id); if (line) qtyMutation.mutate({ orderItemId: line.id, quantity: line.quantity - 1 }); };
+  const removeOne = (item: Any) => {
+    if (!cartLineFor(item.id)) return;
+    const rid = crypto.randomUUID();
+    setPendingRemovals(p => [...p, { id: rid, menu_item_id: item.id }]);
+    void queryClient.cancelQueries({ queryKey: ["order-state", tableId, token, visitId] });
+    removeMutation.mutate({ menuItemId: item.id, rid });
+  };
   const cartGroups = useMemo(() => {
     const set = new Set<string>();
     cart.forEach((l) => {
