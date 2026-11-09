@@ -26,6 +26,7 @@ import { MenuSwipePanel } from "@/components/MenuSwipePanel";
 import { money } from "@/lib/money";
 import { calculateBill, defaultBilling, type Promo } from "@/lib/billing";
 import { BillSummary } from "@/components/BillSummary";
+import { applyCartChanges, matchingCartLine, type CartChange } from "@/lib/cart-changes";
 import { Input } from "@/components/ui/input";
 import { guestOrderNumber } from "@/lib/guest-order";
 import { optionalCourse, reviewedCartKey } from "@/lib/order-checkout";
@@ -109,7 +110,7 @@ function OrderView() {
   const entryCtx = { slug, branchId, tableId, token, visitId };
   const queryClient = useQueryClient();
   const [pendingAdds, setPendingAdds] = useState<Any[]>([]);
-  const [pendingRemovals, setPendingRemovals] = useState<{ id: string; menu_item_id: string }[]>([]);
+  const [pendingChanges, setPendingChanges] = useState<CartChange[]>([]);
   const [promoCode,setPromoCode] = useState("");
   const [promo,setPromo] = useState<Promo|null>(null);
   const previewPromo = useServerFn(previewGuestPromo);
@@ -137,7 +138,7 @@ function OrderView() {
   const stateQuery = useQuery({
     queryKey: ["order-state", tableId, token, visitId],
     queryFn: () => loadState({ data: ctx }),
-    enabled: !!contextQuery.data && pendingAdds.length === 0,
+    enabled: !!contextQuery.data && pendingAdds.length === 0 && pendingChanges.length === 0,
     // Poll quickly while staff approval is pending so the guest sees the decision live.
     refetchInterval: (q) => {
       const s = q.state.data as Any;
@@ -169,15 +170,12 @@ function OrderView() {
 
   const data = contextQuery.data as Any;
   const state = (stateQuery.data ?? data?.state) as Any;
-  const cart: Any[] = state?.sessionClosed ? [] : (state?.cart ?? []).map((l:Any)=>({...l}));
+  let cart: Any[] = state?.sessionClosed ? [] : (state?.cart ?? []).map((l:Any)=>({...l}));
   if (!state?.sessionClosed) for (const pending of pendingAdds) {
     const existing=cart.find(l=>l.menu_item_id===pending.menu_item_id && (l.variant_name??null)===(pending.variant_name??null));
     if(existing) existing.quantity+=1; else cart.push({...pending,quantity:1});
   }
-  if (!state?.sessionClosed) for (const r of pendingRemovals) {
-    const line=cart.find(l=>l.menu_item_id===r.menu_item_id && l.quantity>0);
-    if(line) line.quantity-=1;
-  }
+  if (!state?.sessionClosed) cart = applyCartChanges(cart, pendingChanges);
   for (let i=cart.length-1;i>=0;i--) if(cart[i].quantity<=0) cart.splice(i,1);
   const submitted: Any[] = state?.submitted ?? [];
   const latestOrder: Any = submitted.reduce<Any>(
@@ -210,26 +208,25 @@ function OrderView() {
     onError: (e: Error) => setError(e.message),
     onSettled: (_r,_e,_v,c) => setPendingAdds(p=>p.filter(l=>l.id!==c?.id)),
   });
-  const promoMutation=useMutation({mutationFn:()=>previewPromo({data:{...ctx,code:promoCode}}),onSuccess:r=>{setPromo(r.promo);setError(null);},onError:(e:Error)=>{setPromo(null);setError(e.message);}});
-  // Removals share the add queue so they run after in-flight adds and always
-  // target the real persisted line; the badge updates instantly meanwhile.
-  const removeMutation = useMutation({
-    scope: { id: `guest-add-${visitId}` },
-    mutationFn: async (v: { menuItemId: string; rid: string }) => {
-      const cur = queryClient.getQueryData(["order-state", tableId, token, visitId]) as Any;
-      const line = (cur?.cart ?? []).find((l: Any) => l.menu_item_id === v.menuItemId && l.quantity > 0);
-      if (!line) return cur;
-      return setQty({ data: { ...ctx, orderItemId: line.id, quantity: line.quantity - 1 } });
-    },
-    onSuccess: async (r) => { if (r) await refresh(r); },
-    onError: (e: Error) => setError(e.message),
-    onSettled: (_r, _e, v) => setPendingRemovals(p => p.filter(x => x.id !== v.rid)),
-  });
+  const promoRequest = useRef(0);
+  const promoMutation=useMutation({mutationFn:(v:{code:string;request:number})=>previewPromo({data:{...ctx,code:v.code}}),onSuccess:(r,v)=>{if(v.request===promoRequest.current){setPromo(r.promo);setError(null);}},onError:(e:Error,v)=>{if(v.request===promoRequest.current){setPromo(null);setError(e.message);}}});
+  // Review and menu edits share one queue and resolve persisted line IDs only
+  // when their turn arrives. Pending deltas keep every tap instant.
   const qtyMutation = useMutation({
-    mutationFn: (v: { orderItemId: string; quantity: number }) => setQty({ data: { ...ctx, ...v } }),
-    onSuccess: refresh,
+    scope: { id: `guest-add-${visitId}` },
+    mutationFn: async (v: CartChange) => {
+      const cur = queryClient.getQueryData(["order-state", tableId, token, visitId]) as Any;
+      const line = matchingCartLine<Any>(cur?.cart ?? [], v);
+      if (!line) return cur;
+      return setQty({ data: { ...ctx, orderItemId: line.id, quantity: Math.max(0, line.quantity + v.delta) } });
+    },
+    onMutate: v => { setPendingChanges(p => [...p, v]); void queryClient.cancelQueries({queryKey:["order-state",tableId,token,visitId]}); },
+    onSuccess: async (r, v) => { if (r) await refresh(r); setPendingChanges(p => p.filter(x => x.id !== v.id)); },
+    onError: (e: Error) => setError(e.message),
+    onSettled: (_r, _e, v) => setPendingChanges(p => p.filter(x => x.id !== v.id)),
   });
   const resetMutation = useMutation({
+    scope: { id: `guest-add-${visitId}` },
     mutationFn: () => reset({ data: ctx }),
     onSuccess: (r) => {
       refresh(r);
@@ -281,12 +278,13 @@ function OrderView() {
   const cartCount = cart.reduce((sum, l) => sum + l.quantity, 0);
   const cartItemIds = useMemo(() => new Set(cart.map((l) => l.menu_item_id)), [cart]);
   const cartLineFor = (itemId: string) => cart.find((l) => l.menu_item_id === itemId);
+  const changeQuantity = (line: Any, delta: number) => {
+    setError(null);
+    qtyMutation.mutate({id:crypto.randomUUID(),menu_item_id:line.menu_item_id,variant_name:line.variant_name??null,delta});
+  };
   const removeOne = (item: Any) => {
-    if (!cartLineFor(item.id)) return;
-    const rid = crypto.randomUUID();
-    setPendingRemovals(p => [...p, { id: rid, menu_item_id: item.id }]);
-    void queryClient.cancelQueries({ queryKey: ["order-state", tableId, token, visitId] });
-    removeMutation.mutate({ menuItemId: item.id, rid });
+    const line = cartLineFor(item.id);
+    if (line) changeQuantity(line, -1);
   };
   const cartGroups = useMemo(() => {
     const set = new Set<string>();
@@ -361,7 +359,7 @@ function OrderView() {
     setSummaryOpen(false);
     setShowLoyalty(false);
     setShowWaiter(false);
-    setPendingAdds([]);setPromo(null);setPromoCode("");
+    setPendingAdds([]);setPendingChanges([]);setPromo(null);setPromoCode("");promoRequest.current+=1;
   }, [state?.sessionClosed]);
 
   useEffect(() => {
@@ -554,21 +552,21 @@ function OrderView() {
                   <p className="text-xs opacity-60">{money(Number(l.unit_price))} each</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Button type="button" variant="outline" size="icon" aria-label={`Remove one ${l.item_name}`} disabled={qtyMutation.isPending || sendMutation.isPending} className="size-11 rounded-full" onClick={() => qtyMutation.mutate({ orderItemId: l.id, quantity: l.quantity - 1 })}>–</Button>
+                  <Button type="button" variant="outline" size="icon" aria-label={`Remove one ${l.item_name}`} disabled={sendMutation.isPending} className="size-11 rounded-full" onClick={() => changeQuantity(l, -1)}>–</Button>
                   <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-primary text-lg font-bold tabular-nums text-primary-foreground">{l.quantity}</span>
-                  <Button type="button" size="icon" aria-label={`Add one ${l.item_name}`} disabled={qtyMutation.isPending || sendMutation.isPending} className="size-11 rounded-full" style={{ backgroundColor: accent }} onClick={() => qtyMutation.mutate({ orderItemId: l.id, quantity: l.quantity + 1 })}><Plus className="h-4 w-4" /></Button>
+                  <Button type="button" size="icon" aria-label={`Add one ${l.item_name}`} disabled={sendMutation.isPending} className="size-11 rounded-full" style={{ backgroundColor: accent }} onClick={() => changeQuantity(l, 1)}><Plus className="h-4 w-4" /></Button>
                 </div>
               </div>
             ))}
           </div>
           {!skipExtras && checkoutExtras.length > 0 && <section className="mt-4 border-t border-border pt-3"><div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Drinks, dessert or coffee?</h3><Button variant="ghost" className="h-11" onClick={() => setSkipExtras(true)}>Skip extras</Button></div><div className="space-y-2">{checkoutExtras.map((item) => <div key={item.id} className="flex items-center gap-3"><div className="min-w-0 flex-1"><p className="text-sm font-medium">{item.name}</p><p className="text-xs text-muted-foreground">{priceLabel(item)}</p></div><Button variant="outline" size="icon" className="size-11 shrink-0" aria-label={`Add ${item.name} to order`} disabled={addMutation.isPending || sendMutation.isPending} onClick={() => onAddTap(item)}><Plus className="size-4" /></Button></div>)}</div></section>}
-          <div className="my-4 flex gap-2"><Input aria-label="Promo code" placeholder="Promo code" value={promoCode} onChange={e=>{setPromoCode(e.target.value);setPromo(null);}} /><Button variant="outline" disabled={promoMutation.isPending || pendingAdds.length>0 || !promoCode.trim()} onClick={()=>promoMutation.mutate()}>Apply</Button>{promo && <Button variant="ghost" onClick={()=>{setPromo(null);setPromoCode("");}}>Remove</Button>}</div>
+          <div className="my-4 flex gap-2"><Input aria-label="Promo code" placeholder="Promo code" value={promoCode} onChange={e=>{promoRequest.current+=1;setPromoCode(e.target.value);setPromo(null);}} /><Button variant="outline" disabled={promoMutation.isPending || pendingAdds.length>0 || pendingChanges.length>0 || !promoCode.trim()} onClick={()=>promoMutation.mutate({code:promoCode,request:++promoRequest.current})}>Apply</Button>{promo && <Button variant="ghost" onClick={()=>{promoRequest.current+=1;setPromo(null);setPromoCode("");}}>Remove</Button>}</div>
           <BillSummary bill={cartBill} />
           <p className="mt-4 text-sm text-muted-foreground">Your waiter will approve this order before it reaches the kitchen.</p>
           {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
           <div className="mt-4 flex items-center justify-between border-t border-[#F0EBE1] pt-4">
             <div><p className="text-xs opacity-60">Total</p><p className="text-xl font-semibold" style={{ color: accent }}>{money(cartBill.total)}</p></div>
-            <Button type="button" className="h-11 px-4" disabled={!cartCount || sendMutation.isPending || qtyMutation.isPending || addMutation.isPending || pendingAdds.length>0 || promoMutation.isPending} onClick={() => sendMutation.mutate(reviewedCartKey(cart))}>{sendMutation.isPending ? "Sending…" : "Confirm & send"}</Button>
+            <Button type="button" className="h-11 px-4" disabled={!cartCount || sendMutation.isPending || qtyMutation.isPending || addMutation.isPending || pendingAdds.length>0 || pendingChanges.length>0 || promoMutation.isPending || resetMutation.isPending} onClick={() => sendMutation.mutate(reviewedCartKey(cart))}>{sendMutation.isPending ? "Sending…" : "Confirm & send"}</Button>
           </div>
         </Sheet>
       )}
