@@ -1,7 +1,8 @@
 # Billing and fast ordering
 - [x] Implement visible minus controls, instant pending additions, accounting settings, promo codes and bill-level UAE VAT; eight billing/privacy tests passed.
-- [ ] Finish mobile review add/remove and rapid-tap testing; fix failures without changing menu design.
-- [ ] Verify non-demo promo discounts, bill-level UAE 5% VAT, paid-cart cleanup and staff history end to end.
+- [x] Fixed review edits to share the menu add queue, use instant deltas and resolve persisted variant lines; verified rapid plus/minus under delayed requests, removal to zero and variant edits on a 390px phone viewport without menu-design changes.
+- [x] Verified non-demo QA fixed/percentage promos, invalid-code rejection, late promo-response discard and bill-level UAE 5% VAT: AED 32 less AED 3.20 discount plus AED 1.44 VAT = AED 30.24, matching guest orders, front desk and saved bill.
+- [x] Closed the QA paid table with an unfinished coffee cart; confirmed ended-visit screen, empty new-guest cart/My orders, deleted draft lines and preserved submitted dishes/bill/closure timeline in staff history. Twelve regression tests pass; preview build OK. Not published.
 
 # Guest session privacy
 - [x] Bind guest requests to their visit; closed visits return no orders or cart and cannot add/submit into the next party's session. Verified non-demo QA close, fresh customer empty My orders, and direct old-session mutation denial after turnover.

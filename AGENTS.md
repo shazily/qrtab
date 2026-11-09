@@ -34,6 +34,7 @@
 - Guest submission validates a reviewed-cart fingerprint and always enters pending approval; the database guards origin and approval transitions, while role-checked staff entry remains direct-to-kitchen.
 - Bill charges and validated tenant promo codes are captured server-side at submission; shared bill summaries preserve historical snapshots, and closed sessions atomically clear only unfinished guest cart lines.
 - Guest additions render immediately as pending increments, persist serially and reconcile with server state; submission waits for persistence and failed increments roll back.
+- Guest review and menu quantity changes share the addition queue and resolve variant-specific persisted lines at execution, so rapid taps cannot send stale quantities or optimistic IDs.
 
 - Orders separate fulfillment and delivery platform from authenticated source; off-premise sessions use an internal dispatch station, excluded from floor occupancy, guest access and printable QR setup.
 - Delivery analytics count channel demand separately from accepted dish-value sales, excluding cancelled/unavailable lines; automatic imports require approved tenant-authorized integrations, never simulated connections.
