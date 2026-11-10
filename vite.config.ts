@@ -9,7 +9,7 @@ import { loadEnv } from "vite";
 import path from "node:path";
 
 // Server secrets stay in process.env; the preset still injects only VITE_*.
-Object.assign(process.env, loadEnv(process.env.NODE_ENV || "development", process.cwd(), ""));
+Object.assign(process.env, loadEnv(process.env['NODE_ENV'] || "development", process.cwd(), ""));
 
 export default defineConfig({
   vite: {
