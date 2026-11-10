@@ -39,3 +39,4 @@
 - Orders separate fulfillment and delivery platform from authenticated source; off-premise sessions use an internal dispatch station, excluded from floor occupancy, guest access and printable QR setup.
 - Delivery analytics count channel demand separately from accepted dish-value sales, excluding cancelled/unavailable lines; automatic imports require approved tenant-authorized integrations, never simulated connections.
 - Shared transition feedback reports completed setup steps, never timer-generated percentages; router pending minimums stay zero so feedback cannot delay navigation.
+- App emails use the managed server-only template sender and self-authenticated /lovable/ preview routes; keep delivery, suppression and unsubscribe handling managed, without application queues or email tables.

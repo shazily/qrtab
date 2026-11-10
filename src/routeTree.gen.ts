@@ -31,6 +31,7 @@ import { Route as AuthenticatedFrontDeskRestaurantIdBranchIdRouteImport } from '
 import { Route as AuthenticatedKitchenRestaurantIdBranchIdRouteImport } from './routes/_authenticated/kitchen.$restaurantId.$branchId'
 import { Route as AuthenticatedOrdersRestaurantIdBranchIdRouteImport } from './routes/_authenticated/orders.$restaurantId.$branchId'
 import { Route as AuthenticatedWaiterRestaurantIdBranchIdRouteImport } from './routes/_authenticated/waiter.$restaurantId.$branchId'
+import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as OrderSlugBranchIdTableIdRouteImport } from './routes/order.$slug.$branchId.$tableId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -158,6 +159,12 @@ const AuthenticatedWaiterRestaurantIdBranchIdRoute =
     path: '/waiter/$restaurantId/$branchId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const LovableEmailTransactionalPreviewRoute =
+  LovableEmailTransactionalPreviewRouteImport.update({
+    id: '/lovable/email/transactional/preview',
+    path: '/lovable/email/transactional/preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const OrderSlugBranchIdTableIdRoute =
   OrderSlugBranchIdTableIdRouteImport.update({
     id: '/order/$slug/$branchId/$tableId',
@@ -186,6 +193,7 @@ export interface FileRoutesByFullPath {
   '/kitchen/$restaurantId/$branchId': typeof AuthenticatedKitchenRestaurantIdBranchIdRoute
   '/orders/$restaurantId/$branchId': typeof AuthenticatedOrdersRestaurantIdBranchIdRoute
   '/waiter/$restaurantId/$branchId': typeof AuthenticatedWaiterRestaurantIdBranchIdRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/order/$slug/$branchId/$tableId': typeof OrderSlugBranchIdTableIdRoute
   '/admin/$restaurantId/': typeof AuthenticatedAdminRestaurantIdIndexRoute
 }
@@ -209,6 +217,7 @@ export interface FileRoutesByTo {
   '/kitchen/$restaurantId/$branchId': typeof AuthenticatedKitchenRestaurantIdBranchIdRoute
   '/orders/$restaurantId/$branchId': typeof AuthenticatedOrdersRestaurantIdBranchIdRoute
   '/waiter/$restaurantId/$branchId': typeof AuthenticatedWaiterRestaurantIdBranchIdRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/order/$slug/$branchId/$tableId': typeof OrderSlugBranchIdTableIdRoute
   '/admin/$restaurantId': typeof AuthenticatedAdminRestaurantIdIndexRoute
 }
@@ -235,6 +244,7 @@ export interface FileRoutesById {
   '/_authenticated/kitchen/$restaurantId/$branchId': typeof AuthenticatedKitchenRestaurantIdBranchIdRoute
   '/_authenticated/orders/$restaurantId/$branchId': typeof AuthenticatedOrdersRestaurantIdBranchIdRoute
   '/_authenticated/waiter/$restaurantId/$branchId': typeof AuthenticatedWaiterRestaurantIdBranchIdRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/order/$slug/$branchId/$tableId': typeof OrderSlugBranchIdTableIdRoute
   '/_authenticated/admin/$restaurantId/': typeof AuthenticatedAdminRestaurantIdIndexRoute
 }
@@ -261,6 +271,7 @@ export interface FileRouteTypes {
     | '/kitchen/$restaurantId/$branchId'
     | '/orders/$restaurantId/$branchId'
     | '/waiter/$restaurantId/$branchId'
+    | '/lovable/email/transactional/preview'
     | '/order/$slug/$branchId/$tableId'
     | '/admin/$restaurantId/'
   fileRoutesByTo: FileRoutesByTo
@@ -284,6 +295,7 @@ export interface FileRouteTypes {
     | '/kitchen/$restaurantId/$branchId'
     | '/orders/$restaurantId/$branchId'
     | '/waiter/$restaurantId/$branchId'
+    | '/lovable/email/transactional/preview'
     | '/order/$slug/$branchId/$tableId'
     | '/admin/$restaurantId'
   id:
@@ -309,6 +321,7 @@ export interface FileRouteTypes {
     | '/_authenticated/kitchen/$restaurantId/$branchId'
     | '/_authenticated/orders/$restaurantId/$branchId'
     | '/_authenticated/waiter/$restaurantId/$branchId'
+    | '/lovable/email/transactional/preview'
     | '/order/$slug/$branchId/$tableId'
     | '/_authenticated/admin/$restaurantId/'
   fileRoutesById: FileRoutesById
@@ -319,6 +332,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   DemoRoute: typeof DemoRoute
   RSlugRoute: typeof RSlugRoute
+  LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
   OrderSlugBranchIdTableIdRoute: typeof OrderSlugBranchIdTableIdRoute
 }
 
@@ -478,6 +492,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWaiterRestaurantIdBranchIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/lovable/email/transactional/preview': {
+      id: '/lovable/email/transactional/preview'
+      path: '/lovable/email/transactional/preview'
+      fullPath: '/lovable/email/transactional/preview'
+      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/order/$slug/$branchId/$tableId': {
       id: '/order/$slug/$branchId/$tableId'
       path: '/order/$slug/$branchId/$tableId'
@@ -564,6 +585,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   DemoRoute: DemoRoute,
   RSlugRoute: RSlugRoute,
+  LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
   OrderSlugBranchIdTableIdRoute: OrderSlugBranchIdTableIdRoute,
 }
 export const routeTree = rootRouteImport
