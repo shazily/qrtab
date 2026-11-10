@@ -7,6 +7,7 @@ import { ArrowRight, ChartNoAxesColumn, ChefHat, ClipboardList, QrCode, ShieldCh
 import { getDemoTable } from "@/lib/customer.functions";
 import { PublicShell } from "@/components/PublicChrome";
 import { Button } from "@/components/ui/button";
+import { TransitionLoading } from "@/components/TransitionLoading";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import browsePhoto from "@/assets/browse-editorial.jpg";
 import orderPhoto from "@/assets/order-editorial.jpg";
@@ -35,7 +36,7 @@ const features = [
 
 function Landing() {
   const fetchDemo = useServerFn(getDemoTable);
-  const { data: demo } = useQuery({ queryKey: ["demo-table"], queryFn: () => fetchDemo() });
+  const { data: demo, isError: demoError, refetch: retryDemo } = useQuery({ queryKey: ["demo-table"], queryFn: () => fetchDemo() });
   const [qrOpen, setQrOpen] = useState(false);
   const demoUrl = demo && typeof window !== "undefined" ? `${window.location.origin}/order/${demo.slug}/${demo.branchId}/${demo.tableId}?token=${demo.token}` : "";
   const stories = [
@@ -84,7 +85,7 @@ function Landing() {
           <DialogTitle className="font-editorial text-2xl">Take a seat</DialogTitle>
           <DialogDescription>Scan to open the Daily Restaurant demo menu, or enter directly.</DialogDescription>
         </DialogHeader>
-        <div className="mx-auto bg-card p-3">{demoUrl ? <QRCodeSVG value={demoUrl} size={180} level="M" /> : <QrCode className="size-44 text-muted-foreground" />}</div>
+        {demoError ? <div className="py-4 text-center"><p className="mb-3 text-sm text-muted-foreground">The demo couldn't load. Let's try again.</p><Button variant="outline" onClick={() => void retryDemo()}>Try again</Button></div> : !demo ? <TransitionLoading compact detail="Finding your demo table" /> : <div className="mx-auto bg-card p-3"><QRCodeSVG value={demoUrl} size={180} level="M" /></div>}
         {demo && <Button asChild className="h-12 w-full bg-editorial-ink text-editorial-paper hover:bg-editorial-ink/90"><Link to="/order/$slug/$branchId/$tableId" params={{ slug: demo.slug, branchId: demo.branchId, tableId: demo.tableId }} search={{ token: demo.token }}>Enter without QR <ArrowRight /></Link></Button>}
       </DialogContent>
     </Dialog>

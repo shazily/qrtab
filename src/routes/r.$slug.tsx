@@ -8,6 +8,7 @@ import { getRestaurantHome } from "@/lib/public.functions";
 import { RestaurantCredit } from "@/components/PublicChrome";
 import { SOCIAL_PLATFORMS } from "@/lib/customer-feedback";
 import { CategoryPhotos } from "@/components/CategoryPhotos";
+import { TransitionLoading } from "@/components/TransitionLoading";
 import { money } from "@/lib/money";
 import { MenuNavigator } from "@/components/MenuNavigator";
 import { matchesMenuSearch, populatedCategories, menuDishNotes, MENU_PRICE_NOTICE } from "@/lib/menu-browsing";
@@ -72,7 +73,7 @@ function RestaurantHome() {
   }
 
   if (q.isLoading) {
-    return <div className="grid min-h-screen place-items-center bg-background text-sm text-foreground">Loading menu…</div>;
+    return <TransitionLoading detail="Fetching the restaurant menu" />;
   }
   if (q.isError || !restaurant) {
     return (
