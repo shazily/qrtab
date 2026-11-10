@@ -1,15 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { test } from "node:test";
+import { strict as assert } from "node:assert";
 import { loadingProgress } from "./loading-progress";
 
-describe("loading progress follows completed steps", () => {
-  it("stays at zero until a step finishes", () => {
-    expect(loadingProgress(0, 2)).toBe(0);
-  });
-  it("reports half of the two guest setup steps after visit creation", () => {
-    expect(loadingProgress(1, 2)).toBe(50);
-  });
-  it("only reaches 100 when all steps finish", () => {
-    expect(loadingProgress(2, 2)).toBe(100);
-    expect(loadingProgress(1, 2)).toBeLessThan(100);
-  });
+test("progress stays at zero until a step finishes", () => {
+  assert.equal(loadingProgress(0, 2), 0);
+});
+test("progress reports half of the two guest setup steps after visit creation", () => {
+  assert.equal(loadingProgress(1, 2), 50);
+});
+test("progress only reaches 100 when all steps finish", () => {
+  assert.equal(loadingProgress(2, 2), 100);
+  assert.ok(loadingProgress(1, 2) < 100);
 });

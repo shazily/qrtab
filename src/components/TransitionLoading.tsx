@@ -30,7 +30,7 @@ export function TransitionLoading({ completed = 0, total = 1, compact = false, d
       <h2 className="min-h-16 font-editorial text-2xl leading-8">{messages[message]}</h2>
       <p className="mt-3 text-xs text-muted-foreground">{detail}</p>
       <div className="mt-5 flex items-center justify-between text-xs text-muted-foreground"><span>Setup complete</span><span className="font-semibold tabular-nums text-foreground">{percent}%</span></div>
-      <progress aria-label="Setup progress" value={percent} max={100} className="mt-2 h-1.5 w-full overflow-hidden rounded-full accent-primary" />
+      <progress aria-label="Setup progress" value={percent} max={100} className="mt-2 h-1.5 w-full appearance-none overflow-hidden rounded-full bg-muted accent-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary [&::-moz-progress-bar]:bg-primary" />
     </div>
   </div>;
 }
