@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { RestaurantCredit } from "@/components/PublicChrome";
 import { CategoryPhotos } from "@/components/CategoryPhotos";
 import { GuestOrders } from "@/components/GuestOrders";
+import { TransitionLoading } from "@/components/TransitionLoading";
 import { MenuSwipePanel } from "@/components/MenuSwipePanel";
 import { money } from "@/lib/money";
 import { calculateBill, defaultBilling, type Promo } from "@/lib/billing";
@@ -394,7 +395,7 @@ function OrderView() {
     else void addItem(item);
   }
 
-  if (!visitId || contextQuery.isLoading) return <CenterMessage>Loading your table…</CenterMessage>;
+  if (!visitId || contextQuery.isLoading) return <TransitionLoading completed={visitId ? 1 : 0} total={2} detail={visitId ? "Opening your table and menu" : "Starting your private table visit"} />;
   if (contextQuery.error || !data)
     return (
       <CenterMessage>
