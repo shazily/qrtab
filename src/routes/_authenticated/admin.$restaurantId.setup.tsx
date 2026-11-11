@@ -593,7 +593,7 @@ function MenuTab({
                             categoryId: i.category_id ?? null,
                             name: i.name,
                             basePrice: Number(i.base_price),
-                            notes: i.notes ?? "",
+                            notes: v.description,
                             groupTag: i.group_tag ?? "",
                             isSpicy: i.is_spicy,
                             isVeg: i.is_veg,
@@ -645,9 +645,10 @@ function DishDetailsForm({
   onSave,
 }: {
   item: Any;
-  onSave: (v: { imageUrl: string; ingredients: string; preparation: string }) => void;
+  onSave: (v: { imageUrl: string; description: string; ingredients: string; preparation: string }) => void;
 }) {
   const [imageUrl, setImageUrl] = useState(item.image_url ?? "");
+  const [description, setDescription] = useState(item.notes ?? "");
   const [ingredients, setIngredients] = useState(item.ingredients ?? "");
   const [preparation, setPreparation] = useState(item.preparation ?? "");
   return (
@@ -655,11 +656,11 @@ function DishDetailsForm({
       className="space-y-2 border-t border-slate-100 px-3 py-3"
       onSubmit={(e) => {
         e.preventDefault();
-        onSave({ imageUrl, ingredients, preparation });
+        onSave({ imageUrl, description, ingredients, preparation });
       }}
     >
       <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-        Guest-facing dish details (photo, ingredients, preparation)
+        Guest-facing dish details (photo, description, ingredients, preparation)
       </p>
       <Field label="Photo URL">
         <input
@@ -667,6 +668,16 @@ function DishDetailsForm({
           placeholder="https://…"
           value={imageUrl}
           onChange={(e) => setImageUrl(e.target.value)}
+        />
+      </Field>
+      {imageUrl && <img src={imageUrl} alt="" className="h-24 w-32 rounded-lg object-cover" />}
+      <Field label="Description">
+        <textarea
+          className={input}
+          rows={2}
+          placeholder="Smoky, tender chicken pieces served with mint chutney…"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
         />
       </Field>
       <Field label="Ingredients">

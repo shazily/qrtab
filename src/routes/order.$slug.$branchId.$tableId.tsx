@@ -17,6 +17,8 @@ import {
   UtensilsCrossed,
   Wifi,
   X,
+  ChevronRight as DetailsChevron,
+  Clock3 as PrepClock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RestaurantCredit } from "@/components/PublicChrome";
@@ -487,7 +489,7 @@ function OrderView() {
               key={i.id}
               item={i}
               accent={accent}
-              photo={i.image_url || null}
+              photo={i.image_url || categoryPhoto(i.category_id)}
               priceLabel={priceLabel(i)}
               inCart={cart.filter((l) => l.menu_item_id === i.id).reduce((s, l) => s + l.quantity, 0)}
               onAdd={() => onAddTap(i)}
@@ -600,36 +602,34 @@ function OrderView() {
             return (
               <div>
                 {photo && (
-                  <img
-                    src={photo}
-                    alt={String(dishDetail.name)}
-                    className="h-48 w-full rounded-2xl object-cover"
-                  />
+                  <div className="relative -mx-5 -mt-3 mb-4 overflow-hidden">
+                    <img src={photo} alt={String(dishDetail.name)} className="aspect-[4/3] w-full object-cover" />
+                    {!dishDetail.image_url && category && <span className="absolute bottom-3 left-3 rounded-full bg-card/90 px-2.5 py-1 text-[11px] font-medium text-foreground backdrop-blur-sm">{category.name} · representative photo</span>}
+                  </div>
                 )}
-                <div className="mt-3 flex items-center justify-between gap-3">
-                  <p className="text-lg font-semibold" style={{ color: accent }}>
-                    {priceLabel(dishDetail)}
-                  </p>
-                  <div className="flex gap-1 text-xs">
-                    {dishDetail.is_veg && <span className="rounded-full bg-green-100 px-2 py-1 text-green-800">Vegetarian</span>}
-                    {dishDetail.is_spicy && <span className="rounded-full bg-red-100 px-2 py-1 text-red-800">Spicy</span>}
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-xl font-semibold tabular-nums text-foreground">{priceLabel(dishDetail)}</p>
+                  <div className="flex flex-wrap justify-end gap-1.5 text-xs">
+                    {dishDetail.prep_minutes ? <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-muted-foreground"><PrepClock className="size-3" aria-hidden="true" />{dishDetail.prep_minutes} min</span> : null}
+                    {dishDetail.is_veg && <span className="rounded-full bg-success/15 px-2.5 py-1 text-success">Vegetarian</span>}
+                    {dishDetail.is_spicy && <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-destructive">Spicy</span>}
                   </div>
                 </div>
-                {notes && <p className="mt-3 text-sm opacity-80">{notes}</p>}
+                {notes && <p className="mt-3 font-editorial text-base leading-relaxed text-foreground/85">{notes}</p>}
                 {dishDetail.ingredients && (
-                  <div className="mt-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] opacity-60">Ingredients</p>
-                    <p className="mt-1 text-sm opacity-80">{dishDetail.ingredients}</p>
+                  <div className="mt-4 rounded-2xl bg-muted/60 p-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Ingredients</p>
+                    <p className="mt-1 text-sm leading-6 text-foreground">{dishDetail.ingredients}</p>
                   </div>
                 )}
                 {dishDetail.preparation && (
-                  <div className="mt-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] opacity-60">How it's prepared</p>
-                    <p className="mt-1 text-sm opacity-80">{dishDetail.preparation}</p>
+                  <div className="mt-3 rounded-2xl bg-muted/60 p-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">How it's prepared</p>
+                    <p className="mt-1 text-sm leading-6 text-foreground">{dishDetail.preparation}</p>
                   </div>
                 )}
-                {!notes && !dishDetail.ingredients && !dishDetail.preparation && !photo && (
-                  <p className="mt-3 text-sm opacity-60">The restaurant hasn't added details for this dish yet.</p>
+                {!notes && !dishDetail.ingredients && !dishDetail.preparation && (
+                  <p className="mt-3 text-sm text-muted-foreground">{category ? `From our ${category.name} selection. ` : ""}Ask your waiter about ingredients, allergens or how it's prepared.</p>
                 )}
                 <Button
                   type="button"
@@ -814,14 +814,16 @@ function ItemRow({
   return (
     <div className={`flex gap-4 rounded-3xl border bg-card p-3 transition-colors duration-200 ${inCart > 0 ? "border-primary/40 ring-1 ring-primary/15" : "border-border/70"}`}>
       {img && (
-        <button type="button" onClick={onView} className="size-24 shrink-0 overflow-hidden rounded-2xl" aria-label={`View ${item.name} photo`} tabIndex={-1}>
-          <DishPhoto src={img} name={item.name} className="size-full" />
+        <button type="button" onClick={onView} className="group relative size-24 shrink-0 overflow-hidden rounded-2xl" aria-label={`View ${item.name} photo and details`}>
+          <DishPhoto src={img} name={item.name} className="size-full transition-transform duration-300 group-active:scale-95" />
+          <span className="absolute inset-x-1.5 bottom-1.5 rounded-full bg-card/90 py-0.5 text-center text-[10px] font-semibold uppercase tracking-wider text-foreground backdrop-blur-sm">View</span>
         </button>
       )}
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 py-1 pl-1">
         <button type="button" onClick={onView} className="min-w-0 text-left" aria-label={`View ${item.name} details`}>
           <span className="block font-editorial text-[17px] leading-snug tracking-tight text-foreground">{item.name}{item.is_spicy && <span className="ml-1 text-sm">🌶️</span>}{item.is_veg && <span className="ml-1.5 inline-block size-2 rounded-full bg-success align-middle" aria-label="Vegetarian" />}</span>
           {notes && <span className="mt-1 line-clamp-2 block text-[13px] leading-5 text-muted-foreground">{notes}</span>}
+          <span className="mt-1.5 inline-flex items-center gap-0.5 text-xs font-semibold text-primary">Details<DetailsChevron className="size-3.5" aria-hidden="true" /></span>
         </button>
         <div className="flex items-center justify-between gap-3">
           <span className="text-[15px] font-semibold tabular-nums text-foreground">{priceLabel}</span>
