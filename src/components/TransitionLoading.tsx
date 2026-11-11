@@ -34,3 +34,12 @@ export function TransitionLoading({ completed = 0, total = 1, compact = false, d
     </div>
   </div>;
 }
+/** Calm, information-first loader for staff workspaces (no whimsy, no fake progress). */
+export function StaffLoading({ detail = "Loading your workspace" }: { detail?: string }) {
+  return <div className="grid min-h-[60dvh] place-items-center bg-background px-6 text-foreground">
+    <div className="flex items-center gap-3 text-sm text-muted-foreground" role="status" aria-live="polite" aria-busy="true">
+      <LoaderCircle className="size-5 text-primary motion-safe:animate-spin" aria-hidden="true" />
+      <span>{detail}…</span>
+    </div>
+  </div>;
+}
