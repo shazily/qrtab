@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
+import { DishPhotoPicker } from "@/components/DishPhotoPicker";
 import { Button } from "@/components/ui/button";
 import { money } from "@/lib/money";
 import { AccountingSettings } from "@/components/AccountingSettings";
@@ -584,6 +585,7 @@ function MenuTab({
                 {detailsItem === i.id && (
                   <DishDetailsForm
                     item={i}
+                    restaurantId={restaurantId}
                     onSave={(v) =>
                       run(() =>
                         saveIt({
@@ -642,9 +644,11 @@ function MenuTab({
 
 function DishDetailsForm({
   item,
+  restaurantId,
   onSave,
 }: {
   item: Any;
+  restaurantId: string;
   onSave: (v: { imageUrl: string; description: string; ingredients: string; preparation: string }) => void;
 }) {
   const [imageUrl, setImageUrl] = useState(item.image_url ?? "");
@@ -671,6 +675,7 @@ function DishDetailsForm({
         />
       </Field>
       {imageUrl && <img src={imageUrl} alt="" className="h-24 w-32 rounded-lg object-cover" />}
+      <DishPhotoPicker restaurantId={restaurantId} dishName={item.name} onPick={setImageUrl} />
       <Field label="Description">
         <textarea
           className={input}

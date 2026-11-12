@@ -48,8 +48,7 @@ function Landing() {
     <main className="flex-1 bg-editorial-paper text-editorial-ink">
       <section className="mx-auto max-w-6xl px-5 pb-8 pt-8 sm:px-6 md:pt-12">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 border-b border-border pb-6">
-          <div className="min-w-0"><p className="text-xs text-muted-foreground">A little more hospitality.</p><h1 className="mt-2 font-editorial text-4xl sm:text-5xl">TableQR</h1></div>
-          <p className="max-w-40 text-right text-xs leading-5 text-muted-foreground sm:max-w-none sm:text-sm">From the first look<br />to the last bite.</p>
+          <h1 className="col-span-2 font-editorial text-4xl sm:text-5xl">QR menus, table ordering.</h1>
         </div>
         <div className="flex snap-x snap-mandatory divide-x divide-border overflow-x-auto [scrollbar-width:none] md:grid md:grid-cols-3">
           {stories.map((story) => <section key={story.title} className="relative w-[88%] shrink-0 snap-start px-3 py-6 sm:px-6 md:w-auto">
