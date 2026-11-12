@@ -37,7 +37,7 @@ export const searchDishPhotos = createServerFn({ method: "POST" })
         .flatMap((p) => {
           const info = p.imageinfo?.[0];
           if (!info || !/^image\/(jpeg|png|webp)$/.test(info.mime ?? "")) return [];
-          const artist = (info.extmetadata?.Artist?.value ?? "").replace(/<[^>]+>/g, "").trim();
+          const artist = (info.extmetadata?.["Artist"]?.value ?? "").replace(/<[^>]+>/g, "").trim();
           return [{ url: info.thumburl ?? info.url, thumb: info.thumburl ?? info.url, credit: artist || "Wikimedia Commons", source: info.descriptionurl ?? info.url }];
         });
       return { photos, error: null as string | null };
