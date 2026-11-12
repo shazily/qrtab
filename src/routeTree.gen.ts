@@ -31,6 +31,7 @@ import { Route as AuthenticatedFrontDeskRestaurantIdBranchIdRouteImport } from '
 import { Route as AuthenticatedKitchenRestaurantIdBranchIdRouteImport } from './routes/_authenticated/kitchen.$restaurantId.$branchId'
 import { Route as AuthenticatedOrdersRestaurantIdBranchIdRouteImport } from './routes/_authenticated/orders.$restaurantId.$branchId'
 import { Route as AuthenticatedWaiterRestaurantIdBranchIdRouteImport } from './routes/_authenticated/waiter.$restaurantId.$branchId'
+import { Route as ApiPublicMenuImageSplatRouteImport } from './routes/api/public/menu-image.$'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as OrderSlugBranchIdTableIdRouteImport } from './routes/order.$slug.$branchId.$tableId'
 
@@ -159,6 +160,11 @@ const AuthenticatedWaiterRestaurantIdBranchIdRoute =
     path: '/waiter/$restaurantId/$branchId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicMenuImageSplatRoute = ApiPublicMenuImageSplatRouteImport.update({
+  id: '/api/public/menu-image/$',
+  path: '/api/public/menu-image/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LovableEmailTransactionalPreviewRoute =
   LovableEmailTransactionalPreviewRouteImport.update({
     id: '/lovable/email/transactional/preview',
@@ -193,6 +199,7 @@ export interface FileRoutesByFullPath {
   '/kitchen/$restaurantId/$branchId': typeof AuthenticatedKitchenRestaurantIdBranchIdRoute
   '/orders/$restaurantId/$branchId': typeof AuthenticatedOrdersRestaurantIdBranchIdRoute
   '/waiter/$restaurantId/$branchId': typeof AuthenticatedWaiterRestaurantIdBranchIdRoute
+  '/api/public/menu-image/$': typeof ApiPublicMenuImageSplatRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/order/$slug/$branchId/$tableId': typeof OrderSlugBranchIdTableIdRoute
   '/admin/$restaurantId/': typeof AuthenticatedAdminRestaurantIdIndexRoute
@@ -217,6 +224,7 @@ export interface FileRoutesByTo {
   '/kitchen/$restaurantId/$branchId': typeof AuthenticatedKitchenRestaurantIdBranchIdRoute
   '/orders/$restaurantId/$branchId': typeof AuthenticatedOrdersRestaurantIdBranchIdRoute
   '/waiter/$restaurantId/$branchId': typeof AuthenticatedWaiterRestaurantIdBranchIdRoute
+  '/api/public/menu-image/$': typeof ApiPublicMenuImageSplatRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/order/$slug/$branchId/$tableId': typeof OrderSlugBranchIdTableIdRoute
   '/admin/$restaurantId': typeof AuthenticatedAdminRestaurantIdIndexRoute
@@ -244,6 +252,7 @@ export interface FileRoutesById {
   '/_authenticated/kitchen/$restaurantId/$branchId': typeof AuthenticatedKitchenRestaurantIdBranchIdRoute
   '/_authenticated/orders/$restaurantId/$branchId': typeof AuthenticatedOrdersRestaurantIdBranchIdRoute
   '/_authenticated/waiter/$restaurantId/$branchId': typeof AuthenticatedWaiterRestaurantIdBranchIdRoute
+  '/api/public/menu-image/$': typeof ApiPublicMenuImageSplatRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/order/$slug/$branchId/$tableId': typeof OrderSlugBranchIdTableIdRoute
   '/_authenticated/admin/$restaurantId/': typeof AuthenticatedAdminRestaurantIdIndexRoute
@@ -271,6 +280,7 @@ export interface FileRouteTypes {
     | '/kitchen/$restaurantId/$branchId'
     | '/orders/$restaurantId/$branchId'
     | '/waiter/$restaurantId/$branchId'
+    | '/api/public/menu-image/$'
     | '/lovable/email/transactional/preview'
     | '/order/$slug/$branchId/$tableId'
     | '/admin/$restaurantId/'
@@ -295,6 +305,7 @@ export interface FileRouteTypes {
     | '/kitchen/$restaurantId/$branchId'
     | '/orders/$restaurantId/$branchId'
     | '/waiter/$restaurantId/$branchId'
+    | '/api/public/menu-image/$'
     | '/lovable/email/transactional/preview'
     | '/order/$slug/$branchId/$tableId'
     | '/admin/$restaurantId'
@@ -321,6 +332,7 @@ export interface FileRouteTypes {
     | '/_authenticated/kitchen/$restaurantId/$branchId'
     | '/_authenticated/orders/$restaurantId/$branchId'
     | '/_authenticated/waiter/$restaurantId/$branchId'
+    | '/api/public/menu-image/$'
     | '/lovable/email/transactional/preview'
     | '/order/$slug/$branchId/$tableId'
     | '/_authenticated/admin/$restaurantId/'
@@ -332,6 +344,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   DemoRoute: typeof DemoRoute
   RSlugRoute: typeof RSlugRoute
+  ApiPublicMenuImageSplatRoute: typeof ApiPublicMenuImageSplatRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
   OrderSlugBranchIdTableIdRoute: typeof OrderSlugBranchIdTableIdRoute
 }
@@ -492,6 +505,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWaiterRestaurantIdBranchIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/menu-image/$': {
+      id: '/api/public/menu-image/$'
+      path: '/api/public/menu-image/$'
+      fullPath: '/api/public/menu-image/$'
+      preLoaderRoute: typeof ApiPublicMenuImageSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/transactional/preview': {
       id: '/lovable/email/transactional/preview'
       path: '/lovable/email/transactional/preview'
@@ -585,6 +605,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   DemoRoute: DemoRoute,
   RSlugRoute: RSlugRoute,
+  ApiPublicMenuImageSplatRoute: ApiPublicMenuImageSplatRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
   OrderSlugBranchIdTableIdRoute: OrderSlugBranchIdTableIdRoute,
 }
