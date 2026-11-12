@@ -22,24 +22,34 @@ export const searchDishPhotos = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     await assertManager(context.supabase, context.userId, data.restaurantId);
-    const params = new URLSearchParams({
-      action: "query", format: "json", generator: "search", gsrnamespace: "6",
-      gsrsearch: `${data.query} food filetype:bitmap`, gsrlimit: "12",
-      prop: "imageinfo", iiprop: "url|extmetadata|mime", iiurlwidth: "480", origin: "*",
+    // Restaurant names often carry prefixes/codes; drop leading words until the library finds matches.
+    const words = data.query.split(/\s+/);
+    const candidates = words.flatMap((_, i) => {
+      const q = words.slice(i).join(" ");
+      return [`${q} food`, q];
     });
+    const urlFor = (q: string) => `https://commons.wikimedia.org/w/api.php?${new URLSearchParams({
+      action: "query", format: "json", generator: "search", gsrnamespace: "6",
+      gsrsearch: `${q} filetype:bitmap`, gsrlimit: "12",
+      prop: "imageinfo", iiprop: "url|extmetadata|mime", iiurlwidth: "480", origin: "*",
+    })}`;
     try {
-      const res = await fetch(`https://commons.wikimedia.org/w/api.php?${params}`, {
+      let photos: WebPhoto[] = [];
+      for (const q of candidates.slice(0, 6)) {
+      const res = await fetch(urlFor(q), {
         headers: { "User-Agent": "TableQR/1.0 (menu photo search)" },
       });
       if (!res.ok) return { photos: [] as WebPhoto[], error: "Photo search is unavailable right now" };
       const json = (await res.json()) as { query?: { pages?: Record<string, { title: string; imageinfo?: Array<{ url: string; thumburl?: string; mime?: string; descriptionurl?: string; extmetadata?: Record<string, { value?: string }> }> }> } };
-      const photos: WebPhoto[] = Object.values(json.query?.pages ?? {})
+      photos = Object.values(json.query?.pages ?? {})
         .flatMap((p) => {
           const info = p.imageinfo?.[0];
           if (!info || !/^image\/(jpeg|png|webp)$/.test(info.mime ?? "")) return [];
           const artist = (info.extmetadata?.["Artist"]?.value ?? "").replace(/<[^>]+>/g, "").trim();
           return [{ url: info.thumburl ?? info.url, thumb: info.thumburl ?? info.url, credit: artist || "Wikimedia Commons", source: info.descriptionurl ?? info.url }];
         });
+      if (photos.length) break;
+      }
       return { photos, error: null as string | null };
     } catch (e) {
       console.error("photo search failed", e);
