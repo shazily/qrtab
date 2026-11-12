@@ -36,7 +36,7 @@ export function DishPhotoPicker({ restaurantId, dishName, onPick }: { restaurant
   return (
     <div className="space-y-2 rounded-lg border border-border p-2">
       <div className="flex flex-wrap gap-2">
-        <input className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1.5 text-sm" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Photo search" />
+        <input className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Photo search" />
         <button type="button" onClick={runSearch} disabled={busy !== null} className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-60">
           {busy === "search" ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />} Find photos
         </button>
