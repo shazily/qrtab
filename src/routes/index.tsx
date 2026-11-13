@@ -40,9 +40,9 @@ function Landing() {
   const [qrOpen, setQrOpen] = useState(false);
   const demoUrl = demo && typeof window !== "undefined" ? `${window.location.origin}/order/${demo.slug}/${demo.branchId}/${demo.tableId}?token=${demo.token}` : "";
   const stories = [
-    { title: "Browse", number: "01", photo: browsePhoto, alt: "French toast with pear on a porcelain plate", copy: "A menu worth lingering over. Discover the dishes, the details and your next favourite." },
-    { title: "Order", number: "02", photo: orderPhoto, alt: "Fresh garlic, rosemary and olive oil on white linen", copy: "Choose together, at your own pace. Your waiter confirms every order before the kitchen begins." },
-    { title: "Enjoy", number: "03", photo: enjoyPhoto, alt: "Golden waffles with berries and maple syrup", copy: "Follow your meal from kitchen to table. Less waiting, more time for good company." },
+    { title: "Browse", number: "01", photo: browsePhoto, alt: "French toast with pear on a porcelain plate", copy: "A menu worth lingering over." },
+    { title: "Order", number: "02", photo: orderPhoto, alt: "Fresh garlic, rosemary and olive oil on white linen", copy: "Let everyone on the table choose. The order appears as one." },
+    { title: "Enjoy", number: "03", photo: enjoyPhoto, alt: "Golden waffles with berries and maple syrup", copy: "Good food. Great company. Everything else, simplified." },
   ];
   return <PublicShell current="home">
     <main className="flex-1 bg-editorial-paper text-editorial-ink">
@@ -52,27 +52,26 @@ function Landing() {
         </div>
         <div className="flex snap-x snap-mandatory divide-x divide-border overflow-x-auto [scrollbar-width:none] md:grid md:grid-cols-3">
           {stories.map((story) => <section key={story.title} className="relative w-[88%] shrink-0 snap-start px-3 py-6 sm:px-6 md:w-auto">
-            <div className="flex items-center justify-between text-xs text-muted-foreground"><span>{story.number} / THE TABLE EXPERIENCE</span><ArrowRight className="size-4" /></div>
-            <img src={story.photo} alt={story.alt} width={1024} height={1024} loading={story.number === "01" ? "eager" : "lazy"} className="mx-auto my-3 aspect-square w-full max-w-72 object-contain mix-blend-multiply" />
+                        <img src={story.photo} alt={story.alt} width={1024} height={1024} loading={story.number === "01" ? "eager" : "lazy"} className="mx-auto my-3 aspect-square w-full max-w-72 object-contain mix-blend-multiply" />
             {story.number === "01" && <div className="mb-4 text-center"><Button type="button" onClick={() => setQrOpen(true)} className="h-12 w-full max-w-72 gap-2 rounded-lg px-4 text-sm font-semibold shadow-brand">Browse the demo menu <ArrowRight className="size-4 shrink-0" /></Button></div>}
             <h2 className="text-center font-editorial text-4xl">{story.title}</h2>
-            <p className="mx-auto mt-3 max-w-64 text-center text-sm leading-6 text-muted-foreground">{story.copy}</p>
+            <p className="mx-auto mt-3 max-w-64 text-center font-body text-lg leading-7 text-editorial-ink">{story.copy}</p>
           </section>)}
         </div>
         <div className="flex flex-col items-center justify-between gap-4 border-t border-border pt-6 sm:flex-row">
-          <p className="text-sm text-muted-foreground">Good food. Great company. Everything else, simplified.</p>
+          <span />
           <Button asChild className="h-12 bg-editorial-ink px-6 text-editorial-paper hover:bg-editorial-ink/90"><Link to="/auth">Create your restaurant <ArrowRight /></Link></Button>
         </div>
       </section>
       <section className="border-y border-border bg-card">
         <div className="mx-auto max-w-6xl px-5 py-12 sm:px-6">
-          <p className="text-xs text-muted-foreground">MADE FOR HOSPITALITY</p>
+          <p className="font-body text-sm font-semibold tracking-wide text-primary">MADE FOR HOSPITALITY</p>
           <h2 className="mt-3 font-editorial text-3xl sm:text-4xl">Everything a table needs.</h2>
           <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-3">
             {features.map((feature) => <div key={feature.title}>
-              <feature.icon className="size-5 text-primary" strokeWidth={1.75} />
-              <h3 className="mt-3 font-editorial text-lg leading-tight">{feature.title}</h3>
-              <p className="mt-1.5 text-xs leading-5 text-muted-foreground sm:text-sm sm:leading-6">{feature.copy}</p>
+              <feature.icon className="size-7 text-primary" strokeWidth={1.75} />
+              <h3 className="mt-3 font-editorial text-xl font-semibold leading-tight sm:text-2xl">{feature.title}</h3>
+              <p className="mt-2 font-body text-base leading-6 text-editorial-ink/80">{feature.copy}</p>
             </div>)}
           </div>
         </div>
