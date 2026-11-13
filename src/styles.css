@@ -60,7 +60,8 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-success: var(--success);
-  --font-editorial: Georgia, "Times New Roman", serif;
+  --font-editorial: "Fraunces", Georgia, serif;
+  --font-body: "Manrope", system-ui, sans-serif;
   --color-editorial-paper: var(--editorial-paper);
   --color-editorial-ink: var(--editorial-ink);
   --color-overlay: var(--overlay);
