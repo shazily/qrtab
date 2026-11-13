@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { startDemoSession } from "@/lib/demo.functions";
-import { ChefHat, CircleDollarSign, History, MonitorCog, Utensils } from "lucide-react";
+import { ChefHat, CircleDollarSign, History, Monitor, MonitorCog, Utensils } from "lucide-react";
 import { PublicShell } from "@/components/PublicChrome";
 import { Button } from "@/components/ui/button";
 
@@ -61,6 +61,7 @@ function DemoPage() {
     <main className="flex-1 px-4 py-12 sm:py-16">
       <div className="mx-auto max-w-4xl">
         <div className="max-w-2xl">
+<p className="mb-4 flex w-fit max-w-full items-center gap-2 rounded-full border border-border bg-muted px-3 py-1.5 text-xs text-muted-foreground" role="note"><Monitor className="size-3.5 shrink-0" aria-hidden="true" />Staff screens are best viewed on a desktop or tablet.</p>
         <p className="text-xs font-bold uppercase text-primary">Interactive restaurant demo</p>
         <h1 className="mt-3 text-4xl font-bold">Try every staff screen</h1>
         <p className="mt-3 text-muted-foreground">
