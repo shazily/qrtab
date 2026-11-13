@@ -437,6 +437,42 @@ export type Database = {
           },
         ]
       }
+      menu_imports: {
+        Row: {
+          claim_token: string
+          claimed_restaurant_id: string | null
+          client_hash: string
+          created_at: string
+          error: string | null
+          file_count: number
+          id: string
+          menu: Json | null
+          status: string
+        }
+        Insert: {
+          claim_token?: string
+          claimed_restaurant_id?: string | null
+          client_hash: string
+          created_at?: string
+          error?: string | null
+          file_count: number
+          id?: string
+          menu?: Json | null
+          status?: string
+        }
+        Update: {
+          claim_token?: string
+          claimed_restaurant_id?: string | null
+          client_hash?: string
+          created_at?: string
+          error?: string | null
+          file_count?: number
+          id?: string
+          menu?: Json | null
+          status?: string
+        }
+        Relationships: []
+      }
       menu_item_variants: {
         Row: {
           id: string
