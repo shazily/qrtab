@@ -73,7 +73,7 @@ function AuthPage() {
     <PublicShell current="auth">
       <main className="relative flex flex-1 items-center justify-center overflow-hidden px-4 py-12 sm:py-16">
         <div className="w-full max-w-md">
-<p className="mx-auto mb-6 flex w-fit max-w-full items-center gap-2 rounded-full border border-border bg-muted px-3 py-1.5 text-xs text-muted-foreground" role="note"><Monitor className="size-3.5 shrink-0" aria-hidden="true" />Staff screens are best viewed on a desktop or tablet.</p>
+<p className="mx-auto mb-6 flex w-fit max-w-full items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-brand" role="note"><Monitor className="size-4 shrink-0" aria-hidden="true" />Staff screens are best viewed on a desktop or tablet.</p>
         <div className="w-full max-w-md rounded-2xl border border-border/70 bg-card p-7 shadow-xl sm:p-10">
           <div className="mb-8 text-center">
           <div className="mx-auto mb-4 grid h-11 w-11 place-items-center rounded-lg bg-primary/10 text-primary"><ShieldCheck aria-hidden="true" /></div>
