@@ -137,7 +137,7 @@ export const claimMenuImport = createServerFn({ method: "POST" })
           restaurant_id: rid, category_id: cat.id, name: it.name, notes: it.description, base_price: it.price ?? 0,
           is_veg: it.is_veg, is_spicy: it.is_spicy, is_active: it.price != null, sort_order: ii }))).select("id");
         if (iErr) throw iErr;
-        const variants = c.items.flatMap((it, ii) => it.variants.filter((v) => v.price != null).map((v, vi) => ({ restaurant_id: rid, menu_item_id: items[ii].id, variant_name: v.name, price: v.price as number, sort_order: vi })));
+        const variants = c.items.flatMap((it, ii) => it.variants.filter((v) => v.price != null).map((v, vi) => ({ restaurant_id: rid, menu_item_id: items[ii]!.id, variant_name: v.name, price: v.price as number, sort_order: vi })));
         if (variants.length) { const { error } = await supabaseAdmin.from("menu_item_variants").insert(variants); if (error) throw error; }
       }
       await supabaseAdmin.from("menu_imports").update({ status: "claimed", claimed_restaurant_id: rid }).eq("id", imp.id);

@@ -144,21 +144,21 @@ function SetupPage() {
 
             {draft.menu.categories.map((c, ci) => (
               <div key={ci} className="rounded-2xl border border-border bg-card p-4">
-                <Input className="mb-3 font-serif text-lg font-semibold" value={c.name} onChange={(e) => edit((m) => { m.categories[ci].name = e.target.value; })} />
+                <Input className="mb-3 font-serif text-lg font-semibold" value={c.name} onChange={(e) => edit((m) => { m.categories[ci]!.name = e.target.value; })} />
                 <div className="space-y-2">
                   {c.items.map((it, ii) => (
                     <div key={ii} className={`grid grid-cols-[1fr_6rem_auto] items-center gap-2 rounded-lg p-1 ${it.needs_review ? "bg-destructive/10" : ""}`}>
                       <div>
-                        <Input value={it.name} onChange={(e) => edit((m) => { m.categories[ci].items[ii].name = e.target.value; })} />
+                        <Input value={it.name} onChange={(e) => edit((m) => { m.categories[ci]!.items[ii]!.name = e.target.value; })} />
                         {(it.variants.length > 0 || it.review_reason) && <p className="mt-1 px-1 text-xs text-muted-foreground">
                           {it.variants.map((v) => `${v.name} ${v.price ?? "?"}`).join(" · ")}{it.review_reason && <span className="text-destructive"> {it.review_reason}</span>}</p>}
                       </div>
                       <Input inputMode="decimal" aria-label="Price" value={it.price ?? ""} placeholder="Price"
-                        onChange={(e) => edit((m) => { const n = Number(e.target.value); const x = m.categories[ci].items[ii]; x.price = e.target.value && Number.isFinite(n) ? n : null; x.needs_review = x.price == null; x.review_reason = x.price == null ? "price missing" : null; })} />
-                      <button aria-label="Remove dish" onClick={() => edit((m) => { m.categories[ci].items.splice(ii, 1); })}><Trash2 className="h-4 w-4 text-muted-foreground" /></button>
+                        onChange={(e) => edit((m) => { const n = Number(e.target.value); const x = m.categories[ci]!.items[ii]!; x.price = e.target.value && Number.isFinite(n) ? n : null; x.needs_review = x.price == null; x.review_reason = x.price == null ? "price missing" : null; })} />
+                      <button aria-label="Remove dish" onClick={() => edit((m) => { m.categories[ci]!.items.splice(ii, 1); })}><Trash2 className="h-4 w-4 text-muted-foreground" /></button>
                     </div>
                   ))}
-                  <Button variant="ghost" size="sm" onClick={() => edit((m) => { m.categories[ci].items.push({ name: "New dish", description: null, price: null, variants: [], is_veg: false, is_spicy: false, needs_review: true, review_reason: "price missing" }); })}><Plus className="mr-1 h-4 w-4" /> Add dish</Button>
+                  <Button variant="ghost" size="sm" onClick={() => edit((m) => { m.categories[ci]!.items.push({ name: "New dish", description: null, price: null, variants: [], is_veg: false, is_spicy: false, needs_review: true, review_reason: "price missing" }); })}><Plus className="mr-1 h-4 w-4" /> Add dish</Button>
                 </div>
               </div>
             ))}
