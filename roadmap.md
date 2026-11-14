@@ -72,3 +72,7 @@
 - [x] Keep submitted orders visible when guests return to the menu; staff-added lines carry added_by and show a 'New - added by your waiter' badge. Note: badge currently persists for all staff lines, not only recently added ones.
 - [x] Add tappable dish popup with photo, preparation and ingredients; manager setup editor saves image URL, ingredients and preparation (menu_items columns added).
 - [x] Fixed draft-order race: fast polling + add created multiple drafts and emptied the cart; added orders_one_draft_per_session unique index, duplicate cleanup, race-tolerant ensureDraftOrder, and cancel-before-set on order-state refresh.
+
+# AI menu import
+- [x] Upload photos/PDF at /setup, AI reads dishes, prices and sizes; review/edit; create restaurant with 10 QR tables and owner access. Verified on phone with a sample menu.
+- [ ] Homepage "Create your restaurant in 30 seconds" entry (marketing layer, next step).
