@@ -1,4 +1,6 @@
 import { listStaffAccounts, createStaffLogin, addStaffRole, removeStaffRole, ALL_ROLES, type StaffRole } from "@/lib/roles.functions";
+import { enrichDish } from "@/lib/dish-enrich.functions";
+import { mergeEnrichment } from "@/lib/dish-enrich";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -655,6 +657,18 @@ function DishDetailsForm({
   const [description, setDescription] = useState(item.notes ?? "");
   const [ingredients, setIngredients] = useState(item.ingredients ?? "");
   const [preparation, setPreparation] = useState(item.preparation ?? "");
+  const enrich = useServerFn(enrichDish);
+  const [writing, setWriting] = useState(false);
+  const [aiError, setAiError] = useState("");
+  async function writeWithAi() {
+    setWriting(true); setAiError("");
+    try {
+      const ai = await enrich({ data: { restaurantId, name: item.name } });
+      const m = mergeEnrichment({ description, ingredients, preparation }, ai);
+      setDescription(m.description); setIngredients(m.ingredients); setPreparation(m.preparation);
+    } catch (e) { setAiError(e instanceof Error ? e.message : "AI writer failed"); }
+    finally { setWriting(false); }
+  }
   return (
     <form
       className="space-y-2 border-t border-slate-100 px-3 py-3"
@@ -676,6 +690,13 @@ function DishDetailsForm({
       </Field>
       {imageUrl && <img src={imageUrl} alt="" className="h-24 w-32 rounded-lg object-cover" />}
       <DishPhotoPicker restaurantId={restaurantId} dishName={item.name} onPick={setImageUrl} />
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className={secondaryBtn} disabled={writing} onClick={() => void writeWithAi()}>
+          {writing ? "Writing…" : "✨ Write empty fields with AI"}
+        </button>
+        <span className="text-xs text-slate-500">Fills only blank boxes. Review before saving.</span>
+        {aiError && <span className="text-xs text-red-600">{aiError}</span>}
+      </div>
       <Field label="Description">
         <textarea
           className={input}

@@ -58,9 +58,13 @@ function Landing() {
             <p className="mx-auto mt-3 max-w-64 text-center font-body text-lg leading-7 text-editorial-ink">{story.copy}</p>
           </section>)}
         </div>
-        <div className="flex flex-col items-center justify-between gap-4 border-t border-border pt-6 sm:flex-row">
-          <span />
-          <Button asChild className="h-12 bg-editorial-ink px-6 text-editorial-paper hover:bg-editorial-ink/90"><Link to="/auth">Create your restaurant <ArrowRight /></Link></Button>
+        <div className="mt-2 grid items-center gap-6 rounded-2xl border border-border bg-card p-6 sm:p-8 md:grid-cols-[1fr_auto]">
+          <div>
+            <p className="font-body text-sm font-semibold tracking-wide text-primary">AI MENU SETUP</p>
+            <h2 className="mt-2 font-editorial text-3xl sm:text-4xl">Create your restaurant in 30 seconds.</h2>
+            <p className="mt-2 max-w-xl font-body text-lg leading-7 text-editorial-ink/80">Snap your paper menu or drop a PDF. We read every dish and price, then build your menu and table QR codes. Sign up only when you save.</p>
+          </div>
+          <Button asChild className="h-14 gap-2 px-6 text-base font-semibold shadow-brand"><Link to="/setup"><Upload className="size-5" /> Upload your menu</Link></Button>
         </div>
       </section>
       <section className="border-y border-border bg-card">
