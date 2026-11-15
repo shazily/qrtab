@@ -75,6 +75,6 @@
 
 # AI menu import
 - [ ] Clear remaining importer errors, run regression tests and check /setup in the preview.
-- [ ] Remove the explicitly requested QA AI Import Cafe tenant and confirm deletion.
+- [x] Removed only QA AI Import Cafe and confirmed zero remaining matching restaurants; staff account preserved.
 - [x] Upload photos/PDF at /setup, AI reads dishes, prices and sizes; review/edit; create restaurant with 10 QR tables and owner access. Verified on phone with a sample menu.
 - [ ] Homepage "Create your restaurant in 30 seconds" entry (marketing layer, next step).
