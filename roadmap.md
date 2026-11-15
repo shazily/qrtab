@@ -74,5 +74,7 @@
 - [x] Fixed draft-order race: fast polling + add created multiple drafts and emptied the cart; added orders_one_draft_per_session unique index, duplicate cleanup, race-tolerant ensureDraftOrder, and cancel-before-set on order-state refresh.
 
 # AI menu import
+- [ ] Clear remaining importer errors, run regression tests and check /setup in the preview.
+- [ ] Remove the explicitly requested QA AI Import Cafe tenant and confirm deletion.
 - [x] Upload photos/PDF at /setup, AI reads dishes, prices and sizes; review/edit; create restaurant with 10 QR tables and owner access. Verified on phone with a sample menu.
 - [ ] Homepage "Create your restaurant in 30 seconds" entry (marketing layer, next step).
