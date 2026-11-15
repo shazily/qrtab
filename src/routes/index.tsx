@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { QRCodeSVG } from "qrcode.react";
-import { ArrowRight, ChartNoAxesColumn, ChefHat, ClipboardList, QrCode, ShieldCheck, Star, UtensilsCrossed } from "lucide-react";
+import { ArrowRight, ChartNoAxesColumn, ChefHat, ClipboardList, QrCode, ShieldCheck, Star, Upload, UtensilsCrossed } from "lucide-react";
 import { getDemoTable } from "@/lib/customer.functions";
 import { PublicShell } from "@/components/PublicChrome";
 import { Button } from "@/components/ui/button";
