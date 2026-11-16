@@ -129,7 +129,7 @@ function SetupPage() {
               </ul>
             )}
             {files.length > 0 && (
-              <Button size="lg" className="mt-5" disabled={!!busy} onClick={read}>
+              <Button size="lg" className="mt-5" disabled={!!busy} onClick={() => void read()}>
                 {busy ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Reading your menu…</> : <><Sparkles className="mr-2 h-5 w-5" /> Build my menu</>}
               </Button>
             )}
