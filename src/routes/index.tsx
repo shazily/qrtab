@@ -1,9 +1,11 @@
-import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useRef, useState } from "react";
+import { handMenuFiles } from "@/lib/pending-menu-files";
+import { IMPORT_MIME, MAX_IMPORT_FILES } from "@/lib/menu-import";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { QRCodeSVG } from "qrcode.react";
-import { ArrowRight, ChartNoAxesColumn, ChefHat, ClipboardList, QrCode, ShieldCheck, Star, Upload, UtensilsCrossed } from "lucide-react";
+import { ArrowRight, ChartNoAxesColumn, ChefHat, ClipboardList, QrCode, ShieldCheck, Star, Upload, Camera, FileText, ImageIcon, UtensilsCrossed } from "lucide-react";
 import { getDemoTable } from "@/lib/customer.functions";
 import { PublicShell } from "@/components/PublicChrome";
 import { Button } from "@/components/ui/button";
@@ -38,6 +40,16 @@ function Landing() {
   const fetchDemo = useServerFn(getDemoTable);
   const { data: demo, isError: demoError, refetch: retryDemo } = useQuery({ queryKey: ["demo-table"], queryFn: () => fetchDemo() });
   const [qrOpen, setQrOpen] = useState(false);
+  const navigate = useNavigate();
+  const pickRef = useRef<HTMLInputElement>(null);
+  const camRef = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+  const sendFiles = (list: FileList | null) => {
+    const ok = Array.from(list ?? []).filter((f) => (IMPORT_MIME as readonly string[]).includes(f.type)).slice(0, MAX_IMPORT_FILES);
+    if (!ok.length) return;
+    handMenuFiles(ok);
+    void navigate({ to: "/setup" });
+  };
   const demoUrl = demo && typeof window !== "undefined" ? `${window.location.origin}/order/${demo.slug}/${demo.branchId}/${demo.tableId}?token=${demo.token}` : "";
   const stories = [
     { title: "Browse", number: "01", photo: browsePhoto, alt: "French toast with pear on a porcelain plate", copy: "A menu worth lingering over." },
@@ -64,7 +76,19 @@ function Landing() {
             <h2 className="mt-2 font-editorial text-3xl sm:text-4xl">Create your restaurant in 30 seconds.</h2>
             <p className="mt-2 max-w-xl font-body text-lg leading-7 text-editorial-ink/80">Snap your paper menu or drop a PDF. We read every dish and price, then build your menu and table QR codes. Sign up only when you save.</p>
           </div>
-          <Button asChild className="h-14 gap-2 px-6 text-base font-semibold shadow-brand"><Link to="/setup"><Upload className="size-5" /> Upload your menu</Link></Button>
+          <div role="button" tabIndex={0} aria-label="Upload your menu" onClick={() => pickRef.current?.click()} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickRef.current?.click(); } }}
+            onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={(e) => { e.preventDefault(); setDragging(false); sendFiles(e.dataTransfer.files); }}
+            className={`flex w-full cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed p-5 text-center transition-colors md:w-80 ${dragging ? "border-primary bg-primary/10" : "border-primary/40 bg-editorial-paper hover:border-primary"}`}>
+            <input ref={pickRef} type="file" multiple accept={IMPORT_MIME.join(",")} className="hidden" onChange={(e) => { sendFiles(e.target.files); e.target.value = ""; }} />
+            <input ref={camRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { sendFiles(e.target.files); e.target.value = ""; }} />
+            <Upload className="size-7 text-primary" />
+            <p className="font-body text-base font-semibold">Drop menu photos or a PDF</p>
+            <p className="flex items-center gap-3 font-body text-sm text-editorial-ink/70"><span className="flex items-center gap-1"><ImageIcon className="size-4" />Photos</span><span className="flex items-center gap-1"><FileText className="size-4" />PDF</span></p>
+            <div className="grid w-full grid-cols-2 gap-2">
+              <Button type="button" className="h-12 gap-2 font-semibold shadow-brand" onClick={(e) => { e.stopPropagation(); pickRef.current?.click(); }}><Upload className="size-4" />Choose files</Button>
+              <Button type="button" variant="outline" className="h-12 gap-2 font-semibold" onClick={(e) => { e.stopPropagation(); camRef.current?.click(); }}><Camera className="size-4" />Camera</Button>
+            </div>
+          </div>
         </div>
       </section>
       <section className="border-y border-border bg-card">

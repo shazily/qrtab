@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
+import { takeMenuFiles } from "@/lib/pending-menu-files";
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Camera, FileUp, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -55,6 +56,8 @@ function SetupPage() {
   useEffect(() => {
     const saved = localStorage.getItem(DRAFT_KEY);
     if (saved) try { const d = JSON.parse(saved) as Draft; setDraft(d); setName(d.menu.restaurant_name ?? ""); } catch { /* ignore */ }
+    const handed = takeMenuFiles();
+    if (handed.length) { setFiles(handed); void read(handed); }
     supabase.auth.getUser().then(({ data }) => setSignedIn(!!data.user));
   }, []);
   useEffect(() => { if (draft) localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); }, [draft]);
@@ -64,10 +67,10 @@ function SetupPage() {
     setFiles((p) => [...p, ...ok].slice(0, MAX_IMPORT_FILES));
   };
 
-  async function read() {
+  async function read(list: File[] = files) {
     setError(""); setBusy("reading");
     try {
-      const payload = await Promise.all(files.map(toPayload));
+      const payload = await Promise.all(list.map(toPayload));
       const res = await extract({ data: { files: payload } });
       setDraft(res); setName(res.menu.restaurant_name ?? "");
     } catch (e) { setError(e instanceof Error ? e.message : "Something went wrong."); }
