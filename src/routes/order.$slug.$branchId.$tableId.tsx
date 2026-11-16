@@ -32,7 +32,7 @@ import { BillSummary } from "@/components/BillSummary";
 import { applyCartChanges, matchingCartLine, type CartChange } from "@/lib/cart-changes";
 import { Input } from "@/components/ui/input";
 import { guestOrderNumber } from "@/lib/guest-order";
-import { optionalCourse, reviewedCartKey } from "@/lib/order-checkout";
+import { optionalCourse, rankCartExtras, reviewedCartKey } from "@/lib/order-checkout";
 import { MenuNavigator } from "@/components/MenuNavigator";
 import { matchesMenuPeriod, matchesMenuSearch, menuDishNotes, MENU_PRICE_NOTICE } from "@/lib/menu-browsing";
 import {
@@ -306,7 +306,7 @@ function OrderView() {
   };
 
   const presentCourses = new Set(cart.map((l) => optionalCourse(items.find((i) => i.id === l.menu_item_id) ?? { name: l.item_name })));
-  const checkoutExtras = (["drink", "dessert", "coffee"] as const).flatMap((course) => presentCourses.has(course) ? [] : items.filter((i) => optionalCourse(i) === course && !cartItemIds.has(i.id) && !allergyBlocked(i)).slice(0, 2));
+  const checkoutExtras = (["drink", "dessert", "coffee"] as const).flatMap((course) => presentCourses.has(course) ? [] : rankCartExtras(items.filter((i) => optionalCourse(i) === course && !allergyBlocked(i)), cart.map((l) => items.find((i) => i.id === l.menu_item_id) ?? { id: String(l.menu_item_id), name: l.item_name }), learned));
 
   const periodOk = (item: Any) => {
     return matchesMenuPeriod(item, period);
