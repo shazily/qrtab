@@ -1,0 +1,1 @@
+ALTER TABLE public.restaurants ADD COLUMN IF NOT EXISTS guest_wizard jsonb NOT NULL DEFAULT '{"enabled":true,"title":"Let us help you choose","subtitle":"A few quick questions — or skip and browse the menu yourself.","steps":["party","appetite","diet","allergies"]}'::jsonb;

@@ -127,6 +127,13 @@
       "when": 1794546884665,
       "tag": "0017_menu_imports",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1794887813114,
+      "tag": "0018_guest_wizard_settings",
+      "breakpoints": true
     }
   ]
 }

@@ -1138,6 +1138,7 @@ export type Database = {
           dessert_nudge_threshold: number
           google_place_id: string | null
           guest_status_message: string | null
+          guest_wizard: Json
           id: string
           is_demo: boolean
           logo_url: string | null
@@ -1161,6 +1162,7 @@ export type Database = {
           dessert_nudge_threshold?: number
           google_place_id?: string | null
           guest_status_message?: string | null
+          guest_wizard?: Json
           id?: string
           is_demo?: boolean
           logo_url?: string | null
@@ -1184,6 +1186,7 @@ export type Database = {
           dessert_nudge_threshold?: number
           google_place_id?: string | null
           guest_status_message?: string | null
+          guest_wizard?: Json
           id?: string
           is_demo?: boolean
           logo_url?: string | null
