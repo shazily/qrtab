@@ -12,48 +12,85 @@ async function assertManager(supabase: any, userId: string, restaurantId: string
 
 export type WebPhoto = { url: string; thumb: string; credit: string; source: string };
 
-/** Searches Wikimedia Commons (free-licensed photos) for images matching a dish name. */
+const UA = { "User-Agent": "TableQR/1.0 (menu photo search)" };
+// File names that are almost never a plate of food.
+const NOISE = /\b(map|logo|diagram|chart|flag|stamp|coin|sign|signboard|menu|label|packag|box|wrapper|poster|screenshot|drawing|illustration|icon|svg|seal|banner|shop|store|restaurant front|building|street|portrait|statue|plant|field|tree|seed|raw|market|factory|book|cover|text)\b/i;
+const strip = (h: string) => h.replace(/<[^>]+>/g, "").trim();
+
+type Info = { url: string; thumburl?: string; mime?: string; width?: number; height?: number; descriptionurl?: string; extmetadata?: Record<string, { value?: string }> };
+
+function toPhoto(title: string, info: Info | undefined): WebPhoto | null {
+  if (!info || !/^image\/(jpeg|png|webp)$/.test(info.mime ?? "")) return null;
+  if (NOISE.test(title)) return null;
+  const w = info.width ?? 0, h = info.height ?? 0;
+  if (w < 500 || h < 350 || w / h > 2.2 || h / w > 1.8) return null; // tiny or banner-shaped
+  return { url: info.thumburl ?? info.url, thumb: info.thumburl ?? info.url, credit: strip(info.extmetadata?.["Artist"]?.value ?? "") || "Wikimedia Commons", source: info.descriptionurl ?? info.url };
+}
+
+/** Lead photos of matching Wikipedia dish articles: curated, usually well-plated. */
+async function wikipediaLeads(q: string): Promise<WebPhoto[]> {
+  const res = await fetch(`https://en.wikipedia.org/w/api.php?${new URLSearchParams({
+    action: "query", format: "json", generator: "search", gsrsearch: `${q} dish`, gsrlimit: "6",
+    prop: "pageimages", piprop: "original|name", origin: "*",
+  })}`, { headers: UA });
+  if (!res.ok) return [];
+  const json = (await res.json()) as { query?: { pages?: Record<string, { pageimage?: string }> } };
+  const files = Object.values(json.query?.pages ?? {}).map((p) => p.pageimage).filter((f): f is string => !!f);
+  if (!files.length) return [];
+  const info = await commonsInfo(files.map((f) => `File:${f}`));
+  return info;
+}
+
+async function commonsInfo(titles: string[]): Promise<WebPhoto[]> {
+  const res = await fetch(`https://commons.wikimedia.org/w/api.php?${new URLSearchParams({
+    action: "query", format: "json", titles: titles.join("|"), prop: "imageinfo",
+    iiprop: "url|extmetadata|mime|size", iiurlwidth: "600", origin: "*",
+  })}`, { headers: UA });
+  if (!res.ok) return [];
+  const json = (await res.json()) as { query?: { pages?: Record<string, { title: string; imageinfo?: Info[] }> } };
+  return Object.values(json.query?.pages ?? {}).map((p) => toPhoto(p.title, p.imageinfo?.[0])).filter((p): p is WebPhoto => !!p);
+}
+
+async function commonsSearch(q: string, offset: number): Promise<{ photos: WebPhoto[]; more: boolean }> {
+  const res = await fetch(`https://commons.wikimedia.org/w/api.php?${new URLSearchParams({
+    action: "query", format: "json", generator: "search", gsrnamespace: "6",
+    gsrsearch: `${q} food dish filetype:bitmap`, gsrlimit: "30", gsroffset: String(offset),
+    prop: "imageinfo", iiprop: "url|extmetadata|mime|size", iiurlwidth: "600", origin: "*",
+  })}`, { headers: UA });
+  if (!res.ok) throw new Error("unavailable");
+  const json = (await res.json()) as { continue?: unknown; query?: { pages?: Record<string, { title: string; index?: number; imageinfo?: Info[] }> } };
+  const pages = Object.values(json.query?.pages ?? {}).sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+  return { photos: pages.map((p) => toPhoto(p.title, p.imageinfo?.[0])).filter((p): p is WebPhoto => !!p), more: !!json.continue };
+}
+
+/** Finds food photos for a dish name. Page 0 starts with Wikipedia dish photos; later pages give fresh sets. */
 export const searchDishPhotos = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { restaurantId: string; query: string }) => {
+  .inputValidator((d: { restaurantId: string; query: string; page?: number }) => {
     const query = String(d.query ?? "").trim().slice(0, 80);
     if (!query) throw new Error("Enter a dish name to search");
-    return { restaurantId: String(d.restaurantId), query };
+    return { restaurantId: String(d.restaurantId), query, page: Math.max(0, Math.min(20, Math.floor(Number(d.page) || 0))) };
   })
   .handler(async ({ data, context }) => {
     await assertManager(context.supabase, context.userId, data.restaurantId);
-    // Restaurant names often carry prefixes/codes; drop leading words until the library finds matches.
+    // Restaurant names often carry prefixes/codes ("Saada Paratha"); fall back to shorter tail phrases.
     const words = data.query.split(/\s+/);
-    const candidates = words.flatMap((_, i) => {
-      const q = words.slice(i).join(" ");
-      return [`${q} food`, q];
-    });
-    const urlFor = (q: string) => `https://commons.wikimedia.org/w/api.php?${new URLSearchParams({
-      action: "query", format: "json", generator: "search", gsrnamespace: "6",
-      gsrsearch: `${q} filetype:bitmap`, gsrlimit: "12",
-      prop: "imageinfo", iiprop: "url|extmetadata|mime", iiurlwidth: "480", origin: "*",
-    })}`;
+    const phrases = words.map((_, i) => words.slice(i).join(" ")).slice(0, 3);
     try {
-      let photos: WebPhoto[] = [];
-      for (const q of candidates.slice(0, 6)) {
-      const res = await fetch(urlFor(q), {
-        headers: { "User-Agent": "TableQR/1.0 (menu photo search)" },
-      });
-      if (!res.ok) return { photos: [] as WebPhoto[], error: "Photo search is unavailable right now" };
-      const json = (await res.json()) as { query?: { pages?: Record<string, { title: string; imageinfo?: Array<{ url: string; thumburl?: string; mime?: string; descriptionurl?: string; extmetadata?: Record<string, { value?: string }> }> }> } };
-      photos = Object.values(json.query?.pages ?? {})
-        .flatMap((p) => {
-          const info = p.imageinfo?.[0];
-          if (!info || !/^image\/(jpeg|png|webp)$/.test(info.mime ?? "")) return [];
-          const artist = (info.extmetadata?.["Artist"]?.value ?? "").replace(/<[^>]+>/g, "").trim();
-          return [{ url: info.thumburl ?? info.url, thumb: info.thumburl ?? info.url, credit: artist || "Wikimedia Commons", source: info.descriptionurl ?? info.url }];
-        });
-      if (photos.length) break;
+      for (const q of phrases) {
+        const [leads, found] = await Promise.all([
+          data.page === 0 ? wikipediaLeads(q).catch(() => []) : Promise.resolve([] as WebPhoto[]),
+          commonsSearch(q, data.page * 30),
+        ]);
+        const seen = new Set<string>();
+        const photos = [...leads, ...found.photos].filter((p) => !seen.has(p.url) && seen.add(p.url)).slice(0, 12);
+        if (photos.length) return { photos, more: found.more, error: null as string | null };
+        if (data.page > 0) return { photos: [], more: false, error: "No more photos — try a different name" };
       }
-      return { photos, error: null as string | null };
+      return { photos: [] as WebPhoto[], more: false, error: "No photos found — try a simpler name" };
     } catch (e) {
       console.error("photo search failed", e);
-      return { photos: [] as WebPhoto[], error: "Photo search is unavailable right now" };
+      return { photos: [] as WebPhoto[], more: false, error: "Photo search is unavailable right now" };
     }
   });
 
