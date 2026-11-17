@@ -11,7 +11,7 @@ export const DEFAULT_WIZARD: GuestWizard = {
 
 /** Coerces stored/submitted settings into a safe shape; unknown steps are dropped. */
 export function normalizeWizard(v: unknown): GuestWizard {
-  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const o = (v && typeof v === "object" ? v : {}) as { enabled?: unknown; title?: unknown; subtitle?: unknown; steps?: unknown };
   const steps = Array.isArray(o.steps) ? WIZARD_STEPS.filter((s) => (o.steps as unknown[]).includes(s)) : [...WIZARD_STEPS];
   const text = (x: unknown, d: string) => (typeof x === "string" && x.trim() ? x.trim().slice(0, 120) : d);
   return {
