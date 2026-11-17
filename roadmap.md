@@ -78,3 +78,8 @@
 - [x] Removed only QA AI Import Cafe and confirmed zero remaining matching restaurants; staff account preserved.
 - [x] Upload photos/PDF at /setup, AI reads dishes, prices and sizes; review/edit; create restaurant with 10 QR tables and owner access. Verified on phone with a sample menu.
 - [ ] Homepage "Create your restaurant in 30 seconds" entry (marketing layer, next step).
+
+# Menu builder and guest wizard polish
+- [x] Food-focused dish photo search with "Show new photos" refresh and clear selected state; orange Save details.
+- [x] "Help me choose" popup configurable in Setup → Guest experience (auto-open, title, subtitle, questions); selected options now dark with a tick. Wizard rule tests pass.
+- [ ] Live click-through of photo search/save as a manager not yet done this turn.
