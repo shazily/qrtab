@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Search, Upload, Loader2 } from "lucide-react";
+import { Search, Upload, Loader2, RefreshCw, Check } from "lucide-react";
 import { searchDishPhotos, uploadDishPhoto, type WebPhoto } from "@/lib/menu-images.functions";
 
 export function DishPhotoPicker({ restaurantId, dishName, onPick }: { restaurantId: string; dishName: string; onPick: (url: string) => void }) {
@@ -10,13 +10,17 @@ export function DishPhotoPicker({ restaurantId, dishName, onPick }: { restaurant
   const [photos, setPhotos] = useState<WebPhoto[] | null>(null);
   const [busy, setBusy] = useState<"search" | "upload" | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
+  const [more, setMore] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
 
-  async function runSearch() {
+  async function runSearch(next = 0) {
     setBusy("search"); setMsg(null);
     try {
-      const r = await search({ data: { restaurantId, query } });
-      setPhotos(r.photos);
-      setMsg(r.error ?? (r.photos.length ? null : "No photos found — try a simpler name"));
+      const r = await search({ data: { restaurantId, query, page: next } });
+      setPage(next); setMore(r.more);
+      if (r.photos.length || next === 0) setPhotos(r.photos);
+      setMsg(r.error ?? null);
     } catch (e) { setMsg((e as Error).message); } finally { setBusy(null); }
   }
 
@@ -37,9 +41,14 @@ export function DishPhotoPicker({ restaurantId, dishName, onPick }: { restaurant
     <div className="space-y-2 rounded-lg border border-border p-2">
       <div className="flex flex-wrap gap-2">
         <input className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Photo search" />
-        <button type="button" onClick={runSearch} disabled={busy !== null} className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-60">
+        <button type="button" onClick={() => void runSearch(0)} disabled={busy !== null} className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-60">
           {busy === "search" ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />} Find photos
         </button>
+        {photos && (
+          <button type="button" onClick={() => void runSearch(more ? page + 1 : 0)} disabled={busy !== null} className="inline-flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-sm font-medium disabled:opacity-60">
+            <RefreshCw className={`size-4 ${busy === "search" ? "animate-spin" : ""}`} /> {more ? "Show new photos" : "Start over"}
+          </button>
+        )}
         <label className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-border px-3 py-1.5 text-sm font-medium">
           {busy === "upload" ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />} Upload
           <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
@@ -47,10 +56,11 @@ export function DishPhotoPicker({ restaurantId, dishName, onPick }: { restaurant
       </div>
       {msg && <p className="text-xs text-muted-foreground">{msg}</p>}
       {photos && photos.length > 0 && (
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {photos.map((p) => (
-            <button type="button" key={p.url} onClick={() => { onPick(p.url); setMsg("Selected — tap Save details to keep it"); }} className="group text-left" title={`Photo: ${p.credit}`}>
-              <img src={p.thumb} alt="" loading="lazy" className="aspect-square w-full rounded-md object-cover ring-primary group-hover:ring-2" />
+            <button type="button" key={p.url} onClick={() => { onPick(p.url); setPicked(p.url); setMsg("Selected — tap Save details to keep it"); }} aria-pressed={picked === p.url} className="group relative text-left" title={`Photo: ${p.credit}`}>
+              <img src={p.thumb} alt="" loading="lazy" className={`aspect-[4/3] w-full rounded-md object-cover ring-primary group-hover:ring-2 ${picked === p.url ? "ring-4" : ""}`} />
+              {picked === p.url && <span className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="size-4" /></span>}
               <span className="line-clamp-1 text-[10px] text-muted-foreground">{p.credit}</span>
             </button>
           ))}

@@ -1,3 +1,4 @@
+import { normalizeWizard, type GuestWizard } from "@/lib/guest-wizard";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -19,6 +20,7 @@ import {
   X,
   ChevronRight as DetailsChevron,
   Clock3 as PrepClock,
+  Check,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RestaurantCredit } from "@/components/PublicChrome";
@@ -265,6 +267,7 @@ function OrderView() {
 
   const primary = (data?.restaurant?.primary_color as string) || "#6B1220";
   const accent = (data?.restaurant?.accent_color as string) || "#B7862E";
+  const wizard = normalizeWizard(data?.restaurant?.guest_wizard);
 
   const today = new Date().getDay();
   const specialIds = specials.filter((s) => s.day_of_week === today).map((s) => s.menu_item_id);
@@ -349,7 +352,7 @@ function OrderView() {
   }, [cartItemIds, cartGroups, learned, pairings, items, prefs.allergies]);
 
   useEffect(() => {
-    if (data && !prefs.partySize && !submitted.length && !cart.length) setShowWaiter(true);
+    if (data && wizard.enabled && !prefs.partySize && !submitted.length && !cart.length) setShowWaiter(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!data]);
 
@@ -654,6 +657,7 @@ function OrderView() {
           accent={accent}
           primary={primary}
           prefs={prefs}
+          wizard={wizard}
           busy={prefsMutation.isPending}
           onClose={() => setShowWaiter(false)}
           onSave={(v) => prefsMutation.mutate(v)}
@@ -739,13 +743,11 @@ function Pill({
   return (
     <button
       onClick={onClick}
-      className="shrink-0 rounded-full px-4 py-2 text-sm font-medium"
-      style={
-        active
-          ? { backgroundColor: accent, color: "#fff" }
-          : { backgroundColor: "#fff", color: "#201B17", border: "1px solid #E7E0D5" }
-      }
+      aria-pressed={active}
+      className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border-2 px-4 py-2 text-sm transition-colors ${active ? "border-foreground bg-foreground font-bold text-background shadow-md" : "border-border bg-card font-medium text-foreground hover:border-foreground/40"}`}
+      data-accent={accent}
     >
+      {active && <Check className="size-4" aria-hidden="true" />}
       {children}
     </button>
   );
@@ -836,6 +838,7 @@ function ItemRow({
 
 function WaiterSheet({
   prefs,
+  wizard,
   accent,
   primary,
   busy,
@@ -843,6 +846,7 @@ function WaiterSheet({
   onSave,
 }: {
   prefs: Any;
+  wizard: GuestWizard;
   accent: string;
   primary: string;
   busy: boolean;
@@ -855,20 +859,20 @@ function WaiterSheet({
   const [diet, setDiet] = useState<string[]>(prefs.dietPreferences ?? []);
 
   return (
-    <Sheet onClose={onClose} title="Let us help you choose">
-      <p className="text-sm opacity-70">A few quick questions — or skip and browse the menu yourself.</p>
+    <Sheet onClose={onClose} title={wizard.title}>
+      <p className="text-sm opacity-70">{wizard.subtitle}</p>
       <div className="mt-4 space-y-4">
-        <div>
+        {wizard.steps.includes("party") && <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] opacity-60">How many of you?</p>
-          <div className="mt-2 flex gap-2">
+          <div className="mt-2 flex flex-wrap gap-2">
             {[1, 2, 3, 4, 6, 8].map((n) => (
               <Pill key={n} active={partySize === n} accent={accent} onClick={() => setPartySize(n)}>
                 {n}
               </Pill>
             ))}
           </div>
-        </div>
-        <div>
+        </div>}
+        {wizard.steps.includes("appetite") && <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] opacity-60">How hungry?</p>
           <div className="mt-2 flex gap-2">
             {["light", "normal", "very"].map((a) => (
@@ -877,8 +881,8 @@ function WaiterSheet({
               </Pill>
             ))}
           </div>
-        </div>
-        <div>
+        </div>}
+        {wizard.steps.includes("diet") && <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] opacity-60">Preferences</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {TASTES.map((t) => (
@@ -892,8 +896,8 @@ function WaiterSheet({
               </Pill>
             ))}
           </div>
-        </div>
-        <div>
+        </div>}
+        {wizard.steps.includes("allergies") && <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] opacity-60">Any allergies?</p>
           <input
             value={allergies}
@@ -902,7 +906,7 @@ function WaiterSheet({
             className="mt-2 w-full rounded-xl border border-[#E7E0D5] px-4 py-3 text-sm"
           />
           <p className="mt-1 text-xs opacity-60">We hide dishes that mention these, but always tell your waiter too.</p>
-        </div>
+        </div>}
       </div>
       <div className="mt-5 flex gap-2">
         <button onClick={onClose} className="flex-1 rounded-xl border border-[#E7E0D5] py-3 text-sm font-medium">
