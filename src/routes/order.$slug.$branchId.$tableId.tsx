@@ -20,6 +20,7 @@ import {
   X,
   ChevronRight as DetailsChevron,
   Clock3 as PrepClock,
+  Check,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RestaurantCredit } from "@/components/PublicChrome";
