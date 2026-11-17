@@ -155,6 +155,8 @@ export const updateBranding = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+import { normalizeWizard } from "@/lib/guest-wizard";
+
 export const getGuestExperience = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { restaurantId: string }) => d)
@@ -163,7 +165,7 @@ export const getGuestExperience = createServerFn({ method: "POST" })
     await requireManager(supabase, userId, data.restaurantId);
     const { data: restaurant } = await supabase
       .from("restaurants")
-      .select("auto_send_to_kitchen, wifi_ssid, wifi_password, loyalty_points_per_currency")
+      .select("auto_send_to_kitchen, wifi_ssid, wifi_password, loyalty_points_per_currency, guest_wizard")
       .eq("id", data.restaurantId)
       .maybeSingle();
     const { data: offers } = await supabase
@@ -177,6 +179,7 @@ export const getGuestExperience = createServerFn({ method: "POST" })
         wifiSsid: (restaurant?.wifi_ssid ?? "") as string,
         wifiPassword: (restaurant?.wifi_password ?? "") as string,
         loyaltyPointsPerCurrency: Number(restaurant?.loyalty_points_per_currency ?? 1),
+        wizard: normalizeWizard(restaurant?.guest_wizard),
       },
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       offers: (offers ?? []) as any[],
@@ -192,6 +195,7 @@ export const saveGuestExperience = createServerFn({ method: "POST" })
       wifiSsid: string;
       wifiPassword: string;
       loyaltyPointsPerCurrency: number;
+      wizard?: unknown;
     }) => d,
   )
   .handler(async ({ data, context }) => {
@@ -204,6 +208,7 @@ export const saveGuestExperience = createServerFn({ method: "POST" })
         wifi_ssid: data.wifiSsid || null,
         wifi_password: data.wifiPassword || null,
         loyalty_points_per_currency: data.loyaltyPointsPerCurrency || 1,
+        ...(data.wizard ? { guest_wizard: normalizeWizard(data.wizard) } : {}),
       })
       .eq("id", data.restaurantId);
     if (error) throw error;
