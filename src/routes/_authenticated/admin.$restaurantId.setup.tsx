@@ -724,7 +724,7 @@ function DishDetailsForm({
           onChange={(e) => setPreparation(e.target.value)}
         />
       </Field>
-      <button className={secondaryBtn}>Save details</button>
+      <button className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-brand hover:bg-primary/90">Save details</button>
     </form>
   );
 }
@@ -1089,6 +1089,26 @@ function GuestTab({ restaurantId }: { restaurantId: string }) {
           className="mt-2 w-32 rounded-xl border border-slate-200 px-3 py-2 text-sm"
         />
 
+        <h3 className="mt-6 text-sm font-semibold">"Help me choose" popup</h3>
+        <p className="mt-1 text-xs text-muted-foreground">Asks guests a few questions when they open the menu, then suggests dishes.</p>
+        <label className="mt-3 flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={settings.wizard.enabled} onChange={(e) => setForm({ ...settings, wizard: { ...settings.wizard, enabled: e.target.checked } })} />
+          Open automatically for new guests
+        </label>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <input aria-label="Popup title" value={settings.wizard.title} maxLength={120} onChange={(e) => setForm({ ...settings, wizard: { ...settings.wizard, title: e.target.value } })} className="rounded-xl border border-border px-3 py-2 text-sm" />
+          <input aria-label="Popup subtitle" value={settings.wizard.subtitle} maxLength={120} onChange={(e) => setForm({ ...settings, wizard: { ...settings.wizard, subtitle: e.target.value } })} className="rounded-xl border border-border px-3 py-2 text-sm" />
+        </div>
+        <div className="mt-3 flex flex-wrap gap-4 text-sm">
+          {([["party", "Party size"], ["appetite", "How hungry"], ["diet", "Dietary preferences"], ["allergies", "Allergies"]] as const).map(([k, label]) => (
+            <label key={k} className="flex items-center gap-2">
+              <input type="checkbox" checked={settings.wizard.steps.includes(k)} onChange={(e) => setForm({ ...settings, wizard: { ...settings.wizard, steps: e.target.checked ? [...settings.wizard.steps, k] : settings.wizard.steps.filter((x: string) => x !== k) } })} />
+              {label}
+            </label>
+          ))}
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">Guests can still open it any time from the menu header.</p>
+
         <div className="mt-6 flex items-center gap-3">
           <button
             onClick={async () => {
@@ -1097,7 +1117,7 @@ function GuestTab({ restaurantId }: { restaurantId: string }) {
               setForm(null);
               void refresh();
             }}
-            className="rounded-xl bg-indigo-700 px-4 py-2 text-sm font-semibold text-white"
+            className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-brand hover:bg-primary/90"
           >
             Save settings
           </button>
