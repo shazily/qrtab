@@ -82,4 +82,4 @@
 # Menu builder and guest wizard polish
 - [x] Food-focused dish photo search with "Show new photos" refresh and clear selected state; orange Save details.
 - [x] "Help me choose" popup configurable in Setup → Guest experience (auto-open, title, subtitle, questions); selected options now dark with a tick. Wizard rule tests pass.
-- [ ] Live click-through of photo search/save as a manager not yet done this turn.
+- [ ] Verify non-demo photo finder/new results, web and uploaded photo persistence on guest cards/overlays, admin wizard settings, AI writer, and live checkout suggestions; fix failures and rerun regression checks.

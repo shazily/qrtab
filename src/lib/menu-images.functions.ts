@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { dishArticleMatches, photoSearchOffset, PHOTO_PAGE_SIZE } from "./dish-photo-search";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function assertManager(supabase: any, userId: string, restaurantId: string) {
@@ -34,8 +35,8 @@ async function wikipediaLeads(q: string): Promise<WebPhoto[]> {
     prop: "pageimages", piprop: "original|name", origin: "*",
   })}`, { headers: UA });
   if (!res.ok) return [];
-  const json = (await res.json()) as { query?: { pages?: Record<string, { pageimage?: string }> } };
-  const files = Object.values(json.query?.pages ?? {}).map((p) => p.pageimage).filter((f): f is string => !!f);
+  const json = (await res.json()) as { query?: { pages?: Record<string, { title: string; pageimage?: string }> } };
+  const files = Object.values(json.query?.pages ?? {}).filter((p) => dishArticleMatches(p.title, q)).map((p) => p.pageimage).filter((f): f is string => !!f);
   if (!files.length) return [];
   const info = await commonsInfo(files.map((f) => `File:${f}`));
   return info;
@@ -54,7 +55,7 @@ async function commonsInfo(titles: string[]): Promise<WebPhoto[]> {
 async function commonsSearch(q: string, offset: number): Promise<{ photos: WebPhoto[]; more: boolean }> {
   const res = await fetch(`https://commons.wikimedia.org/w/api.php?${new URLSearchParams({
     action: "query", format: "json", generator: "search", gsrnamespace: "6",
-    gsrsearch: `${q} food dish filetype:bitmap`, gsrlimit: "30", gsroffset: String(offset),
+    gsrsearch: `"${q.replace(/"/g, "")}" filetype:bitmap`, gsrlimit: String(PHOTO_PAGE_SIZE), gsroffset: String(offset),
     prop: "imageinfo", iiprop: "url|extmetadata|mime|size", iiurlwidth: "600", origin: "*",
   })}`, { headers: UA });
   if (!res.ok) throw new Error("unavailable");
@@ -80,17 +81,17 @@ export const searchDishPhotos = createServerFn({ method: "POST" })
       for (const q of phrases) {
         const [leads, found] = await Promise.all([
           data.page === 0 ? wikipediaLeads(q).catch(() => []) : Promise.resolve([] as WebPhoto[]),
-          commonsSearch(q, data.page * 30),
+          commonsSearch(q, photoSearchOffset(data.page)),
         ]);
         const seen = new Set<string>();
-        const photos = [...leads, ...found.photos].filter((p) => !seen.has(p.url) && seen.add(p.url)).slice(0, 12);
-        if (photos.length) return { photos, more: found.more, error: null as string | null };
-        if (data.page > 0) return { photos: [], more: false, error: "No more photos — try a different name" };
+        const photos = [...leads, ...found.photos].filter((p) => !seen.has(p.url) && seen.add(p.url));
+        if (photos.length || found.more) return { photos, more: found.more, query: q, error: photos.length ? null as string | null : "No suitable photos in this set — try Show new photos" };
+        if (data.page > 0) return { photos: [], more: false, query: q, error: "No more photos — try a different name" };
       }
-      return { photos: [] as WebPhoto[], more: false, error: "No photos found — try a simpler name" };
+      return { photos: [] as WebPhoto[], more: false, query: data.query, error: "No photos found — try a simpler name" };
     } catch (e) {
       console.error("photo search failed", e);
-      return { photos: [] as WebPhoto[], more: false, error: "Photo search is unavailable right now" };
+      return { photos: [] as WebPhoto[], more: false, query: data.query, error: "Photo search is unavailable right now" };
     }
   });
 

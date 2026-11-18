@@ -41,3 +41,4 @@
 - Shared transition feedback reports completed setup steps, never timer-generated percentages; router pending minimums stay zero so feedback cannot delay navigation.
 - App emails use the managed server-only template sender and self-authenticated /lovable/ preview routes; keep delivery, suppression and unsubscribe handling managed, without application queues or email tables.
 - Keep pure-logic regression tests on node:test and node:assert, run with Bun, so tests follow the existing convention without an additional runner dependency.
+- Photo search uses shared page-size/offset helpers and filters article lead images by dish-name tokens, so refreshing neither skips unused results nor adds unrelated dish leads.
