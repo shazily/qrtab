@@ -82,4 +82,4 @@
 # Menu builder and guest wizard polish
 - [x] Food-focused dish photo search with "Show new photos" refresh and clear selected state; orange Save details.
 - [x] "Help me choose" popup configurable in Setup → Guest experience (auto-open, title, subtitle, questions); selected options now dark with a tick. Wizard rule tests pass.
-- [ ] Verify non-demo photo finder/new results, web and uploaded photo persistence on guest cards/overlays, admin wizard settings, AI writer, and live checkout suggestions; fix failures and rerun regression checks.
+- [x] Verified non-demo photo finder/new results and web/uploaded photo reloads on guest cards and overlays; corrected overly restrictive search and skipped photo-page results. Verified saved wizard title/subtitle/questions and auto-open settings reach guests, then restored QA settings. Ran and saved AI dish writing. Added a live checkout drink suggestion, skipped remaining extras and read back order #3BE8FD awaiting staff approval (AED 32 + 5% VAT = AED 33.60). Typecheck and all 53 regression tests pass; preview build OK. Phone upload was simulated with the browser file picker, not physical phone hardware; not published.
