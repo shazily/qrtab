@@ -1,4 +1,6 @@
 # Billing and fast ordering
+- [ ] Reduce guest cart/state round trips and batch co-order recording; verify real-tenant submission without bypassing approval.
+- [ ] Replace Rewards with Promos, add verified member access and optional review links; document separate rewards signup and external delivery blockers.
 - [x] Implement visible minus controls, instant pending additions, accounting settings, promo codes and bill-level UAE VAT; eight billing/privacy tests passed.
 - [x] Fixed review edits to share the menu add queue, use instant deltas and resolve persisted variant lines; verified rapid plus/minus under delayed requests, removal to zero and variant edits on a 390px phone viewport without menu-design changes.
 - [x] Verified non-demo QA fixed/percentage promos, invalid-code rejection, late promo-response discard and bill-level UAE 5% VAT: AED 32 less AED 3.20 discount plus AED 1.44 VAT = AED 30.24, matching guest orders, front desk and saved bill.

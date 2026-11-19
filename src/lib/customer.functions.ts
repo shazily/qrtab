@@ -127,24 +127,17 @@ async function guestFor(db: any, session: any) {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function sessionState(db: any, session: any) {
   if (session.status !== "active") return emptyGuestVisit(session.id, session.token);
-  const draft = await ensureDraftOrder(db, session);
-  const { data: cart } = await db.from("order_items").select("*").eq("order_id", draft.id).order("created_at");
-  const { data: submittedRaw } = await db
-    .from("orders")
-    .select(
-      "id, submitted_at, approval_status, status_note, bill_snapshot, order_items(id, menu_item_id, item_name, variant_name, quantity, unit_price, status, added_by, created_at)",
-    )
-    .eq("table_session_id", session.id)
-    .not("submitted_at", "is", null)
-    .order("submitted_at");
-
-  const { data: restaurant } = await db
-    .from("restaurants")
-    .select("default_prep_minutes, guest_status_message")
-    .eq("id", session.restaurant_id)
-    .maybeSingle();
+  const [{ data: drafts }, { data: submittedRaw }, { data: restaurant }, { data: billing }, guest] = await Promise.all([
+    db.from("orders").select("id,order_items(*)").eq("table_session_id", session.id).is("submitted_at", null).order("created_at", { ascending: false }).limit(1),
+    db.from("orders").select("id, submitted_at, approval_status, status_note, bill_snapshot, order_items(id, menu_item_id, item_name, variant_name, quantity, unit_price, status, added_by, created_at)").eq("table_session_id", session.id).not("submitted_at", "is", null).order("submitted_at"),
+    db.from("restaurants").select("default_prep_minutes, guest_status_message").eq("id", session.restaurant_id).maybeSingle(),
+    db.from("restaurant_billing").select("country,tax_label,tax_rate,service_rate,delivery_charge").eq("restaurant_id", session.restaurant_id).maybeSingle(),
+    guestFor(db, session),
+  ]);
+  const draft = drafts?.[0];
+  const cart = draft?.order_items ?? [];
   const defaultPrep = Number(restaurant?.default_prep_minutes ?? 15);
-  const {data: billing} = await db.from("restaurant_billing").select("country,tax_label,tax_rate,service_rate,delivery_charge").eq("restaurant_id",session.restaurant_id).maybeSingle();
+
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const orders = (submittedRaw ?? []) as any[];
@@ -190,14 +183,14 @@ async function sessionState(db: any, session: any) {
     sessionToken: session.token as string,
     sessionClosed: false,
     billing: billing ?? defaultBilling,
-    draftOrderId: draft.id as string,
+    draftOrderId: (draft?.id ?? null) as string | null,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     cart: (cart ?? []) as any[],
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     submitted: submitted as any[],
     restaurantNote: (restaurant?.guest_status_message ?? null) as string | null,
     waiterName,
-    guest: await guestFor(db, session),
+    guest,
     preferences: {
       partySize: (session.party_size ?? null) as number | null,
       appetite: (session.appetite ?? null) as string | null,
@@ -224,6 +217,7 @@ export const getOrderingContext = createServerFn({ method: "POST" })
       { data: pairings },
       { data: stats },
       { data: offers },
+      { data: promos },
     ] = await Promise.all([
       db.from("menu_categories").select("*").eq("restaurant_id", restaurant.id).order("sort_order"),
       db.from("menu_items").select("*").eq("restaurant_id", restaurant.id).eq("is_active", true).order("sort_order"),
@@ -237,6 +231,7 @@ export const getOrderingContext = createServerFn({ method: "POST" })
         .eq("restaurant_id", restaurant.id)
         .eq("is_active", true)
         .order("sort_order"),
+      db.from("restaurant_promos").select("code,kind,value").eq("restaurant_id", restaurant.id).eq("active", true),
     ]);
 
     return {
@@ -250,6 +245,7 @@ export const getOrderingContext = createServerFn({ method: "POST" })
       pairings: pairings ?? [],
       learnedPairings: stats ?? [],
       offers: offers ?? [],
+      promos: promos ?? [],
       state: await sessionState(db, session),
     };
   });
@@ -289,6 +285,12 @@ export const savePreferences = createServerFn({ method: "POST" })
     return sessionState(db, fresh ?? session);
   });
 
+async function cartState(db: any, draft: any) {
+  const { data, error } = await db.from("order_items").select("*").eq("order_id", draft.id).order("created_at");
+  if (error) throw error;
+  return { cart: data ?? [], draftOrderId: draft.id as string };
+}
+
 export const addToCart = createServerFn({ method: "POST" })
   .inputValidator((d: Ctx & { menuItemId: string; variantId?: string | null }) => d)
   .handler(async ({ data }) => {
@@ -315,9 +317,10 @@ export const addToCart = createServerFn({ method: "POST" })
     const { data: existing } = await existingQuery.maybeSingle();
 
     if (existing) {
-      await db.from("order_items").update({ quantity: existing.quantity + 1 }).eq("id", existing.id);
+      const { error } = await db.from("order_items").update({ quantity: existing.quantity + 1 }).eq("id", existing.id);
+      if (error) throw error;
     } else {
-      await db.from("order_items").insert({
+      const { error } = await db.from("order_items").insert({
         restaurant_id: restaurant.id,
         order_id: draft.id,
         menu_item_id: item.id,
@@ -327,8 +330,9 @@ export const addToCart = createServerFn({ method: "POST" })
         unit_price: price,
         quantity: 1,
       });
+      if (error) throw error;
     }
-    return sessionState(db, session);
+    return cartState(db, draft);
   });
 
 export const setCartQuantity = createServerFn({ method: "POST" })
@@ -339,15 +343,17 @@ export const setCartQuantity = createServerFn({ method: "POST" })
     const session = await boundSession(db, data, restaurant, table);
     const draft = await ensureDraftOrder(db, session);
     if (data.quantity <= 0) {
-      await db.from("order_items").delete().eq("id", data.orderItemId).eq("order_id", draft.id);
+      const { error } = await db.from("order_items").delete().eq("id", data.orderItemId).eq("order_id", draft.id);
+      if (error) throw error;
     } else {
-      await db
+      const { error } = await db
         .from("order_items")
         .update({ quantity: data.quantity })
         .eq("id", data.orderItemId)
         .eq("order_id", draft.id);
+      if (error) throw error;
     }
-    return sessionState(db, session);
+    return cartState(db, draft);
   });
 
 export const resetCart = createServerFn({ method: "POST" })
@@ -358,38 +364,8 @@ export const resetCart = createServerFn({ method: "POST" })
     const session = await boundSession(db, data, restaurant, table);
     const draft = await ensureDraftOrder(db, session);
     await db.from("order_items").delete().eq("order_id", draft.id);
-    return sessionState(db, session);
+    return cartState(db, draft);
   });
-
-// Record which dishes were ordered together so recommendations improve over time.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function recordCoOrders(db: any, restaurantId: string, menuItemIds: string[]) {
-  const unique = [...new Set(menuItemIds.filter(Boolean))].sort();
-  for (let a = 0; a < unique.length; a++) {
-    for (let b = 0; b < unique.length; b++) {
-      if (a === b) continue;
-      const itemA = unique[a];
-      const itemB = unique[b];
-      const { data: existing } = await db
-        .from("pairing_stats")
-        .select("id, co_orders")
-        .eq("restaurant_id", restaurantId)
-        .eq("item_a", itemA)
-        .eq("item_b", itemB)
-        .maybeSingle();
-      if (existing) {
-        await db
-          .from("pairing_stats")
-          .update({ co_orders: existing.co_orders + 1, updated_at: new Date().toISOString() })
-          .eq("id", existing.id);
-      } else {
-        await db
-          .from("pairing_stats")
-          .insert({ restaurant_id: restaurantId, item_a: itemA, item_b: itemB, co_orders: 1 });
-      }
-    }
-  }
-}
 
 export const submitOrder = createServerFn({ method: "POST" })
   .inputValidator((d: Ctx & { reviewedCart: string; promoCode?: string }) => {
@@ -424,12 +400,8 @@ export const submitOrder = createServerFn({ method: "POST" })
       note: "Customer confirmed items; waiting for staff approval",
     });
 
-    await recordCoOrders(
-      db,
-      restaurant.id,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (cart as any[]).map((l) => l.menu_item_id as string),
-    );
+    const { error: pairingError } = await db.rpc("record_order_pairings", { p_order_id: draft.id });
+    if (pairingError) console.error("Order pairing statistics unavailable", pairingError.code);
 
     // Loyalty points if the table has signed up
     if (session.guest_profile_id) {
@@ -474,62 +446,13 @@ export const requestGuestOtp = createServerFn({ method: "POST" })
     return d;
   })
   .handler(async ({ data }) => {
-    const db = await getAdmin();
-    const { restaurant } = await resolveTable(db, data);
-    const phone = data.phone.replace(/\s/g, "");
-    const code = String(Math.floor(100000 + Math.random() * 900000));
-    await db.from("guest_otps").insert({
-      restaurant_id: restaurant.id,
-      phone,
-      code,
-      expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
-    });
-    // No SMS provider is connected yet, so the code is shown on screen.
-    return { sent: true, code };
+    throw new Error("Phone verification is not available yet. Please ask your waiter about membership.");
   });
 
 export const verifyGuestOtp = createServerFn({ method: "POST" })
   .inputValidator((d: Ctx & { phone: string; code: string; fullName?: string }) => d)
   .handler(async ({ data }) => {
-    const db = await getAdmin();
-    const { restaurant, branch, table } = await resolveTable(db, data);
-    const phone = data.phone.replace(/\s/g, "");
-    const { data: otp } = await db
-      .from("guest_otps")
-      .select("*")
-      .eq("restaurant_id", restaurant.id)
-      .eq("phone", phone)
-      .eq("code", data.code.trim())
-      .eq("consumed", false)
-      .gt("expires_at", new Date().toISOString())
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (!otp) throw new Error("That code isn't right or has expired");
-    await db.from("guest_otps").update({ consumed: true }).eq("id", otp.id);
-
-    let { data: guest } = await db
-      .from("guest_profiles")
-      .select("*")
-      .eq("restaurant_id", restaurant.id)
-      .eq("phone", phone)
-      .maybeSingle();
-    if (!guest) {
-      const { data: created, error } = await db
-        .from("guest_profiles")
-        .insert({ restaurant_id: restaurant.id, phone, full_name: data.fullName ?? null, visits: 1 })
-        .select("*")
-        .single();
-      if (error) throw error;
-      guest = created;
-    } else {
-      await db.from("guest_profiles").update({ visits: guest.visits + 1 }).eq("id", guest.id);
-    }
-
-    const session = await boundSession(db, data, restaurant, table);
-    await db.from("table_sessions").update({ guest_profile_id: guest.id }).eq("id", session.id);
-    const { data: fresh } = await db.from("table_sessions").select("*").eq("id", session.id).maybeSingle();
-    return sessionState(db, fresh ?? session);
+    throw new Error("Phone verification is not available yet. Please ask your waiter about membership.");
   });
 
 export const getDemoTable = createServerFn({ method: "GET" }).handler(async () => {
@@ -581,7 +504,7 @@ export const rateVisit = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const db = await getAdmin();
     const { restaurant, branch, table } = await resolveTable(db, data);
-    const session = await boundSession(db, data, restaurant, table);
+    const session = await boundSession(db, data, restaurant, table, true);
     const { error } = await db.from("order_ratings").upsert(
       {
         restaurant_id: restaurant.id,

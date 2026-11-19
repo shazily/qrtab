@@ -134,6 +134,13 @@
       "when": 1794887813114,
       "tag": "0018_guest_wizard_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795074791154,
+      "tag": "0019_batch_order_pairing_statistics",
+      "breakpoints": true
     }
   ]
 }

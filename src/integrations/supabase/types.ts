@@ -1367,6 +1367,10 @@ export type Database = {
         Args: { _restaurant_id: string; _uid: string }
         Returns: boolean
       }
+      record_order_pairings: {
+        Args: { p_order_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role:
