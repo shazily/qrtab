@@ -25,8 +25,8 @@ export const asPromo = (o: Offer): Promo => ({ code: o.code, kind: o.kind, value
 /** Best everyone-offer the current cart already qualifies for, else the closest one to unlock. */
 export function bestCartOffer(offers: Offer[], lines: BillLine[]) {
   const usable = offers.filter((o) => o.audience === "all" && DISCOUNT_DEALS.includes(o.deal_type ?? ""));
-  const ready = usable.filter((o) => !promoBlocker(asPromo(o), lines));
-  if (ready.length) return { offer: ready[0], blocker: null as string | null };
+  const ready = usable.find((o) => !promoBlocker(asPromo(o), lines));
+  if (ready) return { offer: ready, blocker: null as string | null };
   const next = usable[0];
   return next ? { offer: next, blocker: promoBlocker(asPromo(next), lines) } : null;
 }

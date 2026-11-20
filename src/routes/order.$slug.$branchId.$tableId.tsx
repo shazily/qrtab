@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   Award,
+  Tag,
   ChefHat,
   ConciergeBell,
   Gift,

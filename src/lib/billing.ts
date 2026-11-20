@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const billingSchema = z.object({ country: z.enum(["AE", "OTHER"]).default("AE"), tax_label: z.string().trim().min(1).max(30).default("VAT"), tax_rate: z.number().min(0).max(100).default(5), service_rate: z.number().min(0).max(100).default(0), delivery_charge: z.number().min(0).max(10000).default(0) }).refine(v => v.country !== "AE" || v.tax_rate === 5, "UAE VAT must be 5%");
 export type BillingSettings = z.infer<typeof billingSchema>;
-export type Promo = { code: string; kind: "percent" | "fixed"; value: number; deal_type?: string; target_item_id?: string | null; min_order?: number };
+export type Promo = { code: string; kind: "percent" | "fixed"; value: number; deal_type?: string | undefined; target_item_id?: string | null | undefined; min_order?: number | undefined };
 export type BillLine = { menu_item_id?: string | null; unit_price: number | string; quantity: number };
 export const DISCOUNT_DEALS = ["bill_discount", "dish_discount"];
 export type Offer = Promo & { id: string; title: string; description: string | null; audience: "all" | "code" | "loyalty"; starts_at: string | null; expires_at: string | null; deal_price: number | null; points_required: number | null; active: boolean };
