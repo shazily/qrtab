@@ -29,7 +29,8 @@ import { GuestOrders } from "@/components/GuestOrders";
 import { TransitionLoading } from "@/components/TransitionLoading";
 import { MenuSwipePanel } from "@/components/MenuSwipePanel";
 import { money } from "@/lib/money";
-import { calculateBill, defaultBilling, type Promo } from "@/lib/billing";
+import { calculateBill, defaultBilling, promoBlocker, type Offer, type Promo } from "@/lib/billing";
+import { GuestPromos, bestCartOffer, offerHeadline, type LoyaltyRule } from "@/components/GuestPromos";
 import { BillSummary } from "@/components/BillSummary";
 import { applyCartChanges, matchingCartLine, type CartChange } from "@/lib/cart-changes";
 import { Input } from "@/components/ui/input";
@@ -169,6 +170,7 @@ function OrderView() {
     "home" | "wifi" | "promos" | "recommended" | "story" | "catering"
   >("home");
   const [showLoyalty, setShowLoyalty] = useState(false);
+  const [showPromos, setShowPromos] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [approvalNotice, setApprovalNotice] = useState<{ kind: "approved" | "rejected"; at: number } | null>(null);
   const prevApproval = useRef<Map<string, string>>(new Map());
@@ -239,7 +241,7 @@ function OrderView() {
     },
   });
   const sendMutation = useMutation({
-    mutationFn: (reviewedCart: string) => send({ data: { ...ctx, reviewedCart, promoCode:promo?.code ?? "" } }),
+    mutationFn: (reviewedCart: string) => send({ data: { ...ctx, reviewedCart, promoCode: promo && !promoBlocker(promo, cart) ? promo.code : "" } }),
     onSuccess: (r) => {
       refresh(r);
       setSummaryOpen(false);
@@ -280,7 +282,13 @@ function OrderView() {
   };
 
   const cartTotal = cart.reduce((sum, l) => sum + Number(l.unit_price) * l.quantity, 0);
-  const cartBill = calculateBill(cartTotal,state?.billing ?? defaultBilling,promo);
+  const cartBill = calculateBill(cartTotal,state?.billing ?? defaultBilling,promo,"dine_in",cart);
+  const publicOffers = ((data as Any)?.promos ?? []) as Offer[];
+  const loyaltyRule = ((data as Any)?.loyaltyRule ?? { earnPerAed: 1, redeemPoints: 100, redeemValue: 10 }) as LoyaltyRule;
+  const cartOffer = bestCartOffer(publicOffers, cart);
+  const promoIssue = promo ? promoBlocker(promo, cart) : null;
+  const dishName = (id?: string | null) => items.find((i) => i.id === id)?.name as string | undefined;
+  const applyOffer = (code: string) => { setPromoCode(code); promoMutation.mutate({ code, request: ++promoRequest.current }); };
   const cartCount = cart.reduce((sum, l) => sum + l.quantity, 0);
   const cartItemIds = useMemo(() => new Set(cart.map((l) => l.menu_item_id)), [cart]);
   const cartLineFor = (itemId: string) => cart.find((l) => l.menu_item_id === itemId);
@@ -423,7 +431,7 @@ function OrderView() {
           </div>
           <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
             <span className="min-w-0 truncate">{state?.waiterName ? `Your waiter · ${state.waiterName}` : "A seat at the table. A menu to explore."}</span>
-            <div className="flex shrink-0 gap-1"><Button variant="ghost" size="sm" onClick={() => setShowLoyalty(true)}><Award />{guest ? `${guest.points} points` : "Rewards"}</Button><Button variant="ghost" size="icon" aria-label="Help me choose" title="Help me choose" onClick={() => setShowWaiter(true)}><UtensilsCrossed /></Button><Button variant="ghost" size="icon" aria-label="Clear draft order" title="Clear draft order" onClick={() => setConfirmReset(true)}><X /></Button>{data.restaurant.is_demo && <Button asChild variant="outline" size="sm"><a href="/"><LogOut />Exit demo</a></Button>}</div>
+            <div className="flex shrink-0 gap-1"><Button variant="ghost" size="sm" className="relative" onClick={() => setShowPromos(true)}><Tag />Promos{publicOffers.length > 0 && <span className="ml-0.5 grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-bold leading-5 text-primary-foreground">{publicOffers.length}</span>}</Button><Button variant="ghost" size="icon" aria-label="Help me choose" title="Help me choose" onClick={() => setShowWaiter(true)}><UtensilsCrossed /></Button><Button variant="ghost" size="icon" aria-label="Clear draft order" title="Clear draft order" onClick={() => setConfirmReset(true)}><X /></Button>{data.restaurant.is_demo && <Button asChild variant="outline" size="sm"><a href="/"><LogOut />Exit demo</a></Button>}</div>
           </div>
           <span className="sr-only" role="status" aria-live="polite">{approvalNotice ? approvalNotice.kind === "approved" ? "Your order was approved. View My orders for progress." : "Your order was not accepted. View My orders for details." : ""}</span>
         </div>
@@ -566,6 +574,8 @@ function OrderView() {
             ))}
           </div>
           {!skipExtras && checkoutExtras.length > 0 && <section className="mt-4 border-t border-border pt-3"><div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Drinks, dessert or coffee?</h3><Button variant="ghost" className="h-11" onClick={() => setSkipExtras(true)}>Skip extras</Button></div><div className="space-y-2">{checkoutExtras.map((item) => <div key={item.id} className="flex items-center gap-3"><div className="min-w-0 flex-1"><p className="text-sm font-medium">{item.name}</p><p className="text-xs text-muted-foreground">{priceLabel(item)}</p></div><Button variant="outline" size="icon" className="size-11 shrink-0" aria-label={`Add ${item.name} to order`} disabled={addMutation.isPending || sendMutation.isPending} onClick={() => onAddTap(item)}><Plus className="size-4" /></Button></div>)}</div></section>}
+          {cartOffer && !promo && <div className="mt-4 flex items-center gap-3 rounded-xl border border-primary/30 bg-primary/10 p-3"><Tag className="size-5 shrink-0 text-primary" /><div className="min-w-0 flex-1"><p className="text-sm font-semibold">{cartOffer.offer.title}</p><p className="text-xs text-muted-foreground">{cartOffer.blocker ?? offerHeadline(cartOffer.offer, dishName(cartOffer.offer.target_item_id))}</p></div>{!cartOffer.blocker && <Button className="h-11 shrink-0" disabled={promoMutation.isPending || pendingAdds.length>0 || pendingChanges.length>0} onClick={() => applyOffer(cartOffer.offer.code)}>Apply</Button>}</div>}
+          {promo && promoIssue && <p role="status" className="mt-4 rounded-xl bg-muted p-3 text-sm">{promo.code}: {promoIssue}. It will apply automatically once you qualify.</p>}
           <div className="my-4 flex gap-2"><Input aria-label="Promo code" placeholder="Promo code" value={promoCode} onChange={e=>{promoRequest.current+=1;setPromoCode(e.target.value);setPromo(null);}} /><Button variant="outline" disabled={promoMutation.isPending || pendingAdds.length>0 || pendingChanges.length>0 || !promoCode.trim()} onClick={()=>promoMutation.mutate({code:promoCode,request:++promoRequest.current})}>Apply</Button>{promo && <Button variant="ghost" onClick={()=>{promoRequest.current+=1;setPromo(null);setPromoCode("");}}>Remove</Button>}</div>
           <BillSummary bill={cartBill} />
           <p className="mt-4 text-sm text-muted-foreground">Your waiter will approve this order before it reaches the kitchen.</p>
@@ -664,6 +674,15 @@ function OrderView() {
         />
       )}
 
+      {showPromos && (
+        <Sheet onClose={() => setShowPromos(false)} title="Promos & rewards" icon={<Tag className="h-6 w-6" />}>
+          <div className="max-h-[70vh] overflow-y-auto pr-1">
+            <GuestPromos offers={publicOffers} lines={cart} applied={promo?.code ?? null} applying={promoMutation.isPending} onApply={(code) => { applyOffer(code); }} dishName={dishName} loyalty={loyaltyRule} guest={guest ? { points: Number(guest.points), visits: Number(guest.visits) } : null} />
+            {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+          </div>
+        </Sheet>
+      )}
+
       {showLoyalty && (
         <LoyaltySheet
           accent={accent}
@@ -693,7 +712,7 @@ function OrderView() {
             tableNumber={data.table.table_number}
             order={latestOrder}
             onAdd={(item) => { setShowOffers(false); onAddTap(item); }}
-            onRewards={() => { setShowOffers(false); setShowLoyalty(true); }}
+            onRewards={() => { setShowOffers(false); setShowPromos(true); }}
             onMoreItems={() => setShowOffers(false)}
             onViewOrder={() => { setShowOffers(false); setOrdersOpen(true); }}
           />

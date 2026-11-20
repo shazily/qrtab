@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { cartQuantity, validateOrderSelection } from "./order-validation";
 import { requireReviewedCart } from "./order-checkout";
 import { emptyGuestVisit, guestDemoVisit, requireActiveGuestSession } from "./guest-session";
-import { calculateBill, defaultBilling, type Promo } from "./billing";
+import { calculateBill, defaultBilling, offerIsLive, promoBlocker, DISCOUNT_DEALS, type Promo } from "./billing";
 
 type Ctx = { slug: string; branchId: string; tableId: string; token: string; visitId?: string; sessionToken?: string };
 
@@ -231,7 +231,7 @@ export const getOrderingContext = createServerFn({ method: "POST" })
         .eq("restaurant_id", restaurant.id)
         .eq("is_active", true)
         .order("sort_order"),
-      db.from("restaurant_promos").select("code,kind,value").eq("restaurant_id", restaurant.id).eq("active", true),
+      db.from("restaurant_promos").select("id,code,kind,value,title,description,deal_type,audience,target_item_id,min_order,starts_at,expires_at,deal_price,points_required,active").eq("restaurant_id", restaurant.id).eq("active", true).in("audience", ["all", "loyalty"]).order("created_at", { ascending: false }),
     ]);
 
     return {
@@ -245,7 +245,9 @@ export const getOrderingContext = createServerFn({ method: "POST" })
       pairings: pairings ?? [],
       learnedPairings: stats ?? [],
       offers: offers ?? [],
-      promos: promos ?? [],
+      // Code-only offers are never listed to guests; expired/not-started ones are hidden.
+      promos: (promos ?? []).filter((o: any) => offerIsLive(o)).map((o: any) => (o.audience === "loyalty" ? { ...o, code: "" } : o)),
+      loyaltyRule: { earnPerAed: Number(restaurant.loyalty_points_per_currency ?? 1), redeemPoints: Number(restaurant.loyalty_redeem_points ?? 100), redeemValue: Number(restaurant.loyalty_redeem_value ?? 10) },
       state: await sessionState(db, session),
     };
   });
@@ -434,10 +436,12 @@ export const submitOrder = createServerFn({ method: "POST" })
 
 export const previewGuestPromo = createServerFn({method:"POST"}).inputValidator((d:Ctx & {code:string})=>({...ctxValidator(d),code:String(d.code??"").trim().toUpperCase()})).handler(async ({data})=>{
   const db=await getAdmin(); const {restaurant,table}=await resolveTable(db,data); const session=await boundSession(db,data,restaurant,table);
-  const {data:promo,error}=await db.from("restaurant_promos").select("code,kind,value").eq("restaurant_id",restaurant.id).eq("code",data.code).eq("active",true).maybeSingle();
-  if(error || !promo) throw new Error("Promo code is not valid");
+  const {data:row,error}=await db.from("restaurant_promos").select("code,kind,value,deal_type,target_item_id,min_order,audience,active,starts_at,expires_at").eq("restaurant_id",restaurant.id).eq("code",data.code).maybeSingle();
+  if(error || !row || !offerIsLive(row as any) || row.audience==="loyalty" || !DISCOUNT_DEALS.includes(row.deal_type)) throw new Error("Promo code is not valid");
+  const promo:Promo={code:row.code,kind:row.kind as Promo["kind"],value:Number(row.value),deal_type:row.deal_type,target_item_id:row.target_item_id,min_order:Number(row.min_order)};
   const state=await sessionState(db,session);
-  return {promo:promo as Promo,bill:calculateBill(state.cart.reduce((s:number,l:any)=>s+Number(l.unit_price)*l.quantity,0),"billing" in state ? state.billing : defaultBilling,promo as Promo)};
+  const blocker=promoBlocker(promo,state.cart); if(blocker) throw new Error(blocker);
+  return {promo,bill:calculateBill(state.cart.reduce((s:number,l:any)=>s+Number(l.unit_price)*l.quantity,0),"billing" in state ? state.billing : defaultBilling,promo,"dine_in",state.cart)};
 });
 
 export const requestGuestOtp = createServerFn({ method: "POST" })

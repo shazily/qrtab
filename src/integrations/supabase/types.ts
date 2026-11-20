@@ -1051,26 +1051,59 @@ export type Database = {
       restaurant_promos: {
         Row: {
           active: boolean
+          audience: string
           code: string
+          created_at: string
+          deal_price: number | null
+          deal_type: string
+          description: string | null
+          expires_at: string | null
           id: string
           kind: string
+          min_order: number
+          points_required: number | null
           restaurant_id: string
+          starts_at: string | null
+          target_item_id: string | null
+          title: string
           value: number
         }
         Insert: {
           active?: boolean
+          audience?: string
           code: string
+          created_at?: string
+          deal_price?: number | null
+          deal_type?: string
+          description?: string | null
+          expires_at?: string | null
           id?: string
           kind: string
+          min_order?: number
+          points_required?: number | null
           restaurant_id: string
+          starts_at?: string | null
+          target_item_id?: string | null
+          title?: string
           value: number
         }
         Update: {
           active?: boolean
+          audience?: string
           code?: string
+          created_at?: string
+          deal_price?: number | null
+          deal_type?: string
+          description?: string | null
+          expires_at?: string | null
           id?: string
           kind?: string
+          min_order?: number
+          points_required?: number | null
           restaurant_id?: string
+          starts_at?: string | null
+          target_item_id?: string | null
+          title?: string
           value?: number
         }
         Relationships: [
@@ -1079,6 +1112,13 @@ export type Database = {
             columns: ["restaurant_id"]
             isOneToOne: false
             referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurant_promos_target_item_id_fkey"
+            columns: ["target_item_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
             referencedColumns: ["id"]
           },
         ]
@@ -1143,6 +1183,8 @@ export type Database = {
           is_demo: boolean
           logo_url: string | null
           loyalty_points_per_currency: number
+          loyalty_redeem_points: number
+          loyalty_redeem_value: number
           max_branches: number
           max_tables: number
           name: string
@@ -1167,6 +1209,8 @@ export type Database = {
           is_demo?: boolean
           logo_url?: string | null
           loyalty_points_per_currency?: number
+          loyalty_redeem_points?: number
+          loyalty_redeem_value?: number
           max_branches?: number
           max_tables?: number
           name: string
@@ -1191,6 +1235,8 @@ export type Database = {
           is_demo?: boolean
           logo_url?: string | null
           loyalty_points_per_currency?: number
+          loyalty_redeem_points?: number
+          loyalty_redeem_value?: number
           max_branches?: number
           max_tables?: number
           name?: string

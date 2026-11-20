@@ -16,4 +16,21 @@ test("delivery charges only apply to delivery orders and service is configurable
 test("UAE VAT cannot be disabled through accounting settings", () => {
   assert.equal(billingSchema.safeParse({ ...defaultBilling, tax_rate: 0 }).success, false);
 });
-test("fixed discounts never produce a negative bill", () => { assert.equal(calculateBill(40, defaultBilling, {code:"FREE",kind:"fixed",value:100}).total, 0); });
+test("fixed discounts never produce a negative bill", () => { assert.equal(calculateBill(40, defaultBilling, {code:"FREE",kind:"fixed",value:100}).total, 0); });test("minimum order blocks a promo until the subtotal reaches it", () => {
+  const p = { code: "BIG", kind: "percent" as const, value: 10, min_order: 100 };
+  assert.equal(calculateBill(80, defaultBilling, p, "dine_in", [{ unit_price: 80, quantity: 1 }]).discount, 0);
+  assert.equal(calculateBill(120, defaultBilling, p, "dine_in", [{ unit_price: 120, quantity: 1 }]).discount, 12);
+});
+test("dish discount only reduces the promoted dish lines", () => {
+  const p = { code: "NIHARI", kind: "fixed" as const, value: 5, deal_type: "dish_discount", target_item_id: "d1" };
+  const lines = [{ menu_item_id: "d1", unit_price: 30, quantity: 2 }, { menu_item_id: "d2", unit_price: 50, quantity: 1 }];
+  const b = calculateBill(110, defaultBilling, p, "dine_in", lines); assert.equal(b.discount, 10); assert.equal(b.tax, 5); assert.equal(b.total, 105);
+  assert.equal(calculateBill(50, defaultBilling, p, "dine_in", [lines[1]]).discount, 0);
+});
+test("expired or not-yet-started offers are not live", async () => {
+  const { offerIsLive } = await import("./billing");
+  const now = new Date("2026-11-19T12:00:00Z");
+  assert.equal(offerIsLive({ active: true, starts_at: null, expires_at: "2026-11-18T00:00:00Z" }, now), false);
+  assert.equal(offerIsLive({ active: true, starts_at: "2026-11-20T00:00:00Z", expires_at: null }, now), false);
+  assert.equal(offerIsLive({ active: true, starts_at: null, expires_at: null }, now), true);
+});

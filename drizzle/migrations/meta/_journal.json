@@ -141,6 +141,13 @@
       "when": 1795074791154,
       "tag": "0019_batch_order_pairing_statistics",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795151067592,
+      "tag": "0020_promotions_and_deals",
+      "breakpoints": true
     }
   ]
 }
