@@ -3,6 +3,7 @@ import { cartQuantity, validateOrderSelection } from "./order-validation";
 import { requireReviewedCart } from "./order-checkout";
 import { emptyGuestVisit, guestDemoVisit, requireActiveGuestSession } from "./guest-session";
 import { calculateBill, defaultBilling, offerIsLive, promoBlocker, DISCOUNT_DEALS, type Promo } from "./billing";
+import { requireCompletedVisit } from "./visit-feedback";
 
 type Ctx = { slug: string; branchId: string; tableId: string; token: string; visitId?: string; sessionToken?: string };
 
@@ -127,12 +128,13 @@ async function guestFor(db: any, session: any) {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function sessionState(db: any, session: any) {
   if (session.status !== "active") return emptyGuestVisit(session.id, session.token);
-  const [{ data: drafts }, { data: submittedRaw }, { data: restaurant }, { data: billing }, guest] = await Promise.all([
+  const [{ data: drafts }, { data: submittedRaw }, { data: restaurant }, { data: billing }, guest, { data: promos }] = await Promise.all([
     db.from("orders").select("id,order_items(*)").eq("table_session_id", session.id).is("submitted_at", null).order("created_at", { ascending: false }).limit(1),
     db.from("orders").select("id, submitted_at, approval_status, status_note, bill_snapshot, order_items(id, menu_item_id, item_name, variant_name, quantity, unit_price, status, added_by, created_at)").eq("table_session_id", session.id).not("submitted_at", "is", null).order("submitted_at"),
     db.from("restaurants").select("default_prep_minutes, guest_status_message").eq("id", session.restaurant_id).maybeSingle(),
     db.from("restaurant_billing").select("country,tax_label,tax_rate,service_rate,delivery_charge").eq("restaurant_id", session.restaurant_id).maybeSingle(),
     guestFor(db, session),
+    db.from("restaurant_promos").select("id,code,kind,value,title,description,deal_type,audience,target_item_id,min_order,starts_at,expires_at,deal_price,points_required,active").eq("restaurant_id", session.restaurant_id).eq("active", true).in("audience", ["all", "loyalty"]).order("created_at", { ascending: false }),
   ]);
   const draft = drafts?.[0];
   const cart = draft?.order_items ?? [];
@@ -191,6 +193,7 @@ async function sessionState(db: any, session: any) {
     restaurantNote: (restaurant?.guest_status_message ?? null) as string | null,
     waiterName,
     guest,
+    promos: (promos ?? []).filter((o: any) => offerIsLive(o)).map((o: any) => o.audience === "loyalty" ? { ...o, code: "" } : o),
     preferences: {
       partySize: (session.party_size ?? null) as number | null,
       appetite: (session.appetite ?? null) as string | null,
@@ -509,6 +512,7 @@ export const rateVisit = createServerFn({ method: "POST" })
     const db = await getAdmin();
     const { restaurant, branch, table } = await resolveTable(db, data);
     const session = await boundSession(db, data, restaurant, table, true);
+    requireCompletedVisit(session.status);
     const { error } = await db.from("order_ratings").upsert(
       {
         restaurant_id: restaurant.id,

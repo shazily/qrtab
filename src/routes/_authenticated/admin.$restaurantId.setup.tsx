@@ -9,6 +9,7 @@ import { DishPhotoPicker } from "@/components/DishPhotoPicker";
 import { Button } from "@/components/ui/button";
 import { money } from "@/lib/money";
 import { AccountingSettings } from "@/components/AccountingSettings";
+import { PromotionsSettings } from "@/components/PromotionsSettings";
 import { RestaurantLinks } from "@/components/RestaurantLinks";
 import { QRCodeSVG } from "qrcode.react";
 import { StaffShell, Card } from "@/components/StaffShell";
@@ -51,7 +52,7 @@ export const Route = createFileRoute("/_authenticated/admin/$restaurantId/setup"
 });
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-type Tab = "branding" | "tables" | "menu" | "specials" | "pairings" | "guest" | "staff" | "accounting";
+type Tab = "branding" | "tables" | "menu" | "specials" | "pairings" | "guest" | "staff" | "accounting" | "promotions";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -123,6 +124,7 @@ function AdminSetup() {
             ["specials", "Daily specials"],
             ["pairings", "Pairing rules"],
             ["guest", "Guest experience"],
+            ["promotions", "Promotions & Loyalty"],
             ["accounting", "Accounting"],
             ["staff", "Staff"],
           ] as [Tab, string][]
@@ -146,6 +148,7 @@ function AdminSetup() {
         <BrandingTab restaurantId={restaurantId} restaurant={restaurant} onSaved={refetchAll} setError={setError} />
       )}
       {tab === "accounting" && <AccountingSettings restaurantId={restaurantId} />}
+      {tab === "promotions" && <PromotionsSettings restaurantId={restaurantId} />}
 
       {tab === "tables" && (
         <TablesTab

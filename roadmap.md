@@ -1,4 +1,6 @@
 # Billing and fast ordering
+- [ ] Complete manager Promotions & Loyalty creation/editing, public guest offers, post-payment feedback and optional WiFi/Google links; verify on non-demo tenant.
+- [ ] Verified phone lookup, signup and atomic points redemption: blocked by production SMS delivery; never disclose balances from phone alone.
 - [ ] Reduce guest cart/state round trips and batch co-order recording; verify real-tenant submission without bypassing approval.
 - [ ] Replace Rewards with Promos, add verified member access and optional review links; document separate rewards signup and external delivery blockers.
 - [x] Implement visible minus controls, instant pending additions, accounting settings, promo codes and bill-level UAE VAT; eight billing/privacy tests passed.

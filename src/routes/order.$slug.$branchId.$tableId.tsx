@@ -5,6 +5,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   Award,
+  Star,
+  Copy,
+  ExternalLink,
   Tag,
   ChefHat,
   ConciergeBell,
@@ -30,6 +33,7 @@ import { GuestOrders } from "@/components/GuestOrders";
 import { TransitionLoading } from "@/components/TransitionLoading";
 import { MenuSwipePanel } from "@/components/MenuSwipePanel";
 import { money } from "@/lib/money";
+import { googleReviewUrl } from "@/lib/visit-feedback";
 import { calculateBill, defaultBilling, promoBlocker, type Offer, type Promo } from "@/lib/billing";
 import { GuestPromos, bestCartOffer, offerHeadline, type LoyaltyRule } from "@/components/GuestPromos";
 import { BillSummary } from "@/components/BillSummary";
@@ -198,7 +202,7 @@ function OrderView() {
   // refetch can't overwrite freshly added cart items (race with fast polling).
   const refresh = async (next: unknown) => {
     await queryClient.cancelQueries({ queryKey: ["order-state", tableId, token, visitId] });
-    queryClient.setQueryData(["order-state", tableId, token, visitId], next);
+    queryClient.setQueryData(["order-state", tableId, token, visitId], (previous: Any) => ({ ...(previous ?? data?.state), ...(next as Any) }));
   };
 
   const addMutation = useMutation({
@@ -284,7 +288,7 @@ function OrderView() {
 
   const cartTotal = cart.reduce((sum, l) => sum + Number(l.unit_price) * l.quantity, 0);
   const cartBill = calculateBill(cartTotal,state?.billing ?? defaultBilling,promo,"dine_in",cart);
-  const publicOffers = ((data as Any)?.promos ?? []) as Offer[];
+  const publicOffers = (state?.promos ?? data?.promos ?? []) as Offer[];
   const loyaltyRule = ((data as Any)?.loyaltyRule ?? { earnPerAed: 1, redeemPoints: 100, redeemValue: 10 }) as LoyaltyRule;
   const cartOffer = bestCartOffer(publicOffers, cart);
   const promoIssue = promo ? promoBlocker(promo, cart) : null;
@@ -417,7 +421,12 @@ function OrderView() {
       </CenterMessage>
     );
 
-  if (state?.sessionClosed) return <CenterMessage>This table visit has ended. Please scan the table QR code again.</CenterMessage>;
+  if (state?.sessionClosed) return <div className="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-6 py-10">
+    <h1 className="font-editorial text-3xl">Thank you for dining with us</h1>
+    <p className="mt-2 text-sm text-muted-foreground">Your visit has ended. Scan the table QR again for a new visit.</p>
+    <RateVisit context={ctx} placeId={data.restaurant.google_place_id} />
+    <RestaurantCredit />
+  </div>;
 
   return (
     <div className="guest-menu min-h-screen bg-background pb-32 text-foreground" style={{ "--restaurant-primary": primary, "--restaurant-accent": accent } as CSSProperties}>
@@ -1100,20 +1109,7 @@ function PostOrderExperience({
         </Button>
         <h3 className="mt-2 text-xl font-semibold">{titles[view]}</h3>
 
-        {view === "wifi" && (
-          <div className="mt-4 rounded-xl border border-[#E7E0D5] bg-[#F7F4EE] p-4">
-            {restaurant.wifi_ssid ? (
-              <>
-                <p className="text-xs uppercase tracking-[0.14em] opacity-55">Network</p>
-                <p className="mt-1 text-base font-semibold">{restaurant.wifi_ssid}</p>
-                <p className="mt-3 text-xs uppercase tracking-[0.14em] opacity-55">Password</p>
-                <p className="mt-1 text-base font-semibold">{restaurant.wifi_password || "No password needed"}</p>
-              </>
-            ) : (
-              <p className="text-sm opacity-70">Please ask your waiter for today&apos;s WiFi details.</p>
-            )}
-          </div>
-        )}
+        {view === "wifi" && <WifiDetails restaurant={restaurant} />}
 
         {view === "promos" && (
           <OfferList offers={promotionOffers} empty="There are no table offers today. Please check again next time." />
@@ -1155,7 +1151,7 @@ function PostOrderExperience({
 
   const choices = [
     { id: "wifi" as const, label: "Free WiFi", detail: "Network & password", icon: Wifi },
-    { id: "promos" as const, label: "Promos", detail: "Offers for your table", icon: Gift },
+    { id: "promos" as const, label: "Discounts & rewards", detail: "Deals and member offers", icon: Gift },
     { id: "recommended" as const, label: "Diners recommend", detail: "Popular pairings", icon: Heart },
     { id: "story" as const, label: "Our story", detail: `Meet ${restaurant.name}`, icon: History },
     { id: "catering" as const, label: "Catering & events", detail: "Parties and celebrations", icon: PartyPopper },
@@ -1187,7 +1183,7 @@ function PostOrderExperience({
             key={id}
             type="button"
             variant="outline"
-            onClick={() => setView(id)}
+            onClick={() => id === "promos" ? onRewards() : setView(id)}
             className={`h-auto min-h-24 flex-col items-start justify-between rounded-xl p-3 text-left ${index === choices.length - 1 ? "col-span-2" : ""}`}
           >
             <Icon className="h-5 w-5" style={{ color: accent }} aria-hidden="true" />
@@ -1198,13 +1194,12 @@ function PostOrderExperience({
           </Button>
         ))}
       </div>
-      <RateVisit accent={accent} />
       <div className="mt-3 grid grid-cols-2 gap-2">
         <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={onMoreItems}>
           <UtensilsCrossed className="mr-2 h-4 w-4" /> Add more items
         </Button>
         <Button type="button" className="h-11 rounded-xl" style={{ backgroundColor: primary }} onClick={onRewards}>
-          <Award className="mr-2 h-4 w-4" /> {guest ? `${guest.points} points` : "Join rewards"}
+          <Tag className="mr-2 h-4 w-4" /> View promos
         </Button>
       </div>
     </div>
@@ -1268,47 +1263,46 @@ function CenterMessage({ children }: { children: React.ReactNode }) {
   );
 }
 
-function RateVisit({ accent }: { accent: string }) {
-  const params = Route.useParams();
-  const { token } = Route.useSearch();
+function GoogleReviewLink({ placeId }: { placeId: unknown }) {
+  const url = googleReviewUrl(placeId);
+  return url ? <Button asChild variant="outline" className="mt-4 h-11 w-full"><a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 size-4" />Leave a Google review</a></Button> : null;
+}
+
+function WifiDetails({ restaurant }: { restaurant: Any }) {
+  const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState("");
+  return <div className="mt-4">
+    <div className="rounded-lg border border-border bg-muted p-4">
+      {restaurant.wifi_ssid ? <>
+        <p className="text-xs font-semibold text-muted-foreground">Network</p><p className="mt-1 text-lg font-semibold">{restaurant.wifi_ssid}</p>
+        <p className="mt-4 text-xs font-semibold text-muted-foreground">Password</p><p className="mt-1 break-all text-lg font-semibold">{restaurant.wifi_password || "No password needed"}</p>
+        {restaurant.wifi_password && <Button className="mt-4 h-11 w-full" onClick={async () => { try { await navigator.clipboard.writeText(restaurant.wifi_password); setCopied(true); setCopyError(""); } catch { setCopyError("Please copy the password shown above."); } }}><Copy className="mr-2 size-4" />{copied ? "Copied" : "Copy password"}</Button>}
+        {copyError && <p role="status" className="mt-2 text-sm">{copyError}</p>}
+      </> : <p className="text-sm">Ask your waiter for today’s WiFi details.</p>}
+    </div>
+    <GoogleReviewLink placeId={restaurant.google_place_id} />
+  </div>;
+}
+
+function RateVisit({ context, placeId }: { context: { slug: string; branchId: string; tableId: string; token: string; sessionToken: string; visitId: string }; placeId: unknown }) {
   const rate = useServerFn(rateVisit);
   const [stars, setStars] = useState(0);
   const [comment, setComment] = useState("");
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  if (sent) return <p className="mt-4 rounded-xl bg-[#F7F4EE] p-3 text-center text-sm">Thank you for your rating!</p>;
-  return (
-    <div className="mt-4 rounded-xl border border-[#E7E0D5] p-3">
-      <p className="text-sm font-medium">How was your visit?</p>
-      <div className="mt-2 flex gap-1">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" aria-label={`${n} stars`} onClick={() => setStars(n)} className="p-1.5 text-2xl leading-none" style={{ color: n <= stars ? accent : "#D6CFC4" }}>
-            ★
-          </button>
-        ))}
+  const labels = ["Choose a rating", "Poor", "Fair", "Good", "Great", "Exceptional"];
+  return <section className="mt-8 border-t border-border pt-6">
+    {sent ? <p role="status" className="text-lg font-semibold">Thank you for your feedback.</p> : <>
+      <h2 className="font-editorial text-2xl">How was your visit?</h2>
+      <div className="mt-4 flex justify-between gap-2" role="group" aria-label="Visit rating">
+        {[1, 2, 3, 4, 5].map(n => <Button key={n} variant="outline" size="icon" aria-label={`${n} stars`} aria-pressed={stars === n} onClick={() => setStars(n)} className={`size-12 shrink-0 ${n <= stars ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground"}`}><Star className={`size-7 ${n <= stars ? "fill-current" : ""}`} /></Button>)}
       </div>
-      {stars > 0 && (
-        <div className="mt-2 flex gap-2">
-          <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Anything to add? (optional)" className="h-11 min-w-0 flex-1 rounded-lg border border-[#E7E0D5] px-3 text-sm" />
-          <Button
-            type="button"
-            className="h-11 rounded-lg"
-            style={{ backgroundColor: accent }}
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              try {
-                await rate({ data: { ...params, token, rating: stars, ...(comment ? { comment } : {}) } });
-                setSent(true);
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            Send
-          </Button>
-        </div>
-      )}
-    </div>
-  );
+      <p className="mt-3 min-h-6 text-center text-sm font-semibold">{labels[stars]}</p>
+      <label className="mt-4 block text-sm">Anything to add? (optional)<textarea className="mt-2 min-h-24 w-full rounded-md border border-input bg-background p-3 text-sm" maxLength={500} value={comment} onChange={e => setComment(e.target.value)} /></label>
+      {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
+      <Button className="mt-4 h-12 w-full" disabled={!stars || busy} onClick={async () => { setBusy(true); setError(""); try { await rate({ data: { ...context, rating: stars, ...(comment ? { comment } : {}) } }); setSent(true); } catch(e) { setError((e as Error).message); } finally { setBusy(false); } }}>{busy ? "Sending…" : "Send feedback"}</Button>
+    </>}
+    <GoogleReviewLink placeId={placeId} />
+  </section>;
 }

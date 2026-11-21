@@ -25,7 +25,9 @@ test("dish discount only reduces the promoted dish lines", () => {
   const p = { code: "NIHARI", kind: "fixed" as const, value: 5, deal_type: "dish_discount", target_item_id: "d1" };
   const lines = [{ menu_item_id: "d1", unit_price: 30, quantity: 2 }, { menu_item_id: "d2", unit_price: 50, quantity: 1 }];
   const b = calculateBill(110, defaultBilling, p, "dine_in", lines); assert.equal(b.discount, 10); assert.equal(b.tax, 5); assert.equal(b.total, 105);
-  assert.equal(calculateBill(50, defaultBilling, p, "dine_in", [lines[1]!]).discount, 0);
+  const unrelated = lines[1];
+  assert.ok(unrelated);
+  assert.equal(calculateBill(50, defaultBilling, p, "dine_in", [unrelated]).discount, 0);
 });
 test("expired or not-yet-started offers are not live", async () => {
   const { offerIsLive } = await import("./billing");
