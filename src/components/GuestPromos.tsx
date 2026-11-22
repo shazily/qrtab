@@ -31,7 +31,7 @@ export function bestCartOffer(offers: Offer[], lines: BillLine[]) {
   return next ? { offer: next, blocker: promoBlocker(asPromo(next), lines) } : null;
 }
 
-export function GuestPromos({ offers, lines, applied, applying, onApply, dishName, loyalty, guest }: {
+export function GuestPromos({ offers, lines, applied, applying, onApply, dishName, loyalty }: {
   offers: Offer[]; lines: BillLine[]; applied: string | null; applying: boolean; onApply: (code: string) => void;
   dishName: (id?: string | null) => string | undefined; loyalty: LoyaltyRule; guest: { points: number; visits: number } | null;
 }) {
@@ -72,12 +72,11 @@ export function GuestPromos({ offers, lines, applied, applying, onApply, dishNam
         <h3 className="mb-2 text-sm font-semibold">Offers for everyone</h3>
         {everyone.length ? <ul className="space-y-3">{everyone.map(card)}</ul> : <p className="text-sm text-muted-foreground">No offers running right now.</p>}
       </section>
-      <section className="rounded-2xl bg-muted p-4">
+      <section className="border-t border-border pt-4">
         <h3 className="flex items-center gap-2 text-sm font-semibold"><Crown className="size-4 text-primary" /> Rewards club</h3>
         <p className="mt-1 text-sm text-muted-foreground">Earn {loyalty.earnPerAed} point{loyalty.earnPerAed === 1 ? "" : "s"} per AED spent · {loyalty.redeemPoints} points = {money(loyalty.redeemValue)} off.</p>
-        {guest
-          ? <p className="mt-3 text-2xl font-semibold">{guest.points} <span className="text-sm font-normal text-muted-foreground">points · {guest.visits} visit(s)</span></p>
-          : <p className="mt-3 text-sm">Already a member? Ask your waiter to check your points. Phone sign-up is opening soon.</p>}
+        <p className="mt-3 text-sm">Already a member? Ask your waiter about your points. Secure phone verification and new-member signup are not available yet.</p>
+        {members.length > 0 && <p className="mt-2 text-xs text-muted-foreground">Member offers require verified membership before redemption.</p>}
         {members.length > 0 && <ul className="mt-3 space-y-3">{members.map(card)}</ul>}
       </section>
     </div>

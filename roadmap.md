@@ -1,8 +1,9 @@
 # Billing and fast ordering
-- [ ] Complete manager Promotions & Loyalty creation/editing, public guest offers, post-payment feedback and optional WiFi/Google links; verify on non-demo tenant.
+- [x] Verified non-demo public promotion creation, minimum spend, one-tap application, order readback and front-desk bill: AED 20 - AED 2 + AED 0.90 VAT = AED 18.90. Confirmed no rating after submission; paid closure unlocks feedback and its submission succeeds. Verified offer edit/reload/unpublish/delete; removed temporary public offer.
+- [x] Manager Promotions & Loyalty and guest offers implemented; WiFi stays unrestricted and Google links optional. Phone-sized post-order text now wraps. Individual points are withheld from shared table capabilities, and pending orders no longer earn unsettled points.
 - [ ] Verified phone lookup, signup and atomic points redemption: blocked by production SMS delivery; never disclose balances from phone alone.
-- [ ] Reduce guest cart/state round trips and batch co-order recording; verify real-tenant submission without bypassing approval.
-- [ ] Replace Rewards with Promos, add verified member access and optional review links; document separate rewards signup and external delivery blockers.
+- [x] Lightweight cart responses and batched co-order recording are in place; non-demo submission reads back as awaiting staff approval. No artificial delays added; production latency is not benchmarked.
+- [x] Replaced Rewards with Promos and documented separate signup in rewards-journey.md; verified member access/redemption remains blocked by production SMS delivery.
 - [x] Implement visible minus controls, instant pending additions, accounting settings, promo codes and bill-level UAE VAT; eight billing/privacy tests passed.
 - [x] Fixed review edits to share the menu add queue, use instant deltas and resolve persisted variant lines; verified rapid plus/minus under delayed requests, removal to zero and variant edits on a 390px phone viewport without menu-design changes.
 - [x] Verified non-demo QA fixed/percentage promos, invalid-code rejection, late promo-response discard and bill-level UAE 5% VAT: AED 32 less AED 3.20 discount plus AED 1.44 VAT = AED 30.24, matching guest orders, front desk and saved bill.
@@ -67,7 +68,7 @@
 - [x] Reject inactive dishes, mismatched variants and invalid staff quantities before writes; regression tests pass.
 - [x] Correct phone analytics overflow and cancelled-line AI revenue; regression checks pass.
 - [ ] Verify Google reviews: needs a real restaurant listing and authorized deployed-origin calls.
-- [ ] Verify SMS loyalty delivery: SMS provider is not connected; current OTP requires manual delivery.
+- [ ] Verify SMS loyalty delivery: SMS provider is not connected; guest phone verification is disabled, and staff-assisted enrollment is not proof of phone ownership.
 - [ ] Verify physical ticket printing: requires restaurant printer/hardware.
 - [ ] Verify POS/payments/messaging: external integrations are not connected.
 - [ ] Verify changes on published site: this testing used the local preview, and no deployment was requested.

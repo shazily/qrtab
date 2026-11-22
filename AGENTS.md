@@ -43,3 +43,4 @@
 - Keep pure-logic regression tests on node:test and node:assert, run with Bun, so tests follow the existing convention without an additional runner dependency.
 - Photo search uses shared page-size/offset helpers and filters article lead images by dish-name tokens, so refreshing neither skips unused results nor adds unrelated dish leads.
 - PromotionsSettings owns manager deal editing; closed-session capabilities permit feedback only, and Google links never depend on rating, so ordering and reviews stay separate.
+- A shared dining capability never exposes member identity/balances or awards pending-order points; member access and earning require verified ownership and an idempotent settlement ledger.

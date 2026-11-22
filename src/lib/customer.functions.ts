@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { cartQuantity, validateOrderSelection } from "./order-validation";
 import { requireReviewedCart } from "./order-checkout";
-import { emptyGuestVisit, guestDemoVisit, requireActiveGuestSession } from "./guest-session";
+import { emptyGuestVisit, guestDemoVisit, requireActiveGuestSession, guestMemberForTable } from "./guest-session";
 import { calculateBill, defaultBilling, offerIsLive, promoBlocker, DISCOUNT_DEALS, type Promo } from "./billing";
 import { requireCompletedVisit } from "./visit-feedback";
 
@@ -116,13 +116,9 @@ async function ensureDraftOrder(db: any, session: any) {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function guestFor(db: any, session: any) {
-  if (!session.guest_profile_id) return null;
-  const { data } = await db
-    .from("guest_profiles")
-    .select("id, phone, full_name, points, visits")
-    .eq("id", session.guest_profile_id)
-    .maybeSingle();
-  return data ?? null;
+  // A shared table capability does not verify an individual member's phone.
+  // Keep personal membership data unavailable until member verification ships.
+  return guestMemberForTable(session);
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -408,31 +404,8 @@ export const submitOrder = createServerFn({ method: "POST" })
     const { error: pairingError } = await db.rpc("record_order_pairings", { p_order_id: draft.id });
     if (pairingError) console.error("Order pairing statistics unavailable", pairingError.code);
 
-    // Loyalty points if the table has signed up
-    if (session.guest_profile_id) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const total = (cart as any[]).reduce((s, l) => s + Number(l.unit_price) * l.quantity, 0);
-      const rate = Number(restaurant.loyalty_points_per_currency ?? 1);
-      const points = Math.round(total * rate);
-      const { data: guest } = await db
-        .from("guest_profiles")
-        .select("points")
-        .eq("id", session.guest_profile_id)
-        .maybeSingle();
-      if (guest) {
-        await db
-          .from("guest_profiles")
-          .update({ points: Number(guest.points) + points })
-          .eq("id", session.guest_profile_id);
-        await db.from("loyalty_events").insert({
-          restaurant_id: restaurant.id,
-          guest_profile_id: session.guest_profile_id,
-          points,
-          reason: "order",
-          order_id: draft.id,
-        });
-      }
-    }
+    // Pending orders are not settled spend. Earning awaits the verified,
+    // idempotent settlement ledger described in rewards-journey.md.
 
     return sessionState(db, session);
   });

@@ -1184,7 +1184,7 @@ function PostOrderExperience({
             type="button"
             variant="outline"
             onClick={() => id === "promos" ? onRewards() : setView(id)}
-            className={`h-auto min-h-24 flex-col items-start justify-between rounded-xl p-3 text-left ${index === choices.length - 1 ? "col-span-2" : ""}`}
+            className={`h-auto min-h-24 min-w-0 flex-col items-start justify-between whitespace-normal rounded-xl p-3 text-left ${index === choices.length - 1 ? "col-span-2" : ""}`}
           >
             <Icon className="h-5 w-5" style={{ color: accent }} aria-hidden="true" />
             <span className="mt-3 w-full">
