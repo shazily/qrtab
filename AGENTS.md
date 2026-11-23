@@ -44,4 +44,4 @@
 - Photo search uses shared page-size/offset helpers and filters article lead images by dish-name tokens, so refreshing neither skips unused results nor adds unrelated dish leads.
 - PromotionsSettings owns manager deal editing; closed-session capabilities permit feedback only, and Google links never depend on rating, so ordering and reviews stay separate.
 - A shared dining capability never exposes member identity/balances or awards pending-order points; member access and earning require verified ownership and an idempotent settlement ledger.
-- Tenant integrations (WhatsApp, delivery platforms) are request rows without credentials; only service role can mark them active, so tenants never hold partner secrets.
+- Integrations are credential-free request rows; only service role activates them.
