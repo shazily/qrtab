@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { money } from "@/lib/money";
 import { AccountingSettings } from "@/components/AccountingSettings";
 import { PromotionsSettings } from "@/components/PromotionsSettings";
+import { IntegrationsSettings } from "@/components/IntegrationsSettings";
 import { RestaurantLinks } from "@/components/RestaurantLinks";
 import { QRCodeSVG } from "qrcode.react";
 import { StaffShell, Card } from "@/components/StaffShell";
@@ -52,7 +53,7 @@ export const Route = createFileRoute("/_authenticated/admin/$restaurantId/setup"
 });
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-type Tab = "branding" | "tables" | "menu" | "specials" | "pairings" | "guest" | "staff" | "accounting" | "promotions";
+type Tab = "branding" | "tables" | "menu" | "specials" | "pairings" | "guest" | "staff" | "accounting" | "promotions" | "integrations";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -125,6 +126,7 @@ function AdminSetup() {
             ["pairings", "Pairing rules"],
             ["guest", "Guest experience"],
             ["promotions", "Promotions & Loyalty"],
+            ["integrations", "Integrations"],
             ["accounting", "Accounting"],
             ["staff", "Staff"],
           ] as [Tab, string][]
@@ -149,6 +151,7 @@ function AdminSetup() {
       )}
       {tab === "accounting" && <AccountingSettings restaurantId={restaurantId} />}
       {tab === "promotions" && <PromotionsSettings restaurantId={restaurantId} />}
+      {tab === "integrations" && <IntegrationsSettings restaurantId={restaurantId} />}
 
       {tab === "tables" && (
         <TablesTab

@@ -1007,6 +1007,53 @@ export type Database = {
           },
         ]
       }
+      restaurant_integrations: {
+        Row: {
+          contact_email: string | null
+          created_at: string
+          external_ref: string | null
+          id: string
+          kind: string
+          notes: string | null
+          provider: string
+          restaurant_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          contact_email?: string | null
+          created_at?: string
+          external_ref?: string | null
+          id?: string
+          kind: string
+          notes?: string | null
+          provider: string
+          restaurant_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          contact_email?: string | null
+          created_at?: string
+          external_ref?: string | null
+          id?: string
+          kind?: string
+          notes?: string | null
+          provider?: string
+          restaurant_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_integrations_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       restaurant_offers: {
         Row: {
           body: string | null
