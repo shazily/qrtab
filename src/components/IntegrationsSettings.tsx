@@ -52,7 +52,7 @@ export function IntegrationsSettings({ restaurantId }: { restaurantId: string })
   </div>;
 }
 
-function ProviderCard({ p, row, busy, onRequest, onStatus, onRemove }: { p: (typeof PROVIDERS)[number]; row?: Row; busy: boolean; onRequest: (ref: string, email: string) => void; onStatus: (id: string, s: string) => void; onRemove: (id: string) => void }) {
+function ProviderCard({ p, row, busy, onRequest, onStatus, onRemove }: { p: (typeof PROVIDERS)[number]; row: Row | undefined; busy: boolean; onRequest: (ref: string, email: string) => void; onStatus: (id: string, s: string) => void; onRemove: (id: string) => void }) {
   const [ref, setRef] = useState(""); const [email, setEmail] = useState("");
   return <div className="space-y-3 rounded-xl border border-border bg-card p-4">
     <div className="flex items-start justify-between gap-2">
