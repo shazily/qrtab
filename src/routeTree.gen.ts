@@ -19,6 +19,7 @@ import { Route as AuthenticatedPlatformAdminRouteImport } from './routes/_authen
 import { Route as RSlugRouteImport } from './routes/r.$slug'
 import { Route as AuthenticatedAdminRestaurantIdRouteImport } from './routes/_authenticated/admin.$restaurantId'
 import { Route as AuthenticatedAnalyticsRestaurantIdRouteImport } from './routes/_authenticated/analytics.$restaurantId'
+import { Route as ApiPublicGoogleReviewsSyncRouteImport } from './routes/api/public/google-reviews-sync'
 import { Route as AuthenticatedAdminRestaurantIdIndexRouteImport } from './routes/_authenticated/admin.$restaurantId.index'
 import { Route as AuthenticatedAdminRestaurantIdBookingsRouteImport } from './routes/_authenticated/admin.$restaurantId.bookings'
 import { Route as AuthenticatedAdminRestaurantIdEventsRouteImport } from './routes/_authenticated/admin.$restaurantId.events'
@@ -87,6 +88,12 @@ const AuthenticatedAnalyticsRestaurantIdRoute =
     id: '/analytics/$restaurantId',
     path: '/analytics/$restaurantId',
     getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const ApiPublicGoogleReviewsSyncRoute =
+  ApiPublicGoogleReviewsSyncRouteImport.update({
+    id: '/api/public/google-reviews-sync',
+    path: '/api/public/google-reviews-sync',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const AuthenticatedAdminRestaurantIdIndexRoute =
   AuthenticatedAdminRestaurantIdIndexRouteImport.update({
@@ -194,6 +201,7 @@ export interface FileRoutesByFullPath {
   '/r/$slug': typeof RSlugRoute
   '/admin/$restaurantId': typeof AuthenticatedAdminRestaurantIdRouteWithChildren
   '/analytics/$restaurantId': typeof AuthenticatedAnalyticsRestaurantIdRoute
+  '/api/public/google-reviews-sync': typeof ApiPublicGoogleReviewsSyncRoute
   '/admin/$restaurantId/bookings': typeof AuthenticatedAdminRestaurantIdBookingsRoute
   '/admin/$restaurantId/events': typeof AuthenticatedAdminRestaurantIdEventsRoute
   '/admin/$restaurantId/floor': typeof AuthenticatedAdminRestaurantIdFloorRoute
@@ -220,6 +228,7 @@ export interface FileRoutesByTo {
   '/platform-admin': typeof AuthenticatedPlatformAdminRoute
   '/r/$slug': typeof RSlugRoute
   '/analytics/$restaurantId': typeof AuthenticatedAnalyticsRestaurantIdRoute
+  '/api/public/google-reviews-sync': typeof ApiPublicGoogleReviewsSyncRoute
   '/admin/$restaurantId/bookings': typeof AuthenticatedAdminRestaurantIdBookingsRoute
   '/admin/$restaurantId/events': typeof AuthenticatedAdminRestaurantIdEventsRoute
   '/admin/$restaurantId/floor': typeof AuthenticatedAdminRestaurantIdFloorRoute
@@ -249,6 +258,7 @@ export interface FileRoutesById {
   '/r/$slug': typeof RSlugRoute
   '/_authenticated/admin/$restaurantId': typeof AuthenticatedAdminRestaurantIdRouteWithChildren
   '/_authenticated/analytics/$restaurantId': typeof AuthenticatedAnalyticsRestaurantIdRoute
+  '/api/public/google-reviews-sync': typeof ApiPublicGoogleReviewsSyncRoute
   '/_authenticated/admin/$restaurantId/bookings': typeof AuthenticatedAdminRestaurantIdBookingsRoute
   '/_authenticated/admin/$restaurantId/events': typeof AuthenticatedAdminRestaurantIdEventsRoute
   '/_authenticated/admin/$restaurantId/floor': typeof AuthenticatedAdminRestaurantIdFloorRoute
@@ -278,6 +288,7 @@ export interface FileRouteTypes {
     | '/r/$slug'
     | '/admin/$restaurantId'
     | '/analytics/$restaurantId'
+    | '/api/public/google-reviews-sync'
     | '/admin/$restaurantId/bookings'
     | '/admin/$restaurantId/events'
     | '/admin/$restaurantId/floor'
@@ -304,6 +315,7 @@ export interface FileRouteTypes {
     | '/platform-admin'
     | '/r/$slug'
     | '/analytics/$restaurantId'
+    | '/api/public/google-reviews-sync'
     | '/admin/$restaurantId/bookings'
     | '/admin/$restaurantId/events'
     | '/admin/$restaurantId/floor'
@@ -332,6 +344,7 @@ export interface FileRouteTypes {
     | '/r/$slug'
     | '/_authenticated/admin/$restaurantId'
     | '/_authenticated/analytics/$restaurantId'
+    | '/api/public/google-reviews-sync'
     | '/_authenticated/admin/$restaurantId/bookings'
     | '/_authenticated/admin/$restaurantId/events'
     | '/_authenticated/admin/$restaurantId/floor'
@@ -357,6 +370,7 @@ export interface RootRouteChildren {
   DemoRoute: typeof DemoRoute
   SetupRoute: typeof SetupRoute
   RSlugRoute: typeof RSlugRoute
+  ApiPublicGoogleReviewsSyncRoute: typeof ApiPublicGoogleReviewsSyncRoute
   ApiPublicMenuImageSplatRoute: typeof ApiPublicMenuImageSplatRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
   OrderSlugBranchIdTableIdRoute: typeof OrderSlugBranchIdTableIdRoute
@@ -433,6 +447,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/analytics/$restaurantId'
       preLoaderRoute: typeof AuthenticatedAnalyticsRestaurantIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/public/google-reviews-sync': {
+      id: '/api/public/google-reviews-sync'
+      path: '/api/public/google-reviews-sync'
+      fullPath: '/api/public/google-reviews-sync'
+      preLoaderRoute: typeof ApiPublicGoogleReviewsSyncRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin/$restaurantId/': {
       id: '/_authenticated/admin/$restaurantId/'
@@ -626,6 +647,7 @@ const rootRouteChildren: RootRouteChildren = {
   DemoRoute: DemoRoute,
   SetupRoute: SetupRoute,
   RSlugRoute: RSlugRoute,
+  ApiPublicGoogleReviewsSyncRoute: ApiPublicGoogleReviewsSyncRoute,
   ApiPublicMenuImageSplatRoute: ApiPublicMenuImageSplatRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
   OrderSlugBranchIdTableIdRoute: OrderSlugBranchIdTableIdRoute,

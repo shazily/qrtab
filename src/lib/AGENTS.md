@@ -1,0 +1,2 @@
+- Google manual and opted-in scheduled sync share listing-scoped analytics_cache preferences and compare-and-swap attempts; this prevents duplicate billable calls while preserving tenant isolation and last-good snapshots.
+- Google cron authenticates with the generated helper before loading privileged clients and processes at most five opted-in listings per invocation; this bounds cost and outbound connections.

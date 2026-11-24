@@ -1,3 +1,8 @@
+# Google reviews background sync
+- [x] Added opt-in daily Google snapshots, manager controls, shared atomic attempt claims and authenticated managed scheduling (five listings per 15-minute batch; each listing at most daily). Corrected the existing Places gateway path.
+- [x] Signed-in browser: non-demo QA no-listing controls disabled; existing linked listing sync toggle persists through reload and restored off. Unauthorized cron callback returns 401; zero browser errors; 69 tests pass and preview build OK.
+- [ ] Live Google retrieval and first scheduled production run remain unverified: Google calls cannot be tested in the sandbox; publish the new callback and validate on an authorized deployed origin.
+
 # Billing and fast ordering
 - [x] Verified non-demo public promotion creation, minimum spend, one-tap application, order readback and front-desk bill: AED 20 - AED 2 + AED 0.90 VAT = AED 18.90. Confirmed no rating after submission; paid closure unlocks feedback and its submission succeeds. Verified offer edit/reload/unpublish/delete; removed temporary public offer.
 - [x] Manager Promotions & Loyalty and guest offers implemented; WiFi stays unrestricted and Google links optional. Phone-sized post-order text now wraps. Individual points are withheld from shared table capabilities, and pending orders no longer earn unsettled points.

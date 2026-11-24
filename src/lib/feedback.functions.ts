@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { curateFeedback, type Feedback } from "./customer-feedback";
+import { googleSyncState } from "./google-sync";
 
 export type GoogleSnapshot = { name: string; address: string; rating: number | null; count: number; url: string; fetchedAt: string; reviews: Feedback[] };
 
@@ -35,23 +36,43 @@ export const getCustomerVoice = createServerFn({ method: "POST" })
     const guest: Feedback[] = (ratings.data ?? []).map((r) => ({ id: `guest:${r.id}`, source: "guest", rating: r.rating, text: r.comment ?? "", date: r.created_at }));
     const placeId = restaurant.data.google_place_id;
     let google: GoogleSnapshot | null = null, googleError: string | null = null;
+    let sync = googleSyncState(null);
     if (placeId) {
-      const cacheKey = `google:${placeId}`;
-      const { data: cache } = await supabase.from("analytics_cache").select("payload,updated_at").eq("restaurant_id", data.restaurantId).eq("cache_key", cacheKey).maybeSingle();
+      const { readGoogleSync, syncGoogleSnapshot } = await import("./google-sync.server");
+      const { data: cache, error } = await supabase.from("analytics_cache").select("payload").eq("restaurant_id", data.restaurantId).eq("cache_key", `google:${placeId}`).maybeSingle();
+      if (error) throw new Error(error.message);
       google = cache?.payload as GoogleSnapshot | null ?? null;
-      if (!cache || data.refreshGoogle) {
-        // Explicit refresh cannot generate repeated paid lookups within the snapshot lifetime.
-        if (!cache || Date.now() - new Date(cache.updated_at).getTime() >= 86400000) {
-          try {
-            const { googleRequest } = await import("./google-reviews.server");
-            const p = await googleRequest(`/places/v1/places/${encodeURIComponent(placeId)}`, "displayName,formattedAddress,rating,userRatingCount,reviews,googleMapsUri");
-            google = { name: p.displayName?.text ?? "", address: p.formattedAddress ?? "", rating: p.rating ?? null, count: p.userRatingCount ?? 0, url: p.googleMapsUri ?? "", fetchedAt: new Date().toISOString(), reviews: (p.reviews ?? []).slice(0, 5).map((r: { name?: string; rating: number; text?: { text: string }; publishTime: string; authorAttribution?: { displayName: string; uri?: string } }, i: number) => ({ id: r.name ?? `google:${i}`, source: "google", rating: r.rating, text: r.text?.text ?? "", date: r.publishTime, author: r.authorAttribution?.displayName, authorUrl: r.authorAttribution?.uri })) };
-            const { error } = await supabase.from("analytics_cache").upsert({ restaurant_id: data.restaurantId, cache_key: cacheKey, payload: JSON.parse(JSON.stringify(google)), updated_at: google.fetchedAt });
-            if (error) throw new Error(error.message);
-          } catch (e) { googleError = e instanceof Error ? e.message : "Google reviews could not be loaded"; }
-        }
-      }
+      // Viewing analytics is free of paid lookups; explicit refresh and opted-in scheduling own syncing.
+      if (data.refreshGoogle) google = await syncGoogleSnapshot(supabase, data.restaurantId, placeId);
+      sync = (await readGoogleSync(supabase, data.restaurantId, placeId)).state;
+      googleError = sync.error;
     }
     const reviewSample = [...guest.filter((r) => r.text.trim()), ...(google?.reviews ?? []).filter((r) => r.text.trim())];
-    return { guest, google, googleError, linked: Boolean(placeId), ...curateFeedback(reviewSample, (menu.data ?? []).map((i) => i.name)) };
+    return { guest, google, googleError, sync, linked: Boolean(placeId), ...curateFeedback(reviewSample, (menu.data ?? []).map((i) => i.name)) };
+  });
+export const setGoogleAutoSync = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string; enabled: boolean }) => z.object({ restaurantId: z.string().uuid(), enabled: z.boolean() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: allowed, error: roleError } = await context.supabase.rpc("has_restaurant_role", { _uid: context.userId, _restaurant_id: data.restaurantId, _role: "manager" });
+    if (roleError || !allowed) throw new Error("Only managers can change Google syncing");
+    const { data: restaurant, error } = await context.supabase.from("restaurants").select("google_place_id").eq("id", data.restaurantId).single();
+    if (error) throw new Error(error.message);
+    const placeId = restaurant.google_place_id;
+    if (!placeId) throw new Error("Select and save your Google listing first");
+    const { readGoogleSync } = await import("./google-sync.server");
+    const { googleSyncKey } = await import("./google-sync");
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const { state, row } = await readGoogleSync(context.supabase, data.restaurantId, placeId);
+      const value = { restaurant_id: data.restaurantId, cache_key: googleSyncKey(placeId), payload: { ...state, enabled: data.enabled }, updated_at: new Date().toISOString() };
+      if (!row) {
+        const { error: createError } = await context.supabase.from("analytics_cache").upsert(value, { onConflict: "restaurant_id,cache_key", ignoreDuplicates: true });
+        if (createError) throw new Error(createError.message);
+        continue;
+      }
+      const { data: saved, error: saveError } = await context.supabase.from("analytics_cache").update({ payload: value.payload, updated_at: value.updated_at }).eq("restaurant_id", data.restaurantId).eq("cache_key", value.cache_key).eq("updated_at", row.updated_at).select("cache_key");
+      if (saveError) throw new Error(saveError.message);
+      if (saved?.length) return { enabled: data.enabled };
+    }
+    throw new Error("Sync settings changed during saving; please try again");
   });
