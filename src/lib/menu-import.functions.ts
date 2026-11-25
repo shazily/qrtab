@@ -14,7 +14,7 @@ async function sha(s: string) {
 async function callVision(files: InFile[]): Promise<unknown> {
   const key = process.env["LOVABLE_API_KEY"];
   if (!key) throw new Error("AI is not configured for this app.");
-  const content: unknown[] = [{ type: "input_text", text: `Extract the full menu from these ${files.length} page(s). Pages may be photos taken at an angle, multi-column, or bilingual (use the English name when present). Keep each dish's printed price text verbatim in price_text. Sizes/portions (Half/Full, S/M/L, 6pc/12pc) become variants. Mark uncertain=true when text is unreadable. Never invent dishes or prices. Add warnings for unreadable sections.` }];
+  const content: unknown[] = [{ type: "input_text", text: `Extract the full menu from these ${files.length} page(s). Pages may be photos taken at an angle, multi-column, or bilingual (use the English name when present). Keep each dish's printed price text verbatim in price_text. Sizes/portions (Half/Full, S/M/L, 6pc/12pc) become variants. Mark uncertain=true when text is unreadable. Never invent dishes or prices. Add warnings for unreadable sections. restaurant_name: from headers, logos or footers, else null. cuisine: infer 1-3 short cuisine tags from the dishes (e.g. "Levantine", "Grill", "Specialty Coffee"). currency: "AED" unless another currency is printed.` }];
   for (const f of files) {
     const url = `data:${f.type};base64,${f.data}`;
     content.push(f.type === "application/pdf" ? { type: "input_file", filename: f.name || "menu.pdf", file_data: url } : { type: "input_image", image_url: url, detail: "high" });
@@ -95,7 +95,7 @@ const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0
 
 export const claimMenuImport = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { importId: string; claimToken: string; restaurantName: string; menu: ImportedMenu; tableCount?: number }) => {
+  .inputValidator((d: { importId: string; claimToken: string; restaurantName: string; menu: ImportedMenu; tableCount?: number; cuisine?: string[] }) => {
     if (!d?.importId || !d.claimToken) throw new Error("This menu draft has expired. Please upload again.");
     if (!d.restaurantName?.trim()) throw new Error("Enter your restaurant name.");
     return d;
@@ -108,7 +108,7 @@ export const claimMenuImport = createServerFn({ method: "POST" })
     if (imp.status === "claimed" && imp.claimed_restaurant_id) return { restaurantId: imp.claimed_restaurant_id as string };
     if (imp.status !== "extracted") throw new Error("This menu draft cannot be used.");
     // Edited menu from the review step, re-normalised server-side.
-    const menu = normalizeMenu({ restaurant_name: data.restaurantName, currency: data.menu?.currency ?? "AED", warnings: [],
+    const menu = normalizeMenu({ restaurant_name: data.restaurantName, cuisine: Array.isArray(data.cuisine) ? data.cuisine.slice(0, 5) : [], currency: data.menu?.currency ?? "AED", warnings: [],
       categories: (data.menu?.categories ?? []).slice(0, 60).map((c) => ({ name: c.name, items: (c.items ?? []).slice(0, 200).map((it) => ({
         name: it.name, description: it.description, price_text: it.price == null ? null : String(it.price), is_veg: it.is_veg, is_spicy: it.is_spicy,
         variants: (it.variants ?? []).slice(0, 10).map((v) => ({ name: v.name, price_text: v.price == null ? null : String(v.price) })) })) })) });
@@ -120,7 +120,7 @@ export const claimMenuImport = createServerFn({ method: "POST" })
     if (taken) slug = `${slug}-${crypto.randomUUID().slice(0, 5)}`;
     const tables = Math.max(1, Math.min(data.tableCount ?? 10, 20));
 
-    const { data: r, error: rErr } = await supabaseAdmin.from("restaurants").insert({ name, slug, plan: "free_trial" }).select("id").single();
+    const { data: r, error: rErr } = await supabaseAdmin.from("restaurants").insert({ name, slug, plan: "free_trial", description: menu.cuisine.length ? menu.cuisine.join(" · ") : null }).select("id").single();
     if (rErr) throw new Error("Could not create the restaurant.");
     const rid = r.id as string;
     try {

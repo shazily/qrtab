@@ -7,7 +7,7 @@ export type ImportedItem = {
 };
 export type ImportedCategory = { name: string; items: ImportedItem[] };
 export type ImportedMenu = {
-  restaurant_name: string | null; currency: string; categories: ImportedCategory[];
+  restaurant_name: string | null; cuisine: string[]; currency: string; categories: ImportedCategory[];
   warnings: string[];
 };
 
@@ -18,9 +18,9 @@ const item = { type: "object", additionalProperties: false,
   properties: { name: { type: "string" }, description: { type: ["string", "null"] }, price_text: { type: ["string", "null"] },
     variants: { type: "array", items: variant }, is_veg: { type: "boolean" }, is_spicy: { type: "boolean" }, uncertain: { type: "boolean" } } };
 export const MENU_EXTRACTION_SCHEMA = {
-  type: "object", additionalProperties: false, required: ["restaurant_name", "currency", "categories", "warnings"],
+  type: "object", additionalProperties: false, required: ["restaurant_name", "cuisine", "currency", "categories", "warnings"],
   properties: {
-    restaurant_name: { type: ["string", "null"] }, currency: { type: ["string", "null"] },
+    restaurant_name: { type: ["string", "null"] }, cuisine: { type: "array", items: { type: "string" } }, currency: { type: ["string", "null"] },
     warnings: { type: "array", items: { type: "string" } },
     categories: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "items"],
       properties: { name: { type: "string" }, items: { type: "array", items: item } } } },
@@ -28,7 +28,7 @@ export const MENU_EXTRACTION_SCHEMA = {
 } as const;
 
 type RawItem = { name?: string; description?: string | null; price_text?: string | null; variants?: { name?: string; price_text?: string | null }[]; is_veg?: boolean; is_spicy?: boolean; uncertain?: boolean };
-type RawMenu = { restaurant_name?: string | null; currency?: string | null; warnings?: string[]; categories?: { name?: string; items?: RawItem[] }[] };
+type RawMenu = { restaurant_name?: string | null; cuisine?: string[]; currency?: string | null; warnings?: string[]; categories?: { name?: string; items?: RawItem[] }[] };
 
 /** "AED 25", "25/-", "25.50 Dhs", "1,250" -> number; "M.P." / "" -> null. */
 export function parsePrice(text: string | null | undefined): number | null {
@@ -63,6 +63,7 @@ export function normalizeMenu(raw: RawMenu): ImportedMenu {
   }
   return {
     restaurant_name: clean(raw.restaurant_name, 80) || null,
+    cuisine: [...new Set((raw.cuisine ?? []).map((c) => clean(c, 30)).filter(Boolean))].slice(0, 3),
     currency: (clean(raw.currency, 3).toUpperCase() || "AED"),
     categories: [...cats.values()].filter((c) => c.items.length),
     warnings: (raw.warnings ?? []).map((w) => clean(w, 200)).filter(Boolean).slice(0, 10),
