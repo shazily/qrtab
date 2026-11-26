@@ -8,7 +8,7 @@ import { PublicShell } from "@/components/PublicChrome";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { claimMenuImport, extractMenu } from "@/lib/menu-import.functions";
-import { IMPORT_MIME, MAX_IMPORT_FILES, type ImportedMenu } from "@/lib/menu-import";
+import { MENU_FILE_ACCEPT, isSupportedMenuFile, MAX_IMPORT_FILES, type ImportedMenu } from "@/lib/menu-import";
 
 export const Route = createFileRoute("/setup")({
   head: () => ({ meta: [
@@ -24,19 +24,31 @@ export const Route = createFileRoute("/setup")({
 type Draft = { importId: string; claimToken: string; menu: ImportedMenu };
 const DRAFT_KEY = "tableqr:menu-draft";
 
+function isPdf(file: File) { return file.type === "application/pdf" || /\.pdf$/i.test(file.name); }
+async function decodeImage(file: File): Promise<{ src: CanvasImageSource; w: number; h: number }> {
+  try { const b = await createImageBitmap(file); return { src: b, w: b.width, h: b.height }; } catch { /* fall back */ }
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error("decode")); i.src = url; });
+    return { src: img, w: img.naturalWidth, h: img.naturalHeight };
+  } catch {
+    throw new Error(`Could not read "${file.name}". Please take a clear photo or upload a JPG, PNG or PDF.`);
+  } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+}
+
 async function toPayload(file: File) {
   let blob: Blob = file;
-  if (file.type.startsWith("image/")) {
-    const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  if (!isPdf(file)) {
+    const { src, w, h } = await decodeImage(file);
+    const scale = Math.min(1, 1800 / Math.max(w, h));
     const c = document.createElement("canvas");
-    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
-    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-    blob = await new Promise<Blob>((r) => c.toBlob((b) => r(b!), "image/jpeg", 0.82));
+    c.width = Math.max(1, Math.round(w * scale)); c.height = Math.max(1, Math.round(h * scale));
+    c.getContext("2d")!.drawImage(src, 0, 0, c.width, c.height);
+    blob = await new Promise<Blob>((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error(`Could not process "${file.name}".`))), "image/jpeg", 0.85));
   }
   const buf = new Uint8Array(await blob.arrayBuffer());
   let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-  return { name: file.name, type: file.type.startsWith("image/") ? "image/jpeg" : file.type, data: btoa(bin) };
+  return { name: file.name, type: isPdf(file) ? "application/pdf" : "image/jpeg", data: btoa(bin) };
 }
 
 type Stage = "menu" | "details" | "account";
@@ -66,10 +78,15 @@ function SetupPage() {
   const adopt = (d: Draft) => { setDraft(d); setName(d.menu.restaurant_name ?? ""); setCuisine(d.menu.cuisine ?? []); setStage("menu"); };
 
   useEffect(() => {
-    const saved = localStorage.getItem(DRAFT_KEY);
-    if (saved) try { adopt(JSON.parse(saved) as Draft); } catch { /* ignore */ }
     const handed = takeMenuFiles();
-    if (handed.length) { setFiles(handed); void read(handed); }
+    if (handed.length) {
+      // New upload wins: never flash an older saved menu over it.
+      localStorage.removeItem(DRAFT_KEY);
+      setFiles(handed); void read(handed);
+    } else {
+      const saved = localStorage.getItem(DRAFT_KEY);
+      if (saved) try { adopt(JSON.parse(saved) as Draft); } catch { /* ignore */ }
+    }
     supabase.auth.getUser().then(({ data }) => setSignedIn(!!data.user));
   }, []);
   useEffect(() => { if (draft) localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); }, [draft]);
@@ -83,12 +100,15 @@ function SetupPage() {
   useEffect(() => { window.scrollTo({ top: 0, behavior: "smooth" }); }, [stage]);
 
   const addFiles = (list: FileList | null) => {
-    const ok = Array.from(list ?? []).filter((f) => (IMPORT_MIME as readonly string[]).includes(f.type));
+    const all = Array.from(list ?? []);
+    const ok = all.filter(isSupportedMenuFile);
+    if (all.length && !ok.length) { setError("Please choose a menu photo (JPG, PNG, WebP, HEIC) or a PDF."); return; }
+    setError("");
     setFiles((p) => [...p, ...ok].slice(0, MAX_IMPORT_FILES));
   };
 
   async function read(list: File[] = files) {
-    setError(""); setBusy("reading");
+    setError(""); setDraft(null); setStage("menu"); setBusy("reading");
     try {
       const payload = await Promise.all(list.map(toPayload));
       adopt(await extract({ data: { files: payload } }));
@@ -151,7 +171,7 @@ function SetupPage() {
             <p className="mt-2 text-lg text-muted-foreground">Upload photos or a PDF of your menu. No account needed until you're happy with it.</p>
             <section className="mt-8 rounded-2xl border-2 border-dashed border-border bg-card p-6 text-center"
               onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }}>
-              <input ref={input} type="file" multiple accept={IMPORT_MIME.join(",")} className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+              <input ref={input} type="file" multiple accept={MENU_FILE_ACCEPT} className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
               <div className="flex flex-wrap justify-center gap-3">
                 <Button size="lg" onClick={() => input.current?.click()}><Camera className="mr-2 h-5 w-5" /> Take or choose photos</Button>
                 <Button size="lg" variant="outline" onClick={() => input.current?.click()}><FileUp className="mr-2 h-5 w-5" /> Upload PDF</Button>

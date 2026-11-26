@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { handMenuFiles } from "@/lib/pending-menu-files";
-import { IMPORT_MIME, MAX_IMPORT_FILES } from "@/lib/menu-import";
+import { MENU_FILE_ACCEPT, isSupportedMenuFile, MAX_IMPORT_FILES } from "@/lib/menu-import";
+import { toast } from "sonner";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -45,8 +46,10 @@ function Landing() {
   const camRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const sendFiles = (list: FileList | null) => {
-    const ok = Array.from(list ?? []).filter((f) => (IMPORT_MIME as readonly string[]).includes(f.type)).slice(0, MAX_IMPORT_FILES);
-    if (!ok.length) return;
+    const all = Array.from(list ?? []);
+    const ok = all.filter(isSupportedMenuFile).slice(0, MAX_IMPORT_FILES);
+    if (!ok.length) { if (all.length) toast.error("Please choose a menu photo (JPG, PNG, WebP, HEIC) or a PDF."); return; }
+    localStorage.removeItem("tableqr:menu-draft");
     handMenuFiles(ok);
     void navigate({ to: "/setup" });
   };
@@ -79,7 +82,7 @@ function Landing() {
           <div role="button" tabIndex={0} aria-label="Upload your menu" onClick={() => pickRef.current?.click()} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickRef.current?.click(); } }}
             onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={(e) => { e.preventDefault(); setDragging(false); sendFiles(e.dataTransfer.files); }}
             className={`flex w-full cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed p-5 text-center transition-colors md:w-80 ${dragging ? "border-primary bg-primary/10" : "border-primary/40 bg-editorial-paper hover:border-primary"}`}>
-            <input ref={pickRef} type="file" multiple accept={IMPORT_MIME.join(",")} className="hidden" onChange={(e) => { sendFiles(e.target.files); e.target.value = ""; }} />
+            <input ref={pickRef} type="file" multiple accept={MENU_FILE_ACCEPT} className="hidden" onChange={(e) => { sendFiles(e.target.files); e.target.value = ""; }} />
             <input ref={camRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { sendFiles(e.target.files); e.target.value = ""; }} />
             <Upload className="size-7 text-primary" />
             <p className="font-body text-base font-semibold">Drop menu photos or a PDF</p>

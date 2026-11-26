@@ -73,3 +73,11 @@ export function normalizeMenu(raw: RawMenu): ImportedMenu {
 export const MAX_IMPORT_FILES = 8;
 export const MAX_IMPORT_BYTES = 6 * 1024 * 1024; // per file, after client compression
 export const IMPORT_MIME = ["image/jpeg", "image/png", "image/webp", "application/pdf"] as const;
+
+/** Accept phone photos too: they may report HEIC, "image/jpg" or no type at all. */
+export const MENU_FILE_ACCEPT = "image/*,application/pdf,.heic,.heif";
+export function isSupportedMenuFile(file: { name: string; type: string }): boolean {
+  if (file.type === "application/pdf" || file.type.startsWith("image/")) return true;
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  return ["jpg", "jpeg", "png", "webp", "heic", "heif", "pdf"].includes(ext);
+}
