@@ -77,7 +77,7 @@ function Landing() {
           <div>
             <p className="font-body text-sm font-semibold tracking-wide text-primary">AI MENU SETUP</p>
             <h2 className="mt-2 font-editorial text-3xl sm:text-4xl">Create your restaurant in 30 seconds.</h2>
-            <p className="mt-2 max-w-xl font-body text-lg leading-7 text-editorial-ink/80">Snap your paper menu or drop a PDF. We read every dish and price, then build your menu and table QR codes. Sign up only when you save.</p>
+            <p className="mt-2 max-w-xl font-body text-base text-muted-foreground">Scan your menu. Review it. Then save.</p>
           </div>
           <div role="button" tabIndex={0} aria-label="Upload your menu" onClick={() => pickRef.current?.click()} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickRef.current?.click(); } }}
             onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={(e) => { e.preventDefault(); setDragging(false); sendFiles(e.dataTransfer.files); }}
@@ -88,8 +88,8 @@ function Landing() {
             <p className="font-body text-base font-semibold">Drop menu photos or a PDF</p>
             <p className="flex items-center gap-3 font-body text-sm text-editorial-ink/70"><span className="flex items-center gap-1"><ImageIcon className="size-4" />Photos</span><span className="flex items-center gap-1"><FileText className="size-4" />PDF</span></p>
             <div className="grid w-full grid-cols-2 gap-2">
-              <Button type="button" className="h-12 gap-2 font-semibold shadow-brand" onClick={(e) => { e.stopPropagation(); pickRef.current?.click(); }}><Upload className="size-4" />Choose files</Button>
-              <Button type="button" variant="outline" className="h-12 gap-2 font-semibold" onClick={(e) => { e.stopPropagation(); camRef.current?.click(); }}><Camera className="size-4" />Camera</Button>
+              <Button type="button" className="h-12 gap-2 font-semibold shadow-brand" onClick={(e) => { e.stopPropagation(); camRef.current?.click(); }}><Camera className="size-4" />Scan menu</Button>
+              <Button type="button" variant="outline" className="h-12 gap-2 font-semibold" onClick={(e) => { e.stopPropagation(); pickRef.current?.click(); }}><Upload className="size-4" />Upload</Button>
             </div>
           </div>
         </div>

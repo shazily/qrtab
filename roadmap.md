@@ -1,3 +1,7 @@
+# Menu capture and compact review
+- [x] Compact review header and collapsed extraction notes; primary photo capture, source previews and compact confirmation control verified on phone and desktop.
+- [x] Preserve repeated printed rows, improve photo-reading guidance and image resolution. Real supplied page-two menu converted to a photo and extracted through the homepage: 107 rows in 14 categories; editing/reload and progression to restaurant details passed, no browser errors or overflow. 70 regression tests pass; preview build OK. Exact transcription accuracy and physical-phone camera capture remain unverified; not published.
+
 # Google reviews background sync
 - [x] Added opt-in daily Google snapshots, manager controls, shared atomic attempt claims and authenticated managed scheduling (five listings per 15-minute batch; each listing at most daily). Corrected the existing Places gateway path.
 - [x] Signed-in browser: non-demo QA no-listing controls disabled; existing linked listing sync toggle persists through reload and restored off. Unauthorized cron callback returns 401; zero browser errors; 69 tests pass and preview build OK.

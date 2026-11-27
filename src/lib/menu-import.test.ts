@@ -18,7 +18,7 @@ describe("parsePrice", () => {
 describe("normalizeMenu", () => {
   const m = normalizeMenu({ categories: [
     { name: "Curries", items: [{ name: "Nihari", price_text: null }] },
-    { name: "curries ", items: [{ name: "Karahi", variants: [{ name: "Half", price_text: "18" }, { name: "Full", price_text: "32" }] }, { name: "Nihari", price_text: null }] },
+    { name: "curries ", items: [{ name: "Karahi", variants: [{ name: "Half", price_text: "18" }, { name: "Full", price_text: "32" }] }] },
     { name: "Empty", items: [] },
   ] });
   it("merges categories split across pages and drops empty ones", () => {
@@ -30,4 +30,11 @@ describe("normalizeMenu", () => {
     assert.equal(m.categories[0]?.items[0]?.needs_review, true);
   });
   it("defaults currency to AED", () => assert.equal(m.currency, "AED"));
+  it("preserves nine printed rows even when placeholder names and prices repeat", () => {
+    const menu = normalizeMenu({ categories: ["Burger", "Pizza", "Pasta"].map((name) => ({
+      name, items: Array.from({ length: 3 }, () => ({ name: "FOOD NAME", price_text: "7.49" })),
+    })) });
+    assert.equal(menu.categories.reduce((n, c) => n + c.items.length, 0), 9);
+    assert.deepEqual(menu.categories.map((c) => c.items.length), [3, 3, 3]);
+  });
 });

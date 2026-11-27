@@ -56,7 +56,7 @@ export function normalizeMenu(raw: RawMenu): ImportedMenu {
       const price = parsePrice(it.price_text) ?? (variants.length ? Math.min(...variants.map((v) => v.price ?? Infinity)) : null);
       const finalPrice = price === Infinity ? null : price;
       const reasons = [finalPrice == null && "price missing", variants.some((v) => v.price == null) && "variant price missing", it.uncertain && "hard to read"].filter(Boolean) as string[];
-      if (cat.items.some((x) => key(x.name) === key(iname) && x.price === finalPrice)) continue; // duplicate across pages
+      // Preserve every printed row, even when a template repeats names and prices.
       cat.items.push({ name: iname, description: clean(it.description, 300) || null, price: finalPrice, variants,
         is_veg: !!it.is_veg, is_spicy: !!it.is_spicy, needs_review: reasons.length > 0, review_reason: reasons.join(", ") || null });
     }

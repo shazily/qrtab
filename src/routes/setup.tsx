@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { takeMenuFiles } from "@/lib/pending-menu-files";
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, Camera, Check, FileUp, Loader2, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Camera, Check, FileUp, Loader2, Plus, RotateCcw, Sparkles, Trash2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { PublicShell } from "@/components/PublicChrome";
 import { Button } from "@/components/ui/button";
@@ -40,11 +40,14 @@ async function toPayload(file: File) {
   let blob: Blob = file;
   if (!isPdf(file)) {
     const { src, w, h } = await decodeImage(file);
-    const scale = Math.min(1, 1800 / Math.max(w, h));
+    const scale = Math.min(1, 3000 / Math.max(w, h));
     const c = document.createElement("canvas");
     c.width = Math.max(1, Math.round(w * scale)); c.height = Math.max(1, Math.round(h * scale));
-    c.getContext("2d")!.drawImage(src, 0, 0, c.width, c.height);
-    blob = await new Promise<Blob>((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error(`Could not process "${file.name}".`))), "image/jpeg", 0.85));
+    const ctx = c.getContext("2d");
+    if (!ctx) throw new Error(`Could not process "${file.name}".`);
+    ctx.drawImage(src, 0, 0, c.width, c.height);
+    if (src instanceof ImageBitmap) src.close();
+    blob = await new Promise<Blob>((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error(`Could not process "${file.name}".`))), "image/jpeg", 0.92));
   }
   const buf = new Uint8Array(await blob.arrayBuffer());
   let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
@@ -54,13 +57,13 @@ async function toPayload(file: File) {
 type Stage = "menu" | "details" | "account";
 const STEPS: { id: Stage; label: string }[] = [{ id: "menu", label: "Your menu" }, { id: "details", label: "Restaurant" }, { id: "account", label: "Go live" }];
 const SUGGESTED = ["Café", "Levantine", "Indian", "Italian", "Grill", "Fast casual", "Bakery", "Fine dining"];
-const MAGIC = ["Reading your pages…", "Finding dishes and categories…", "Parsing prices and portion sizes…", "Spotting veg and spicy dishes…", "Polishing your digital menu…"];
 
 function SetupPage() {
   const extract = useServerFn(extractMenu);
   const claim = useServerFn(claimMenuImport);
   const navigate = useNavigate();
   const input = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState<"" | "reading" | "creating">("");
   const [error, setError] = useState("");
@@ -73,7 +76,7 @@ function SetupPage() {
   const [signedIn, setSignedIn] = useState(false);
   const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
   const [notice, setNotice] = useState("");
-  const [magicStep, setMagicStep] = useState(0);
+  const [previews, setPreviews] = useState<{ name: string; url: string }[]>([]);
 
   const adopt = (d: Draft) => { setDraft(d); setName(d.menu.restaurant_name ?? ""); setCuisine(d.menu.cuisine ?? []); setStage("menu"); };
 
@@ -90,24 +93,29 @@ function SetupPage() {
     supabase.auth.getUser().then(({ data }) => setSignedIn(!!data.user));
   }, []);
   useEffect(() => { if (draft) localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); }, [draft]);
-  // Advance the status line as reading proceeds; real completion replaces this view.
   useEffect(() => {
-    if (busy !== "reading") return;
-    setMagicStep(0);
-    const t = setInterval(() => setMagicStep((n) => Math.min(n + 1, MAGIC.length - 1)), 3500);
-    return () => clearInterval(t);
-  }, [busy]);
+    const photos = files.filter((f) => !isPdf(f)).map((f) => ({ name: f.name, url: URL.createObjectURL(f) }));
+    setPreviews(photos);
+    return () => photos.forEach((p) => URL.revokeObjectURL(p.url));
+  }, [files]);
   useEffect(() => { window.scrollTo({ top: 0, behavior: "smooth" }); }, [stage]);
 
   const addFiles = (list: FileList | null) => {
     const all = Array.from(list ?? []);
     const ok = all.filter(isSupportedMenuFile);
     if (all.length && !ok.length) { setError("Please choose a menu photo (JPG, PNG, WebP, HEIC) or a PDF."); return; }
+    if (!ok.length) return;
     setError("");
+    if (draft) {
+      const next = ok.slice(0, MAX_IMPORT_FILES);
+      setFiles(next); void read(next); return;
+    }
     setFiles((p) => [...p, ...ok].slice(0, MAX_IMPORT_FILES));
   };
 
   async function read(list: File[] = files) {
+    if (!list.length) return;
+    localStorage.removeItem(DRAFT_KEY);
     setError(""); setDraft(null); setStage("menu"); setBusy("reading");
     try {
       const payload = await Promise.all(list.map(toPayload));
@@ -146,35 +154,25 @@ function SetupPage() {
 
   return (
     <PublicShell>
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10">
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-4 sm:py-6">
+        <input ref={input} aria-label="Upload menu files" type="file" multiple accept={MENU_FILE_ACCEPT} className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+        <input ref={camera} aria-label="Capture menu photo" type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
         {!draft && busy === "reading" ? (
-          <section className="flex min-h-[60vh] flex-col items-center justify-center text-center" aria-live="polite">
-            <div className="relative grid h-24 w-24 place-items-center rounded-full bg-primary/10">
-              <span className="absolute inset-0 animate-ping rounded-full bg-primary/20" />
-              <Sparkles className="h-10 w-10 text-primary" />
-            </div>
-            <h1 className="mt-8 font-serif text-3xl font-semibold">Turning your menu into magic</h1>
-            <p className="mt-3 text-lg text-muted-foreground">{MAGIC[magicStep]}</p>
-            <ul className="mt-8 space-y-2 text-left text-sm">
-              {MAGIC.map((m, i) => (
-                <li key={m} className={`flex items-center gap-2 ${i <= magicStep ? "text-foreground" : "text-muted-foreground/50"}`}>
-                  {i < magicStep ? <Check className="h-4 w-4 text-primary" /> : i === magicStep ? <Loader2 className="h-4 w-4 animate-spin text-primary" /> : <span className="h-4 w-4" />}{m}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-8 text-sm text-muted-foreground">{files.length} page{files.length === 1 ? "" : "s"} · usually under a minute</p>
+          <section className="flex min-h-[40vh] flex-col items-center justify-center gap-4 text-center" aria-live="polite">
+            <Loader2 className="h-8 w-8 animate-spin motion-reduce:animate-none text-primary" />
+            <h1 className="font-serif text-2xl font-semibold">Reading your menu…</h1>
+            <p className="text-sm text-muted-foreground">{files.length} file{files.length === 1 ? "" : "s"}</p>
+            <div className="flex flex-wrap justify-center gap-2">{previews.map((p) => <img key={p.url} src={p.url} alt={p.name} className="h-28 w-20 rounded border border-border object-contain" />)}</div>
           </section>
         ) : !draft ? (
           <>
             <p className="flex items-center gap-2 text-sm font-semibold text-primary"><Sparkles className="h-4 w-4" /> AI menu setup</p>
-            <h1 className="mt-2 font-serif text-3xl font-semibold sm:text-4xl">See your menu go digital</h1>
-            <p className="mt-2 text-lg text-muted-foreground">Upload photos or a PDF of your menu. No account needed until you're happy with it.</p>
-            <section className="mt-8 rounded-2xl border-2 border-dashed border-border bg-card p-6 text-center"
+            <h1 className="mt-2 font-serif text-2xl font-semibold">Scan your menu</h1>
+            <section className="mt-4 rounded-lg border-2 border-dashed border-border bg-card p-4 text-center"
               onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }}>
-              <input ref={input} type="file" multiple accept={MENU_FILE_ACCEPT} className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
               <div className="flex flex-wrap justify-center gap-3">
-                <Button size="lg" onClick={() => input.current?.click()}><Camera className="mr-2 h-5 w-5" /> Take or choose photos</Button>
-                <Button size="lg" variant="outline" onClick={() => input.current?.click()}><FileUp className="mr-2 h-5 w-5" /> Upload PDF</Button>
+                <Button size="lg" onClick={() => camera.current?.click()}><Camera className="mr-2 h-5 w-5" /> Take photo</Button>
+                <Button size="lg" variant="outline" onClick={() => input.current?.click()}><FileUp className="mr-2 h-5 w-5" /> Photos / PDF</Button>
               </div>
               <p className="mt-3 text-sm text-muted-foreground">Up to {MAX_IMPORT_FILES} pages · JPG, PNG, WebP or PDF</p>
               {files.length > 0 && (
@@ -182,7 +180,7 @@ function SetupPage() {
                   {files.map((f, i) => (
                     <li key={i} className="flex items-center justify-between rounded-lg bg-muted px-3 py-2 text-sm">
                       <span className="truncate">{f.name}</span>
-                      <button aria-label="Remove file" onClick={() => setFiles((p) => p.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4 text-muted-foreground" /></button>
+                      <Button variant="ghost" size="icon" aria-label="Remove file" onClick={() => setFiles((p) => p.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4 text-muted-foreground" /></Button>
                     </li>
                   ))}
                 </ul>
@@ -192,56 +190,61 @@ function SetupPage() {
           </>
         ) : (
           <>
-            <ol className="mb-8 flex items-center gap-2 text-sm">
+            <ol className="mb-4 flex items-center gap-2 text-xs">
               {STEPS.map((s, i) => (
                 <li key={s.id} className="flex flex-1 items-center gap-2">
                   <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold ${i < stageIdx ? "bg-primary text-primary-foreground" : i === stageIdx ? "bg-primary/15 text-primary ring-2 ring-primary" : "bg-muted text-muted-foreground"}`}>
                     {i < stageIdx ? <Check className="h-4 w-4" /> : i + 1}</span>
-                  <span className={`hidden sm:inline ${i === stageIdx ? "font-semibold" : "text-muted-foreground"}`}>{s.label}</span>
+                  <span className={i === stageIdx ? "font-semibold" : "text-muted-foreground"}>{s.label}</span>
                   {i < STEPS.length - 1 && <span className="h-px flex-1 bg-border" />}
                 </li>
               ))}
             </ol>
 
             {stage === "menu" && (
-              <section className="space-y-6">
-                <div>
-                  <h1 className="font-serif text-3xl font-semibold">Here's your digital menu ✨</h1>
-                  <p className="mt-1 text-muted-foreground">Check names and prices, fix anything highlighted, then confirm.</p>
+              <section className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <h1 className="font-serif text-2xl font-semibold">Review menu</h1>
+                    <p className="text-xs text-muted-foreground">{dishes} dishes · {draft.menu.categories.length} categories · {draft.menu.currency}</p>
+                  </div>
+                  <div className="flex shrink-0 gap-1">
+                    <Button variant="outline" size="icon" title="Scan another menu" aria-label="Scan another menu" onClick={() => camera.current?.click()}><Camera className="h-4 w-4" /></Button>
+                    <Button variant="outline" size="icon" title="Upload another menu" aria-label="Upload another menu" onClick={() => input.current?.click()}><FileUp className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" title="Start over" aria-label="Start over" onClick={() => { localStorage.removeItem(DRAFT_KEY); setDraft(null); setFiles([]); }}><RotateCcw className="h-4 w-4" /></Button>
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card p-4 shadow-sm">
-                  <p className="text-base"><b>{dishes}</b> dishes in <b>{draft.menu.categories.length}</b> categories
-                    {flagged > 0 && <span className="ml-2 inline-flex items-center gap-1 text-destructive"><AlertTriangle className="h-4 w-4" /> {flagged} need a check</span>}</p>
-                  <Button variant="ghost" onClick={() => { localStorage.removeItem(DRAFT_KEY); setDraft(null); setFiles([]); }}>Start over</Button>
-                </div>
-                {draft.menu.warnings.length > 0 && <ul className="rounded-xl bg-muted p-3 text-sm text-muted-foreground">{draft.menu.warnings.map((w, i) => <li key={i}>• {w}</li>)}</ul>}
+                {(draft.menu.warnings.length > 0 || flagged > 0) && <details className="text-xs text-muted-foreground">
+                  <summary className="flex cursor-pointer items-center gap-1 py-1"><AlertTriangle className="h-3.5 w-3.5 text-destructive" />{flagged > 0 ? `${flagged} dishes to check` : `${draft.menu.warnings.length} scan notes`}</summary>
+                  <ul className="mt-1 list-disc space-y-1 pl-5">{draft.menu.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
+                </details>}
+                {previews.length > 0 && <details className="text-xs text-muted-foreground"><summary className="cursor-pointer py-1">Source photos ({previews.length})</summary><div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">{previews.map((p) => <img key={p.url} src={p.url} alt={p.name} className="max-h-[70vh] w-full rounded border border-border object-contain" />)}</div></details>}
                 {draft.menu.categories.map((c, ci) => (
-                  <div key={ci} className="rounded-2xl border border-border bg-card p-4">
+                  <div key={ci} className="border-t border-border py-3">
                     <div className="mb-3 flex items-center gap-2">
-                      <Input className="font-serif text-lg font-semibold" value={c.name} onChange={(e) => edit((m) => { m.categories[ci]!.name = e.target.value; })} />
-                      <button aria-label="Remove category" onClick={() => edit((m) => { m.categories.splice(ci, 1); })}><Trash2 className="h-4 w-4 text-muted-foreground" /></button>
+                      <Input aria-label="Category name" className="font-serif text-lg font-semibold" value={c.name} onChange={(e) => edit((m) => { const cat = m.categories[ci]; if (cat) cat.name = e.target.value; })} />
+                      <Button variant="ghost" size="icon" aria-label="Remove category" onClick={() => edit((m) => { m.categories.splice(ci, 1); })}><Trash2 className="h-4 w-4 text-muted-foreground" /></Button>
                     </div>
                     <div className="space-y-2">
                       {c.items.map((it, ii) => (
-                        <div key={ii} className={`grid grid-cols-[1fr_6rem_auto] items-center gap-2 rounded-lg p-1 ${it.needs_review ? "bg-destructive/10" : ""}`}>
-                          <div>
-                            <Input value={it.name} onChange={(e) => edit((m) => { m.categories[ci]!.items[ii]!.name = e.target.value; })} />
+                        <div key={ii} className={`grid grid-cols-[minmax(0,1fr)_4.5rem_2.25rem] items-center gap-1 rounded-lg p-1 sm:grid-cols-[minmax(0,1fr)_6rem_2.25rem] ${it.needs_review ? "bg-destructive/10" : ""}`}>
+                          <div className="min-w-0">
+                            <Input aria-label="Dish name" value={it.name} onChange={(e) => edit((m) => { const item = m.categories[ci]?.items[ii]; if (item) item.name = e.target.value; })} />
                             {(it.variants.length > 0 || it.review_reason) && <p className="mt-1 px-1 text-xs text-muted-foreground">
                               {it.variants.map((v) => `${v.name} ${v.price ?? "?"}`).join(" · ")}{it.review_reason && <span className="text-destructive"> {it.review_reason}</span>}</p>}
                           </div>
                           <Input inputMode="decimal" aria-label="Price" value={it.price ?? ""} placeholder="Price"
-                            onChange={(e) => edit((m) => { const n = Number(e.target.value); const x = m.categories[ci]!.items[ii]!; x.price = e.target.value && Number.isFinite(n) ? n : null; x.needs_review = x.price == null; x.review_reason = x.price == null ? "price missing" : null; })} />
-                          <button aria-label="Remove dish" onClick={() => edit((m) => { m.categories[ci]!.items.splice(ii, 1); })}><Trash2 className="h-4 w-4 text-muted-foreground" /></button>
+                            onChange={(e) => edit((m) => { const n = Number(e.target.value); const x = m.categories[ci]?.items[ii]; if (!x) return; x.price = e.target.value && Number.isFinite(n) ? n : null; x.needs_review = x.price == null; x.review_reason = x.price == null ? "price missing" : null; })} />
+                          <Button variant="ghost" size="icon" aria-label="Remove dish" onClick={() => edit((m) => { m.categories[ci]?.items.splice(ii, 1); })}><Trash2 className="h-4 w-4 text-muted-foreground" /></Button>
                         </div>
                       ))}
-                      <Button variant="ghost" size="sm" onClick={() => edit((m) => { m.categories[ci]!.items.push({ name: "New dish", description: null, price: null, variants: [], is_veg: false, is_spicy: false, needs_review: true, review_reason: "price missing" }); })}><Plus className="mr-1 h-4 w-4" /> Add dish</Button>
+                      <Button variant="ghost" size="sm" onClick={() => edit((m) => { m.categories[ci]?.items.push({ name: "New dish", description: null, price: null, variants: [], is_veg: false, is_spicy: false, needs_review: true, review_reason: "price missing" }); })}><Plus className="mr-1 h-4 w-4" /> Add dish</Button>
                     </div>
                   </div>
                 ))}
                 <Button variant="outline" onClick={() => edit((m) => { m.categories.push({ name: "New category", items: [] }); })}><Plus className="mr-1 h-4 w-4" /> Add category</Button>
-                <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card p-4 shadow-lg ring-1 ring-border">
-                  <p className="text-sm text-muted-foreground">{flagged > 0 ? "Dishes without a price stay hidden until you add one." : "Looking good!"}</p>
-                  <Button size="lg" disabled={!dishes} onClick={() => setStage("details")}>Confirm menu & continue →</Button>
+                <div className="sticky bottom-0 border-t border-border bg-background py-2">
+                  <Button className="w-full gap-2 sm:w-auto" disabled={!dishes} onClick={() => setStage("details")}>Confirm menu <ArrowRight className="h-4 w-4" /></Button>
                 </div>
               </section>
             )}
