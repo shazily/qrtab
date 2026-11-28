@@ -1,3 +1,8 @@
+# Free-tier menu scanner
+- [x] Gemini-only extraction with no paid fallback; key requested securely and saved. Replaced Gemini 2.5 Flash (404 for new users) with Gemini 3.5 Flash-Lite, documented by Google as supporting free text/image/PDF extraction.
+- [x] 75 regression tests pass; real supplied PDF and 2400px photo each extract 107 dish rows through the actual setup screen. Photo starts at homepage, replaces stale draft, supports name/12.50 price edits and reload persistence, and confirms into restaurant details without email fields. No browser errors or phone/desktop overflow; preview build OK. Physical camera and exact transcription accuracy remain unverified; not published.
+- [ ] Confirm the supplied key's project is marked Free with billing disabled in Google AI Studio; the Gemini API does not attest the project's billing tier, so application routing alone cannot guarantee no Google charges for a Paid project.
+
 # Menu capture and compact review
 - [x] Compact review header and collapsed extraction notes; primary photo capture, source previews and compact confirmation control verified on phone and desktop.
 - [x] Preserve repeated printed rows, improve photo-reading guidance and image resolution. Real supplied page-two menu converted to a photo and extracted through the homepage: 107 rows in 14 categories; editing/reload and progression to restaurant details passed, no browser errors or overflow. 70 regression tests pass; preview build OK. Exact transcription accuracy and physical-phone camera capture remain unverified; not published.
