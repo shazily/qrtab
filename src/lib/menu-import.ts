@@ -33,6 +33,8 @@ type RawMenu = { restaurant_name?: string | null; cuisine?: string[]; currency?:
 /** "AED 25", "25/-", "25.50 Dhs", "1,250" -> number; "M.P." / "" -> null. */
 export function parsePrice(text: string | null | undefined): number | null {
   if (!text) return null;
+  // A slash-separated price list is not one price; require explicit variants.
+  if (/\d\s*\/\s*\d/.test(text)) return null;
   const m = text.replace(/,(?=\d{3}\b)/g, "").match(/\d+(?:\.\d{1,3})?/);
   if (!m) return null;
   const n = Number(m[0]);
@@ -55,7 +57,8 @@ export function normalizeMenu(raw: RawMenu): ImportedMenu {
       const variants = (it.variants ?? []).map((v) => ({ name: clean(v.name, 40), price: parsePrice(v.price_text) })).filter((v) => v.name);
       const price = parsePrice(it.price_text) ?? (variants.length ? Math.min(...variants.map((v) => v.price ?? Infinity)) : null);
       const finalPrice = price === Infinity ? null : price;
-      const reasons = [finalPrice == null && "price missing", variants.some((v) => v.price == null) && "variant price missing", it.uncertain && "hard to read"].filter(Boolean) as string[];
+      const multiplePrices = !!it.price_text && /\d\s*\/\s*\d/.test(it.price_text);
+      const reasons = [multiplePrices && !variants.length && `check price options: ${clean(it.price_text, 60)}`, finalPrice == null && "price missing", variants.some((v) => v.price == null) && "variant price missing", it.uncertain && "hard to read"].filter(Boolean) as string[];
       // Preserve every printed row, even when a template repeats names and prices.
       cat.items.push({ name: iname, description: clean(it.description, 300) || null, price: finalPrice, variants,
         is_veg: !!it.is_veg, is_spicy: !!it.is_spicy, needs_review: reasons.length > 0, review_reason: reasons.join(", ") || null });
