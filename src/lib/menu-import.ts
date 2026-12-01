@@ -84,3 +84,11 @@ export function isSupportedMenuFile(file: { name: string; type: string }): boole
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
   return ["jpg", "jpeg", "png", "webp", "heic", "heif", "pdf"].includes(ext);
 }
+
+/** Why a scan did not produce a menu. Every kind leaves typing the menu by hand available. */
+export type MenuScanFailureKind = "busy" | "temporary" | "files" | "unavailable" | "limit";
+export type MenuScanFailure = { kind: MenuScanFailureKind; message: string; retryAfterSeconds: number | null };
+/** Retrying the same upload can help only for these kinds; the others need different files, time or setup. */
+export function canRetryScan(kind: MenuScanFailureKind): boolean {
+  return kind === "busy" || kind === "temporary";
+}

@@ -2,13 +2,13 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { takeMenuFiles } from "@/lib/pending-menu-files";
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, ArrowRight, Camera, Check, FileUp, Loader2, Plus, RotateCcw, Sparkles, Trash2, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Camera, Check, FileUp, Loader2, PencilLine, Plus, RotateCcw, Sparkles, Trash2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { PublicShell } from "@/components/PublicChrome";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { claimMenuImport, extractMenu } from "@/lib/menu-import.functions";
-import { MENU_FILE_ACCEPT, isSupportedMenuFile, MAX_IMPORT_FILES, type ImportedMenu } from "@/lib/menu-import";
+import { MENU_FILE_ACCEPT, isSupportedMenuFile, MAX_IMPORT_BYTES, MAX_IMPORT_FILES, canRetryScan, type ImportedMenu, type ImportedItem, type MenuScanFailure } from "@/lib/menu-import";
 
 export const Route = createFileRoute("/setup")({
   head: () => ({ meta: [
@@ -21,7 +21,14 @@ export const Route = createFileRoute("/setup")({
   component: SetupPage,
 });
 
-type Draft = { importId: string; claimToken: string; menu: ImportedMenu };
+/** importId/claimToken are null for a menu typed by hand when scanning is unavailable. */
+type Draft = { importId: string | null; claimToken: string | null; menu: ImportedMenu };
+const blankDish = (): ImportedItem => ({ name: "", description: null, price: null, variants: [], is_veg: false, is_spicy: false, needs_review: true, review_reason: "price missing" });
+const FAILURE_TITLE: Record<MenuScanFailure["kind"], string> = {
+  busy: "The free scanner is busy", temporary: "The scan didn't finish", files: "We couldn't read these pages",
+  unavailable: "Scanning is unavailable", limit: "Scan limit reached",
+};
+const waitLabel = (s: number) => (s >= 90 ? `${Math.ceil(s / 60)} min` : `${s}s`);
 const DRAFT_KEY = "tableqr:menu-draft";
 
 function isPdf(file: File) { return file.type === "application/pdf" || /\.pdf$/i.test(file.name); }
@@ -77,6 +84,9 @@ function SetupPage() {
   const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
   const [notice, setNotice] = useState("");
   const [previews, setPreviews] = useState<{ name: string; url: string }[]>([]);
+  const [failure, setFailure] = useState<MenuScanFailure | null>(null);
+  const [retryAt, setRetryAt] = useState<number | null>(null);
+  const [now, setNow] = useState(0);
 
   const adopt = (d: Draft) => { setDraft(d); setName(d.menu.restaurant_name ?? ""); setCuisine(d.menu.cuisine ?? []); setStage("menu"); };
 
@@ -99,13 +109,20 @@ function SetupPage() {
     return () => photos.forEach((p) => URL.revokeObjectURL(p.url));
   }, [files]);
   useEffect(() => { window.scrollTo({ top: 0, behavior: "smooth" }); }, [stage]);
+  useEffect(() => {
+    if (!retryAt) return;
+    setNow(Date.now());
+    const t = setInterval(() => { const n = Date.now(); setNow(n); if (n >= retryAt) { setRetryAt(null); clearInterval(t); } }, 1000);
+    return () => clearInterval(t);
+  }, [retryAt]);
+  const waitSecs = retryAt ? Math.max(0, Math.ceil((retryAt - now) / 1000)) : 0;
 
   const addFiles = (list: FileList | null) => {
     const all = Array.from(list ?? []);
     const ok = all.filter(isSupportedMenuFile);
     if (all.length && !ok.length) { setError("Please choose a menu photo (JPG, PNG, WebP, HEIC) or a PDF."); return; }
     if (!ok.length) return;
-    setError("");
+    setError(""); setFailure(null); setRetryAt(null);
     if (draft) {
       const next = ok.slice(0, MAX_IMPORT_FILES);
       setFiles(next); void read(next); return;
@@ -113,16 +130,36 @@ function SetupPage() {
     setFiles((p) => [...p, ...ok].slice(0, MAX_IMPORT_FILES));
   };
 
+  const fail = (f: MenuScanFailure) => { setFailure(f); setRetryAt(f.retryAfterSeconds ? Date.now() + f.retryAfterSeconds * 1000 : null); };
+
   async function read(list: File[] = files) {
     if (!list.length) return;
-    localStorage.removeItem(DRAFT_KEY);
-    setError(""); setDraft(null); setStage("menu"); setBusy("reading");
+    // Keep the menu being reviewed: a failed rescan must never wipe earlier work.
+    const previous = draft;
+    setError(""); setFailure(null); setRetryAt(null); setDraft(null); setStage("menu"); setBusy("reading");
+    const restore = () => { if (previous) adopt(previous); };
+    let payload: Awaited<ReturnType<typeof toPayload>>[];
     try {
-      const payload = await Promise.all(list.map(toPayload));
-      adopt(await extract({ data: { files: payload } }));
-    } catch (e) { setError(e instanceof Error ? e.message : "Something went wrong."); }
-    finally { setBusy(""); }
+      payload = await Promise.all(list.map(toPayload));
+      if (payload.some((p) => p.data.length * 0.75 > MAX_IMPORT_BYTES)) throw new Error("A page is too large to scan. Try a smaller PDF or a photo.");
+    } catch (e) {
+      fail({ kind: "files", message: e instanceof Error ? e.message : "These files couldn't be read.", retryAfterSeconds: null });
+      restore(); setBusy(""); return;
+    }
+    try {
+      const res = await extract({ data: { files: payload } });
+      if (res.ok) { localStorage.removeItem(DRAFT_KEY); adopt({ importId: res.importId, claimToken: res.claimToken, menu: res.menu }); }
+      else { fail(res.failure); restore(); }
+    } catch {
+      fail({ kind: "temporary", message: "We couldn't reach the menu scanner. Check your connection and try again.", retryAfterSeconds: null });
+      restore();
+    } finally { setBusy(""); }
   }
+
+  const startManual = () => {
+    setFailure(null); setRetryAt(null); setError(""); setFiles([]);
+    adopt({ importId: null, claimToken: null, menu: { restaurant_name: null, cuisine: [], currency: "AED", warnings: [], categories: [{ name: "Menu", items: [blankDish()] }] } });
+  };
 
   const edit = (fn: (m: ImportedMenu) => void) => setDraft((d) => { if (!d) return d; const m = structuredClone(d.menu); fn(m); return { ...d, menu: m }; });
 
@@ -146,7 +183,24 @@ function SetupPage() {
     finally { setBusy(""); }
   }
 
-  const dishes = draft?.menu.categories.reduce((n, c) => n + c.items.length, 0) ?? 0;
+  const dishes = draft?.menu.categories.reduce((n, c) => n + c.items.filter((i) => i.name.trim()).length, 0) ?? 0;
+  const manual = !!draft && !draft.importId;
+  const failureCard = failure && (
+    <section role="alert" className="mt-4 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+      <p className="flex items-center gap-2 font-semibold"><AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />{FAILURE_TITLE[failure.kind]}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{failure.message}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {canRetryScan(failure.kind) && files.length > 0 && <Button onClick={() => void read()} disabled={waitSecs > 0}>
+          <RotateCcw className="mr-2 h-4 w-4" />{waitSecs > 0 ? `Try again in ${waitLabel(waitSecs)}` : "Try again"}</Button>}
+        {failure.kind === "files" && <>
+          <Button onClick={() => camera.current?.click()}><Camera className="mr-2 h-4 w-4" /> Retake photo</Button>
+          <Button variant="outline" onClick={() => input.current?.click()}><FileUp className="mr-2 h-4 w-4" /> Choose other files</Button>
+        </>}
+        {!draft && <Button variant="outline" onClick={startManual}><PencilLine className="mr-2 h-4 w-4" /> Type menu instead</Button>}
+        {draft && <Button variant="ghost" onClick={() => { setFailure(null); setRetryAt(null); }}>Keep current menu</Button>}
+      </div>
+    </section>
+  );
   const flagged = draft?.menu.categories.reduce((n, c) => n + c.items.filter((i) => i.needs_review).length, 0) ?? 0;
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "your-restaurant";
   const toggleCuisine = (c: string) => setCuisine((p) => p.includes(c) ? p.filter((x) => x !== c) : [...p, c].slice(0, 5));
@@ -185,8 +239,10 @@ function SetupPage() {
                   ))}
                 </ul>
               )}
-              {files.length > 0 && <Button size="lg" className="mt-5" onClick={() => void read()}><Sparkles className="mr-2 h-5 w-5" /> Build my menu</Button>}
+              {files.length > 0 && !failure && <Button size="lg" className="mt-5" onClick={() => void read()}><Sparkles className="mr-2 h-5 w-5" /> Build my menu</Button>}
             </section>
+            {failureCard}
+            {!failure && <p className="mt-3 text-center text-sm text-muted-foreground">No photo handy? <button type="button" className="font-semibold text-primary underline-offset-2 hover:underline" onClick={startManual}>Type your menu instead</button></p>}
           </>
         ) : (
           <>
@@ -205,8 +261,8 @@ function SetupPage() {
               <section className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <h1 className="font-serif text-2xl font-semibold">Review menu</h1>
-                    <p className="text-xs text-muted-foreground">{dishes} dishes · {draft.menu.categories.length} categories · {draft.menu.currency}</p>
+                    <h1 className="font-serif text-2xl font-semibold">{manual ? "Add your menu" : "Review menu"}</h1>
+                    <p className="text-xs text-muted-foreground">{manual ? "Type dishes and prices, or skip and add them later." : `${dishes} dishes · ${draft.menu.categories.length} categories · ${draft.menu.currency}`}</p>
                   </div>
                   <div className="flex shrink-0 gap-1">
                     <Button variant="outline" size="icon" title="Scan another menu" aria-label="Scan another menu" onClick={() => camera.current?.click()}><Camera className="h-4 w-4" /></Button>
@@ -214,7 +270,8 @@ function SetupPage() {
                     <Button variant="ghost" size="icon" title="Start over" aria-label="Start over" onClick={() => { localStorage.removeItem(DRAFT_KEY); setDraft(null); setFiles([]); }}><RotateCcw className="h-4 w-4" /></Button>
                   </div>
                 </div>
-                {(draft.menu.warnings.length > 0 || flagged > 0) && <details className="text-xs text-muted-foreground">
+                {failureCard}
+                {!manual && (draft.menu.warnings.length > 0 || flagged > 0) && <details className="text-xs text-muted-foreground">
                   <summary className="flex cursor-pointer items-center gap-1 py-1"><AlertTriangle className="h-3.5 w-3.5 text-destructive" />{flagged > 0 ? `${flagged} dishes to check` : `${draft.menu.warnings.length} scan notes`}</summary>
                   <ul className="mt-1 list-disc space-y-1 pl-5">{draft.menu.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
                 </details>}
@@ -222,15 +279,15 @@ function SetupPage() {
                 {draft.menu.categories.map((c, ci) => (
                   <div key={ci} className="border-t border-border py-3">
                     <div className="mb-3 flex items-center gap-2">
-                      <Input aria-label="Category name" className="font-serif text-lg font-semibold" value={c.name} onChange={(e) => edit((m) => { const cat = m.categories[ci]; if (cat) cat.name = e.target.value; })} />
+                      <Input aria-label="Category name" placeholder="Category name" className="font-serif text-lg font-semibold" value={c.name} onChange={(e) => edit((m) => { const cat = m.categories[ci]; if (cat) cat.name = e.target.value; })} />
                       <Button variant="ghost" size="icon" aria-label="Remove category" onClick={() => edit((m) => { m.categories.splice(ci, 1); })}><Trash2 className="h-4 w-4 text-muted-foreground" /></Button>
                     </div>
                     <div className="space-y-2">
                       {c.items.map((it, ii) => (
                         <div key={ii} className={`grid grid-cols-[minmax(0,1fr)_4.5rem_2.25rem] items-center gap-1 rounded-lg p-1 sm:grid-cols-[minmax(0,1fr)_6rem_2.25rem] ${it.needs_review ? "bg-destructive/10" : ""}`}>
                           <div className="min-w-0">
-                            <Input aria-label="Dish name" value={it.name} onChange={(e) => edit((m) => { const item = m.categories[ci]?.items[ii]; if (item) item.name = e.target.value; })} />
-                            {(it.variants.length > 0 || it.review_reason) && <p className="mt-1 px-1 text-xs text-muted-foreground">
+                            <Input aria-label="Dish name" placeholder="Dish name" value={it.name} onChange={(e) => edit((m) => { const item = m.categories[ci]?.items[ii]; if (item) item.name = e.target.value; })} />
+                            {(it.variants.length > 0 || (it.review_reason && !(manual && it.price == null))) && <p className="mt-1 px-1 text-xs text-muted-foreground">
                               {it.variants.map((v) => `${v.name} ${v.price ?? "?"}`).join(" · ")}{it.review_reason && <span className="text-destructive"> {it.review_reason}</span>}</p>}
                           </div>
                           <Input inputMode="decimal" aria-label="Price" value={it.price ?? ""} placeholder="Price"
@@ -238,13 +295,14 @@ function SetupPage() {
                           <Button variant="ghost" size="icon" aria-label="Remove dish" onClick={() => edit((m) => { m.categories[ci]?.items.splice(ii, 1); })}><Trash2 className="h-4 w-4 text-muted-foreground" /></Button>
                         </div>
                       ))}
-                      <Button variant="ghost" size="sm" onClick={() => edit((m) => { m.categories[ci]?.items.push({ name: "New dish", description: null, price: null, variants: [], is_veg: false, is_spicy: false, needs_review: true, review_reason: "price missing" }); })}><Plus className="mr-1 h-4 w-4" /> Add dish</Button>
+                      <Button variant="ghost" size="sm" onClick={() => edit((m) => { m.categories[ci]?.items.push(manual ? blankDish() : { ...blankDish(), name: "New dish" }); })}><Plus className="mr-1 h-4 w-4" /> Add dish</Button>
                     </div>
                   </div>
                 ))}
                 <Button variant="outline" onClick={() => edit((m) => { m.categories.push({ name: "New category", items: [] }); })}><Plus className="mr-1 h-4 w-4" /> Add category</Button>
-                <div className="sticky bottom-0 border-t border-border bg-background py-2">
+                <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-border bg-background py-2">
                   <Button className="w-full gap-2 sm:w-auto" disabled={!dishes} onClick={() => setStage("details")}>Confirm menu <ArrowRight className="h-4 w-4" /></Button>
+                  {manual && <Button variant="ghost" className="w-full sm:w-auto" onClick={() => setStage("details")}>Skip, add dishes later</Button>}
                 </div>
               </section>
             )}
@@ -288,7 +346,7 @@ function SetupPage() {
               <section className="mx-auto max-w-lg space-y-6">
                 <div className="rounded-2xl bg-primary/10 p-5">
                   <p className="text-sm font-semibold text-primary">Ready to launch</p>
-                  <p className="mt-1 text-lg"><b>{name}</b> with <b>{dishes}</b> dishes in <b>{draft.menu.categories.length}</b> categories and <b>{tables}</b> table QR codes.</p>
+                  <p className="mt-1 text-lg"><b>{name}</b> {dishes ? <>with <b>{dishes}</b> dishes in <b>{draft.menu.categories.filter((c) => c.items.some((i) => i.name.trim())).length}</b> categories</> : <>with your menu to add later</>} and <b>{tables}</b> table QR codes.</p>
                 </div>
                 <div className="space-y-3 rounded-2xl border border-border bg-card p-5">
                   <h1 className="font-serif text-2xl font-semibold">{signedIn ? "Launch your restaurant" : "Create your account to save it"}</h1>

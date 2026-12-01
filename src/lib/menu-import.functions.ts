@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { IMPORT_MIME, MAX_IMPORT_BYTES, MAX_IMPORT_FILES, normalizeMenu, type ImportedMenu } from "./menu-import";
+import { IMPORT_MIME, MAX_IMPORT_BYTES, MAX_IMPORT_FILES, normalizeMenu, type ImportedMenu, type MenuScanFailure } from "./menu-import";
 
 type InFile = { name: string; type: string; data: string }; // data = base64 (no prefix)
 const HOURLY_LIMIT = 6;
@@ -27,18 +27,23 @@ export const extractMenu = createServerFn({ method: "POST" })
     const clientHash = await sha(`menu-import:${ip}`);
     const since = new Date(Date.now() - 3600_000).toISOString();
     const { count } = await supabaseAdmin.from("menu_imports").select("id", { count: "exact", head: true }).eq("client_hash", clientHash).gte("created_at", since);
-    if ((count ?? 0) >= HOURLY_LIMIT) throw new Error("Too many menus uploaded from this connection. Please try again in an hour.");
+    if ((count ?? 0) >= HOURLY_LIMIT) {
+      const failure: MenuScanFailure = { kind: "limit", message: "You've reached this hour's scan limit. Type your menu now, or try scanning again in an hour.", retryAfterSeconds: null };
+      return { ok: false as const, failure };
+    }
+    const { callMenuVision, MenuScanError } = await import("./menu-vision.server");
     try {
-      const { callMenuVision } = await import("./menu-vision.server");
       const menu = normalizeMenu((await callMenuVision(data.files, process.env["GEMINI_API_KEY"])) as Parameters<typeof normalizeMenu>[0]);
-      if (!menu.categories.length) throw new Error("No dishes could be read. Try clearer, straight-on photos.");
+      if (!menu.categories.length) throw new MenuScanError("files", "No dishes could be read. Try clearer, straight-on photos.");
       const { data: row, error } = await supabaseAdmin.from("menu_imports").insert({ client_hash: clientHash, file_count: data.files.length, menu: JSON.parse(JSON.stringify(menu)) }).select("id,claim_token").single();
       if (error) throw error;
-      return { importId: row.id as string, claimToken: row.claim_token as string, menu };
+      return { ok: true as const, importId: row.id as string, claimToken: row.claim_token as string, menu };
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "Menu reading failed.";
-      await supabaseAdmin.from("menu_imports").insert({ client_hash: clientHash, file_count: data.files.length, status: "failed", error: msg.slice(0, 300) });
-      throw new Error(msg);
+      if (!(e instanceof MenuScanError)) console.error("menu import failed", e);
+      const failure: MenuScanFailure = e instanceof MenuScanError ? e.toFailure()
+        : { kind: "temporary", message: "Your menu couldn't be saved. Please try again.", retryAfterSeconds: null };
+      await supabaseAdmin.from("menu_imports").insert({ client_hash: clientHash, file_count: data.files.length, status: "failed", error: `${failure.kind}: ${failure.message}`.slice(0, 300) });
+      return { ok: false as const, failure };
     }
   });
 
@@ -46,24 +51,30 @@ const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0
 
 export const claimMenuImport = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { importId: string; claimToken: string; restaurantName: string; menu: ImportedMenu; tableCount?: number; cuisine?: string[] }) => {
-    if (!d?.importId || !d.claimToken) throw new Error("This menu draft has expired. Please upload again.");
+  // A null importId means the menu was typed by hand (or skipped) after a scan was unavailable.
+  .inputValidator((d: { importId: string | null; claimToken: string | null; restaurantName: string; menu: ImportedMenu; tableCount?: number; cuisine?: string[] }) => {
+    if (!d || !!d.importId !== !!d.claimToken) throw new Error("This menu draft has expired. Please upload again.");
     if (!d.restaurantName?.trim()) throw new Error("Enter your restaurant name.");
     return d;
   })
   .handler(async ({ data, context }) => {
     const { userId, claims } = context;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: imp } = await supabaseAdmin.from("menu_imports").select("id,status,claim_token,claimed_restaurant_id").eq("id", data.importId).maybeSingle();
-    if (!imp || imp.claim_token !== data.claimToken) throw new Error("This menu draft could not be found.");
-    if (imp.status === "claimed" && imp.claimed_restaurant_id) return { restaurantId: imp.claimed_restaurant_id as string };
-    if (imp.status !== "extracted") throw new Error("This menu draft cannot be used.");
+    let importId: string | null = null;
+    if (data.importId) {
+      const { data: imp } = await supabaseAdmin.from("menu_imports").select("id,status,claim_token,claimed_restaurant_id").eq("id", data.importId).maybeSingle();
+      if (!imp || imp.claim_token !== data.claimToken) throw new Error("This menu draft could not be found.");
+      if (imp.status === "claimed" && imp.claimed_restaurant_id) return { restaurantId: imp.claimed_restaurant_id as string };
+      if (imp.status !== "extracted") throw new Error("This menu draft cannot be used.");
+      importId = imp.id as string;
+    }
     // Edited menu from the review step, re-normalised server-side.
     const menu = normalizeMenu({ restaurant_name: data.restaurantName, cuisine: Array.isArray(data.cuisine) ? data.cuisine.slice(0, 5) : [], currency: data.menu?.currency ?? "AED", warnings: [],
       categories: (data.menu?.categories ?? []).slice(0, 60).map((c) => ({ name: c.name, items: (c.items ?? []).slice(0, 200).map((it) => ({
         name: it.name, description: it.description, price_text: it.price == null ? null : String(it.price), is_veg: it.is_veg, is_spicy: it.is_spicy,
         variants: (it.variants ?? []).slice(0, 10).map((v) => ({ name: v.name, price_text: v.price == null ? null : String(v.price) })) })) })) });
-    if (!menu.categories.length) throw new Error("Your menu has no dishes.");
+    // Scanned menus must contain dishes; a hand-typed menu may be empty and filled in later from the menu manager.
+    if (importId && !menu.categories.length) throw new Error("Your menu has no dishes.");
 
     const name = data.restaurantName.trim().slice(0, 80);
     let slug = slugify(name);
@@ -95,7 +106,7 @@ export const claimMenuImport = createServerFn({ method: "POST" })
         });
         if (variants.length) { const { error } = await supabaseAdmin.from("menu_item_variants").insert(variants); if (error) throw error; }
       }
-      await supabaseAdmin.from("menu_imports").update({ status: "claimed", claimed_restaurant_id: rid }).eq("id", imp.id);
+      if (importId) await supabaseAdmin.from("menu_imports").update({ status: "claimed", claimed_restaurant_id: rid }).eq("id", importId);
       return { restaurantId: rid };
     } catch (e) {
       console.error("claim failed", e);
