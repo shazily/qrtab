@@ -172,8 +172,8 @@ export function OrderHistoryView({
           const isOpen = open === o.id;
           return (
             <Card key={o.id}>
-              <button onClick={() => setOpen(isOpen ? null : o.id)} className="flex w-full flex-wrap items-center gap-3 text-left">
-                <div className="min-w-0 flex-1">
+              <button onClick={() => setOpen(isOpen ? null : o.id)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-left sm:flex sm:flex-wrap">
+                <div className="col-span-2 min-w-0 sm:flex-1">
                   <p className="font-semibold">
                     Order #{orderNumber(o.id)} · Table {session?.tableNumber ?? "—"} · {o.items.length} {o.items.length === 1 ? "dish" : "dishes"}
                   </p>
@@ -182,7 +182,7 @@ export function OrderHistoryView({
                     {session?.waiter ? ` · Waiter ${session.waiter}` : ""}
                   </p>
                 </div>
-                <Badge status={o.approvalStatus} />
+                <div className="flex min-w-0 flex-wrap items-center gap-2"><Badge status={o.approvalStatus} />
                 <span
                   className={`rounded-full px-2.5 py-1 text-xs font-medium ${
                     o.isPrinted ? "bg-indigo-100 text-indigo-800" : "bg-slate-100 text-slate-500"
@@ -190,7 +190,8 @@ export function OrderHistoryView({
                 >
                   {o.isPrinted ? "Ticket printed" : "Not printed"}
                 </span>
-                <span className="text-sm font-semibold">{money(bill.total)}</span>
+                </div>
+                <span className="shrink-0 text-sm font-semibold">{money(bill.total)}</span>
               </button>
 
               {isOpen && (

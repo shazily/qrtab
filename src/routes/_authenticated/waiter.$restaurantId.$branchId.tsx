@@ -53,7 +53,7 @@ function Waiter() {
   const [error, setError] = useState<string | null>(null);
 
   const floor = useQuery({
-    queryKey: ["floor", branchId],
+    queryKey: ["floor", branchId, "with-closed"],
     queryFn: () => load({ data: { restaurantId, branchId, includeClosed: true } }),
     refetchInterval: 5000,
   });

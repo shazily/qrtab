@@ -47,7 +47,7 @@ export function StaffShell({
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="sticky top-0 z-40 border-b border-border/70 bg-card/95 backdrop-blur-md">
-        <div className={`mx-auto grid ${navRestaurant ? "max-w-[1600px]" : "max-w-6xl"} grid-cols-[auto_1fr_auto] items-center gap-3 px-4 py-3`}>
+        <div className={`mx-auto grid w-full min-w-0 ${navRestaurant ? "max-w-[1600px]" : "max-w-6xl"} grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3`}>
           <div className="flex items-center gap-2">
             {navRestaurant && (
               <Button variant="outline" className="h-12 gap-2 px-3 lg:hidden" aria-label="Open manager menu" aria-expanded={open} aria-controls="manager-drawer" onClick={() => setOpen(true)}>
@@ -76,9 +76,10 @@ export function StaffShell({
               <Button asChild variant="ghost" size="sm"><Link to="/"><ExternalLink /> Public site</Link></Button>
             </div>
             {navRestaurant && <Button variant="outline" size="sm" className="h-10" onClick={() => setTourSignal((n) => n + 1)}><GraduationCap /><span className="hidden sm:inline">Tour</span></Button>}
-            {actions}
+            <div className="hidden min-w-0 items-center gap-2 lg:flex">{actions}</div>
             <Button onClick={signOut} variant="ghost" size="sm" aria-label="Sign out"><LogOut /><span className="hidden sm:inline">Sign out</span></Button>
           </div>
+          {actions && <div className="col-span-3 flex min-w-0 flex-wrap items-center gap-2 [&>*]:max-w-full lg:hidden">{actions}</div>}
         </div>
       </header>
       {navRestaurant && <ManagerTour openSignal={tourSignal} />}

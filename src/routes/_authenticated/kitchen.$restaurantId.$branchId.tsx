@@ -52,7 +52,7 @@ function Kitchen() {
 
   const realRows = buildOrderRows(
     tables,
-    allSessions,
+    allSessions.filter((session) => session.status === "active"),
     allOrders.filter((order) => order.approval_status === "accepted" && !order.demo_simulated),
   )
     .map((row) => ({ ...row, kitchenState: kitchenState(row.items) }))

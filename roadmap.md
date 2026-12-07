@@ -1,3 +1,10 @@
+# Mobile audit must-fixes
+- [ ] Unify guest/staff ticket numbers.
+- [ ] Fit manager floor, bookings and events controls on phones.
+- [ ] Keep order history cards readable on phones.
+- [ ] Confirm paid table closing and prevent closure with unfinished submitted orders; keep closed visits off the kitchen board.
+- [ ] Exclude internal dispatch stations from the manager Tables screen.
+
 # Free-tier menu scanner
 - [x] Scan failures never block setup: each failure explains itself (busy with countdown, connection, unreadable pages, unavailable, hourly limit), offers Try again only when it can help, and always offers typing the menu by hand or skipping it. Verified on a phone screen: unreadable photo, blocked connection then successful retry of the same PDF, hand-typed menu persisting through reload, and a signed-in launch saving 2 typed dishes (test restaurant removed). The busy countdown is covered by tests only, since Google's limit cannot be triggered on demand.
 - [x] Follow-up accuracy check: fixed slash-separated price loss; supplied menu photo extracts 107 rows, passes 12 printed name/price spot checks and preserves dessert options 8/10/12 with ambiguous labels flagged. Editing/reload, menu-before-account and phone/desktop checks pass with no browser errors; 78 regression tests pass and preview build OK. Full transcription audit, physical-camera testing and publishing remain unverified.

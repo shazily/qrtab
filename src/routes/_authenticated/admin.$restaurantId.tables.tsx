@@ -10,6 +10,7 @@ import { minutesSince, money, type Any } from "@/components/floor";
 import { withDemoFloor } from "@/components/demo-floor";
 import { useDemoOrders, demoFloorExtras } from "@/components/demo-orders";
 import { useBranchPicker } from "./admin.$restaurantId.live";
+import { diningTables } from "@/lib/table-session";
 
 export const Route = createFileRoute("/_authenticated/admin/$restaurantId/tables")({
   head: () => ({
@@ -51,7 +52,7 @@ function TablesView() {
   const demoMode = floor.data?.demoMode === true;
   const { tickets: demoTickets } = useDemoOrders(demoMode, restaurantId, branchId);
   const data = withDemoFloor(floor.data as Any, demoMode);
-  const tables = (data?.tables ?? []) as Any[];
+  const tables = diningTables((data?.tables ?? []) as Any[]);
   const extras = demoMode ? demoFloorExtras(demoTickets, tables) : { sessions: [], orders: [] };
   const sessions = [...((data?.sessions ?? []) as Any[]), ...extras.sessions];
   const orders = [...((data?.orders ?? []) as Any[]), ...extras.orders];

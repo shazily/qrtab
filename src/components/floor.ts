@@ -4,7 +4,7 @@ import { calculateBill, combinedBills } from "@/lib/billing";
 
 export { money } from "@/lib/money";
 
-export const orderNumber = (id: string) => id.replace(/-/g, "").slice(-6).toUpperCase();
+export { orderNumber } from "@/lib/guest-order";
 
 export function minutesSince(iso: string | null) {
   if (!iso) return 0;

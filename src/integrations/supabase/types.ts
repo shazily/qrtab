@@ -17,19 +17,20 @@ export type Database = {
       analytics_cache: {
         Row: {
           cache_key: string
-          payload: Json
+          payload: NonNullable<Json>
           restaurant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cache_key: string
-          payload: Json
+          payload: NonNullable<Json>
           restaurant_id: string
           updated_at?: string
         }
         Update: {
           cache_key?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           restaurant_id?: string
           updated_at?: string
         }
@@ -59,6 +60,7 @@ export type Database = {
           status: string
           tables_note: string | null
         }
+        ComputedFields: never
         Insert: {
           booking_at: string
           branch_id?: string | null
@@ -114,6 +116,7 @@ export type Database = {
           name: string
           restaurant_id: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           created_at?: string
@@ -140,7 +143,7 @@ export type Database = {
       }
       catering_events: {
         Row: {
-          checklist: Json
+          checklist: NonNullable<Json>
           client_name: string
           created_at: string
           created_by: string | null
@@ -156,8 +159,9 @@ export type Database = {
           venue: string
           venue_address: string | null
         }
+        ComputedFields: never
         Insert: {
-          checklist?: Json
+          checklist?: NonNullable<Json>
           client_name: string
           created_at?: string
           created_by?: string | null
@@ -174,7 +178,7 @@ export type Database = {
           venue_address?: string | null
         }
         Update: {
-          checklist?: Json
+          checklist?: NonNullable<Json>
           client_name?: string
           created_at?: string
           created_by?: string | null
@@ -207,6 +211,7 @@ export type Database = {
           menu_item_id: string
           restaurant_id: string
         }
+        ComputedFields: never
         Insert: {
           day_of_week: number
           id?: string
@@ -246,6 +251,7 @@ export type Database = {
           phone: string
           restaurant_id: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           consumed?: boolean
@@ -284,6 +290,7 @@ export type Database = {
           restaurant_id: string
           visits: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           full_name?: string | null
@@ -321,6 +328,7 @@ export type Database = {
           restaurant_id: string
           started_at: string
         }
+        ComputedFields: never
         Insert: {
           ended_at?: string | null
           id?: string
@@ -357,6 +365,7 @@ export type Database = {
           reason: string
           restaurant_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           guest_profile_id: string
@@ -409,6 +418,7 @@ export type Database = {
           restaurant_id: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           icon?: string | null
@@ -449,6 +459,7 @@ export type Database = {
           menu: Json | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           claim_token?: string
           claimed_restaurant_id?: string | null
@@ -482,6 +493,7 @@ export type Database = {
           sort_order: number
           variant_name: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           menu_item_id: string
@@ -538,6 +550,7 @@ export type Database = {
           restaurant_id: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           base_price?: number
           category_id?: string | null
@@ -611,6 +624,7 @@ export type Database = {
           restaurant_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           actor_label?: string | null
           actor_user_id?: string | null
@@ -665,6 +679,7 @@ export type Database = {
           variant_id: string | null
           variant_name: string | null
         }
+        ComputedFields: never
         Insert: {
           added_by?: string
           created_at?: string
@@ -734,6 +749,7 @@ export type Database = {
           restaurant_id: string
           table_session_id: string
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           comment?: string | null
@@ -794,6 +810,7 @@ export type Database = {
           submitted_at: string | null
           table_session_id: string
         }
+        ComputedFields: never
         Insert: {
           approval_status?: string
           bill_snapshot?: Json | null
@@ -861,6 +878,7 @@ export type Database = {
           source_group: string
           target_group: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -896,6 +914,7 @@ export type Database = {
           restaurant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           co_orders?: number
           id?: string
@@ -941,6 +960,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           user_id: string
@@ -958,6 +978,7 @@ export type Database = {
           full_name: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -981,6 +1002,7 @@ export type Database = {
           tax_label: string
           tax_rate: number
         }
+        ComputedFields: never
         Insert: {
           country?: string
           delivery_charge?: number
@@ -1020,6 +1042,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           contact_email?: string | null
           created_at?: string
@@ -1065,6 +1088,7 @@ export type Database = {
           sort_order: number
           title: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -1115,6 +1139,7 @@ export type Database = {
           title: string
           value: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           audience?: string
@@ -1180,6 +1205,7 @@ export type Database = {
           restaurant_id: string
           table_number: string
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           created_at?: string
@@ -1225,7 +1251,7 @@ export type Database = {
           dessert_nudge_threshold: number
           google_place_id: string | null
           guest_status_message: string | null
-          guest_wizard: Json
+          guest_wizard: NonNullable<Json>
           id: string
           is_demo: boolean
           logo_url: string | null
@@ -1238,10 +1264,11 @@ export type Database = {
           plan: string
           primary_color: string
           slug: string
-          social_links: Json
+          social_links: NonNullable<Json>
           wifi_password: string | null
           wifi_ssid: string | null
         }
+        ComputedFields: never
         Insert: {
           accent_color?: string
           auto_send_to_kitchen?: boolean
@@ -1251,7 +1278,7 @@ export type Database = {
           dessert_nudge_threshold?: number
           google_place_id?: string | null
           guest_status_message?: string | null
-          guest_wizard?: Json
+          guest_wizard?: NonNullable<Json>
           id?: string
           is_demo?: boolean
           logo_url?: string | null
@@ -1264,7 +1291,7 @@ export type Database = {
           plan?: string
           primary_color?: string
           slug: string
-          social_links?: Json
+          social_links?: NonNullable<Json>
           wifi_password?: string | null
           wifi_ssid?: string | null
         }
@@ -1277,7 +1304,7 @@ export type Database = {
           dessert_nudge_threshold?: number
           google_place_id?: string | null
           guest_status_message?: string | null
-          guest_wizard?: Json
+          guest_wizard?: NonNullable<Json>
           id?: string
           is_demo?: boolean
           logo_url?: string | null
@@ -1290,7 +1317,7 @@ export type Database = {
           plan?: string
           primary_color?: string
           slug?: string
-          social_links?: Json
+          social_links?: NonNullable<Json>
           wifi_password?: string | null
           wifi_ssid?: string | null
         }
@@ -1306,6 +1333,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           branch_id?: string | null
           created_at?: string
@@ -1359,6 +1387,7 @@ export type Database = {
           token: string
           waiter_id: string | null
         }
+        ComputedFields: never
         Insert: {
           allergies?: string[]
           appetite?: string | null
@@ -1442,7 +1471,14 @@ export type Database = {
         Args: { _restaurant_id: string; _role: string; _uid: string }
         Returns: boolean
       }
-      claim_platform_owner: { Args: never; Returns: boolean }
+      claim_platform_owner: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      close_paid_table: {
+        Args: { _restaurant_id: string; _session_id: string }
+        Returns: undefined
+      }
       create_offpremise_session: {
         Args: { _branch_id: string; _restaurant_id: string }
         Returns: string

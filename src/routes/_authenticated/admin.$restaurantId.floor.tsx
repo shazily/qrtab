@@ -6,6 +6,8 @@ import { withDemoFloor, isDemoId } from "@/components/demo-floor";
 import { toast } from "sonner";
 import { useOrderConfirmation } from "@/components/OrderConfirmation";
 import { StaffShell, Card } from "@/components/StaffShell";
+import { Button } from "@/components/ui/button";
+import { hasUnfinishedOrders, TABLE_CLOSE_BLOCKED } from "@/lib/table-session";
 import {
   getBranches,
   getFloor,
@@ -240,9 +242,10 @@ function ManagerFloor() {
                     >
                       Print
                     </button>
-                    <button className="rounded-lg bg-white px-2 py-1" onClick={() => closeMutation.mutate(r.session.id)}>
+                    <Button variant="outline" size="sm" disabled={closeMutation.isPending || hasUnfinishedOrders(r.orders)} onClick={() => confirm({ title: `Close Table ${r.table.table_number} as paid?`, description: `Confirm payment of ${money(r.total)}. This ends the visit and clears unfinished cart items.`, run: () => closeMutation.mutateAsync(r.session.id) })}>
                       Close
-                    </button>
+                    </Button>
+                    {hasUnfinishedOrders(r.orders) && <p className="w-full text-destructive">{TABLE_CLOSE_BLOCKED}</p>}
                   </div>
                 )}
               </Card>

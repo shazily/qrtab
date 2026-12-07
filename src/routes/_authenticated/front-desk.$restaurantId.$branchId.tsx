@@ -9,6 +9,9 @@ import { StaffShell, Card } from "@/components/StaffShell";
 import { BillSummary } from "@/components/BillSummary";
 import { getFloor, markPrinted, closeTable } from "@/lib/staff.functions";
 import { buildFloor, minutesSince, money, stateLabel, stateStyles, type Any } from "@/components/floor";
+import { Button } from "@/components/ui/button";
+import { useOrderConfirmation } from "@/components/OrderConfirmation";
+import { hasUnfinishedOrders, TABLE_CLOSE_BLOCKED } from "@/lib/table-session";
 
 export const Route = createFileRoute("/_authenticated/front-desk/$restaurantId/$branchId")({
   head: () => ({
@@ -31,6 +34,7 @@ function FrontDesk() {
   const print = useServerFn(markPrinted);
   const close = useServerFn(closeTable);
   const [openTable, setOpenTable] = useState<string | null>(null);
+  const { confirm, dialog } = useOrderConfirmation();
 
   const floor = useQuery({
     queryKey: ["floor", branchId],
@@ -68,6 +72,7 @@ function FrontDesk() {
       subtitle="Tickets, payments and closing tables for this branch"
       history={{ restaurantId, branchId }}
     >
+      {dialog}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 print:hidden">
         {rows.map((r) => (
           <button
@@ -120,13 +125,19 @@ function FrontDesk() {
               >
                 Print ticket for POS entry
               </button>
-              <button
-                disabled={!selected.session}
-                onClick={() => selected.session && closeMutation.mutate(selected.session.id)}
-                className="w-full rounded-xl border border-slate-200 py-3 text-sm font-medium disabled:opacity-50"
+              {hasUnfinishedOrders(selected.orders) && <p className="text-sm text-destructive">{TABLE_CLOSE_BLOCKED}</p>}
+              <Button
+                variant="outline"
+                disabled={!selected.session || closeMutation.isPending || hasUnfinishedOrders(selected.orders)}
+                onClick={() => {
+                  const sessionId = selected.session?.id;
+                  if (!sessionId) return;
+                  confirm({ title: `Close Table ${selected.table.table_number} as paid?`, description: `Confirm payment of ${money(selected.total)}. This ends the visit and clears unfinished cart items.`, run: () => closeMutation.mutateAsync(sessionId) });
+                }}
+                className="h-12 w-full"
               >
                 Close table (paid)
-              </button>
+              </Button>
               <button onClick={() => setOpenTable(null)} className="w-full py-2 text-sm text-slate-500">
                 Back to tables
               </button>

@@ -221,21 +221,8 @@ export const closeTable = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireRole(supabase, userId, data.restaurantId, ["cashier", "manager"]);
-    const { error } = await supabase
-      .from("table_sessions")
-      .update({ status: "closed", closed_at: new Date().toISOString() })
-      .eq("id", data.sessionId)
-      .eq("restaurant_id", data.restaurantId);
-    if (error) throw error;
-    const { data: orders } = await supabase.from("orders").select("id").eq("table_session_id", data.sessionId);
-    await logEvents(
-      supabase,
-      data.restaurantId,
-      (orders ?? []).map((o: { id: string }) => o.id),
-      "closed",
-      "Table closed",
-      userId,
-    );
+    const { error } = await supabase.rpc("close_paid_table", { _restaurant_id: data.restaurantId, _session_id: data.sessionId });
+    if (error) throw new Error(error.message);
     return { ok: true };
   });
 
