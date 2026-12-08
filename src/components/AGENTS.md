@@ -1,0 +1,2 @@
+- StaffShell renders screen actions on their own header row below lg, so page-specific buttons cannot widen phone screens.
+- Floor query keys separate reads that include recently closed visits from active-only reads, and the kitchen board filters to active visits, so paid tickets cannot resurface from a shared cache.

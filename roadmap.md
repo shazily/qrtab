@@ -1,9 +1,8 @@
 # Mobile audit must-fixes
-- [ ] Unify guest/staff ticket numbers.
-- [ ] Fit manager floor, bookings and events controls on phones.
-- [ ] Keep order history cards readable on phones.
-- [ ] Confirm paid table closing and prevent closure with unfinished submitted orders; keep closed visits off the kitchen board.
-- [ ] Exclude internal dispatch stations from the manager Tables screen.
+- [x] Guests and staff see the same order number. Verified on the non-demo QA restaurant at phone size: guest #37BFF8 matched the waiter board, kitchen board and order history.
+- [x] Manager floor, Bookings, Events, Order history and Tables fit a 390px phone with no sideways scrolling; history cards keep the order line on its own row.
+- [x] Paid closing asks for confirmation on front desk and manager floor, is refused while any submitted order is unapproved, delayed or not yet served (also enforced in the database), and paid orders no longer appear on the kitchen board. Verified end to end on QA Table 4, plus a direct database close attempt on a table with a pending order was refused.
+- [x] Internal Dispatch station removed from the manager Tables screen. 85 regression tests pass; preview build OK. Not published. QA Table 1 still holds an old unapproved test order, so it cannot be closed until that order is approved or rejected.
 
 # Free-tier menu scanner
 - [x] Scan failures never block setup: each failure explains itself (busy with countdown, connection, unreadable pages, unavailable, hourly limit), offers Try again only when it can help, and always offers typing the menu by hand or skipping it. Verified on a phone screen: unreadable photo, blocked connection then successful retry of the same PDF, hand-typed menu persisting through reload, and a signed-in launch saving 2 typed dishes (test restaurant removed). The busy countdown is covered by tests only, since Google's limit cannot be triggered on demand.
