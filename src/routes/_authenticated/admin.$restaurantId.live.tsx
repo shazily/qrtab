@@ -33,7 +33,7 @@ export function useBranchPicker(restaurantId: string) {
       <select value={active} onChange={(e) => setBranchId(e.target.value)} className="h-11 rounded-md border border-input bg-background px-3 text-sm">
         {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
       </select>
-    ) : branches[0] ? <span className="text-sm text-muted-foreground">{branches[0].name}</span> : null;
+    ) : branches[0] ? <span className="min-w-0 truncate text-sm text-muted-foreground">{branches[0].name}</span> : null;
   return { branchId: active, picker, restaurant: q.data?.restaurant as Any, isLoading: q.isLoading, isError: q.isError };
 }
 

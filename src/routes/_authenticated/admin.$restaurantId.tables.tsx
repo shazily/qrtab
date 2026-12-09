@@ -6,7 +6,7 @@ import { Clock3, Receipt, ShoppingBasket, Users, UtensilsCrossed, DoorOpen, Armc
 import { StaffShell, Card } from "@/components/StaffShell";
 import { getFloor } from "@/lib/staff.functions";
 import { getBookings } from "@/lib/manager.functions";
-import { minutesSince, money, type Any } from "@/components/floor";
+import { durationLabel, minutesSince, money, type Any } from "@/components/floor";
 import { withDemoFloor } from "@/components/demo-floor";
 import { useDemoOrders, demoFloorExtras } from "@/components/demo-orders";
 import { useBranchPicker } from "./admin.$restaurantId.live";
@@ -122,7 +122,7 @@ function TablesView() {
               <div className="mt-1 flex items-center gap-1 text-sm font-semibold"><M.icon className="size-4" /> {M.label}</div>
               {r.session && (
                 <div className="mt-2 space-y-0.5 text-xs">
-                  <div className="flex items-center gap-1"><Clock3 className="size-3" /> {r.minutes} min seated</div>
+                  <div className="flex items-center gap-1"><Clock3 className="size-3" /> Seated {durationLabel(r.minutes)}</div>
                   {r.party && <div className="flex items-center gap-1"><Users className="size-3" /> {r.party} guests</div>}
                   {r.total > 0 && <div className="font-semibold">{money(r.total)}</div>}
                 </div>

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Button } from "@/components/ui/button";
 import { MenuSwipePanel } from "@/components/MenuSwipePanel";
 import { getRestaurantHome } from "@/lib/public.functions";
@@ -54,6 +54,10 @@ function RestaurantHome() {
 
   const data = q.data as Any;
   const restaurant = data?.restaurant;
+  const restaurantName: string | undefined = restaurant?.name;
+  useEffect(() => {
+    if (restaurantName) document.title = `${restaurantName} — menu, dishes and prices`;
+  }, [restaurantName]);
   const categories: Any[] = data?.categories ?? [];
   const items: Any[] = data?.items ?? [];
   const variants: Any[] = data?.variants ?? [];

@@ -23,7 +23,7 @@ import {
   confirmLoyaltySignup,
   saveLoyaltyRate,
 } from "@/lib/admin.functions";
-import { buildFloor, itemProgress, minutesSince, money, stateLabel, stateStyles, statusDot, type Any } from "@/components/floor";
+import { buildFloor, itemProgress, waitSince, money, stateLabel, stateStyles, statusDot, type Any } from "@/components/floor";
 
 export const Route = createFileRoute("/_authenticated/admin/$restaurantId/floor")({
   head: () => ({
@@ -178,7 +178,7 @@ function ManagerFloor() {
                     {stateLabel[r.state]}
                   </span>
                 </div>
-                {r.firstAt && <p className="text-xs opacity-70">{minutesSince(r.firstAt)} min ago</p>}
+                {r.firstAt && <p className="text-xs opacity-70">{waitSince(r.firstAt)} ago</p>}
                 {progress.total > 0 && (
                   <div className="mt-3">
                     <div className="flex items-center justify-between text-[11px] font-medium opacity-80">

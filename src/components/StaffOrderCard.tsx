@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { OrderChannel, PlatformAvatar } from "@/components/OrderChannel";
-import { minutesSince, orderNumber, type Any } from "@/components/floor";
+import { waitSince, orderNumber, type Any } from "@/components/floor";
 import { BillSummary } from "@/components/BillSummary";
 import { calculateBill } from "@/lib/billing";
 
@@ -38,6 +38,9 @@ const itemDetails: Record<string, { label: string; className: string; dot: strin
   ready: { label: "Ready", className: "bg-status-ready text-status-ready-foreground", dot: "bg-status-ready-foreground", active: true },
   served: { label: "Delivered", className: "bg-status-complete text-status-complete-foreground", dot: "bg-status-complete-foreground", active: false },
 };
+
+/** Dishes of an order staff have not approved yet are not in the kitchen queue. */
+const awaitingApproval = { label: "Awaiting approval", className: "bg-status-pending text-status-pending-foreground", dot: "bg-status-pending-foreground", active: true };
 
 type DisplayItem = Any & { changeState?: "new" | "removed" };
 
@@ -115,7 +118,7 @@ export function StaffOrderCard({
             {details.label}
           </span>
           <span className="flex items-center gap-1.5 text-sm font-semibold text-current/70">
-            <Clock3 className="h-4 w-4" /> {minutesSince(submittedAt)} min
+            <Clock3 className="h-4 w-4" /> {waitSince(submittedAt)}
           </span>
           <span className="text-sm font-semibold text-current/70">
             {items.length} {items.length === 1 ? "dish" : "dishes"}
@@ -130,7 +133,7 @@ export function StaffOrderCard({
 
       <div className="divide-y divide-current/10 bg-card">
         {(isUpdating ? displayItems : items).map((item: DisplayItem) => {
-          const itemState = itemDetails[item.status] ?? { label: "Queued", className: "bg-status-queued text-status-queued-foreground", dot: "bg-status-queued-foreground", active: true };
+          const itemState = state === "pending" && item.status === "queued" ? awaitingApproval : itemDetails[item.status] ?? { label: "Queued", className: "bg-status-queued text-status-queued-foreground", dot: "bg-status-queued-foreground", active: true };
           return (
             <div key={item.id} className={cn("min-w-0 overflow-hidden", item.changeState === "new" && "staff-item-in", item.changeState === "removed" && "staff-item-out")}>
             <div className="flex min-h-24 min-w-0 items-center gap-3 px-5 py-3 text-card-foreground">

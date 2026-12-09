@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
 export const Route = createFileRoute("/_authenticated/platform-admin")({
   head: () => ({
     meta: [
@@ -95,8 +97,8 @@ function PlatformAdmin() {
                     </p>
                   </div>
                   <div className="text-xs text-slate-500">
-                    {countBy(data?.branches, r.id)} branches · {countBy(data?.tables, r.id)} tables ·{" "}
-                    {countBy(data?.orders, r.id)} orders
+                    {plural(countBy(data?.branches, r.id), "branch", "branches")} · {plural(countBy(data?.tables, r.id), "table", "tables")} ·{" "}
+                    {plural(countBy(data?.orders, r.id), "order", "orders")}
                   </div>
                   <Link
                     to="/admin/$restaurantId/live"

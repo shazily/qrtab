@@ -181,6 +181,10 @@ function OrderView() {
   const prevApproval = useRef<Map<string, string>>(new Map());
 
   const data = contextQuery.data as Any;
+  const restaurantName: string | undefined = data?.restaurant?.name;
+  useEffect(() => {
+    if (restaurantName) document.title = `${restaurantName} — order from your table`;
+  }, [restaurantName]);
   const state = (stateQuery.data ?? data?.state) as Any;
   let cart: Any[] = state?.sessionClosed ? [] : (state?.cart ?? []).map((l:Any)=>({...l}));
   if (!state?.sessionClosed) for (const pending of pendingAdds) {
@@ -334,7 +338,8 @@ function OrderView() {
 
   const visibleCategories = categories.filter((c) => filtered.some((i) => i.category_id === c.id));
   const currentCategory =
-    activeCategory === "all" || visibleCategories.some((c) => c.id === activeCategory) ? activeCategory : "all";
+    visibleCategories.some((c) => c.id === activeCategory) ? activeCategory
+      : visibleCategories.length === 1 ? visibleCategories[0]?.id ?? "all" : "all";
   const categoryPhoto = (categoryId: string) => visibleCategories.find((c) => c.id === categoryId)?.image_urls?.[0] ?? null;
   const listItems = filtered.filter((i) => matchesMenuSearch(i, menuSearch) && (menuSearch.trim() || currentCategory === "all" || i.category_id === currentCategory));
   const menuSections = visibleCategories.filter((c) => listItems.some((i) => i.category_id === c.id));
@@ -500,7 +505,7 @@ function OrderView() {
           <div className="relative mb-4 overflow-hidden rounded-2xl bg-muted">
             {category.image_urls?.[0] && <img src={category.image_urls[0]} alt="" className="absolute inset-0 size-full object-cover" />}
             <div className="relative bg-gradient-to-t from-foreground/80 via-foreground/30 to-transparent px-4 pb-4 pt-20 text-background">
-              {!menuSearch.trim() && <button type="button" onClick={() => setActiveCategory("all")} className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/90 px-3 py-1.5 text-xs font-medium text-foreground shadow-sm"><ChevronLeft className="size-3.5" />All categories</button>}
+              {!menuSearch.trim() && visibleCategories.length > 1 && <button type="button" onClick={() => setActiveCategory("all")} className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/90 px-3 py-1.5 text-xs font-medium text-foreground shadow-sm"><ChevronLeft className="size-3.5" />All categories</button>}
               <h2 className="font-editorial text-3xl">{category.name}</h2>
               <p className="text-xs opacity-80">{listItems.filter((i) => i.category_id === category.id).length} dishes · swipe for more</p>
             </div>
@@ -590,7 +595,7 @@ function OrderView() {
           <BillSummary bill={cartBill} />
           <p className="mt-4 text-sm text-muted-foreground">Your waiter will approve this order before it reaches the kitchen.</p>
           {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
-          <div className="mt-4 flex items-center justify-between border-t border-[#F0EBE1] pt-4">
+          <div className="sticky -bottom-5 z-10 -mx-5 -mb-5 mt-4 flex items-center justify-between gap-3 border-t border-[#F0EBE1] bg-card px-5 py-4">
             <div><p className="text-xs opacity-60">Total</p><p className="text-xl font-semibold" style={{ color: accent }}>{money(cartBill.total)}</p></div>
             <Button type="button" className="h-11 px-4" disabled={!cartCount || sendMutation.isPending || qtyMutation.isPending || addMutation.isPending || pendingAdds.length>0 || pendingChanges.length>0 || promoMutation.isPending || resetMutation.isPending} onClick={() => sendMutation.mutate(reviewedCartKey(cart))}>{sendMutation.isPending ? "Sending…" : "Confirm & send"}</Button>
           </div>
@@ -903,7 +908,7 @@ function WaiterSheet({
         </div>}
         {wizard.steps.includes("appetite") && <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] opacity-60">How hungry?</p>
-          <div className="mt-2 flex gap-2">
+          <div className="mt-2 flex flex-wrap gap-2">
             {["light", "normal", "very"].map((a) => (
               <Pill key={a} active={appetite === a} accent={accent} onClick={() => setAppetite(a)}>
                 {a === "light" ? "Just a bite" : a === "normal" ? "Normal" : "Very hungry"}

@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { StaffShell, Card } from "@/components/StaffShell";
 import { BillSummary } from "@/components/BillSummary";
 import { getFloor, markPrinted, closeTable } from "@/lib/staff.functions";
-import { buildFloor, minutesSince, money, stateLabel, stateStyles, type Any } from "@/components/floor";
+import { buildFloor, waitSince, money, stateLabel, stateStyles, type Any } from "@/components/floor";
 import { Button } from "@/components/ui/button";
 import { useOrderConfirmation } from "@/components/OrderConfirmation";
 import { hasUnfinishedOrders, TABLE_CLOSE_BLOCKED } from "@/lib/table-session";
@@ -84,7 +84,7 @@ function FrontDesk() {
             <p className="mt-1 text-sm">{stateLabel[r.state]}</p>
             {r.items.length > 0 && (
               <p className="mt-1 text-xs opacity-70">
-                {money(r.total)} · {minutesSince(r.firstAt)} min{r.printed ? " · printed" : ""}
+                {money(r.total)} · {waitSince(r.firstAt)}{r.printed ? " · printed" : ""}
               </p>
             )}
           </button>

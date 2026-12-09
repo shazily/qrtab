@@ -3,12 +3,19 @@ export type Any = any;
 import { calculateBill, combinedBills } from "@/lib/billing";
 
 export { money } from "@/lib/money";
+import { durationLabel } from "@/lib/table-session";
+export { durationLabel };
 
 export { orderNumber } from "@/lib/guest-order";
 
 export function minutesSince(iso: string | null) {
   if (!iso) return 0;
   return Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+}
+
+/** Time since a moment, in readable units. */
+export function waitSince(iso: string | null) {
+  return durationLabel(minutesSince(iso));
 }
 
 export function tableState(items: Any[]) {

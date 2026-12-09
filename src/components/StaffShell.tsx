@@ -62,8 +62,8 @@ export function StaffShell({
             <Link to="/home" aria-label="Staff screens"><BrandMark compact /></Link>
           </div>
           <div className="col-span-3 min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1">
-            <h1 className="text-lg font-semibold">{title}</h1>
-            {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+            <h1 className="truncate text-lg font-semibold">{title}</h1>
+            {subtitle && <p className="truncate text-sm text-muted-foreground">{subtitle}</p>}
           </div>
           <div className="col-start-3 row-start-1 flex items-center gap-2">
             <div className="hidden items-center gap-1 md:flex">

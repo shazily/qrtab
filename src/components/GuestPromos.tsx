@@ -75,7 +75,7 @@ export function GuestPromos({ offers, lines, applied, applying, onApply, dishNam
       <section className="border-t border-border pt-4">
         <h3 className="flex items-center gap-2 text-sm font-semibold"><Crown className="size-4 text-primary" /> Rewards club</h3>
         <p className="mt-1 text-sm text-muted-foreground">Earn {loyalty.earnPerAed} point{loyalty.earnPerAed === 1 ? "" : "s"} per AED spent · {loyalty.redeemPoints} points = {money(loyalty.redeemValue)} off.</p>
-        <p className="mt-3 text-sm">Already a member? Ask your waiter about your points. Secure phone verification and new-member signup are not available yet.</p>
+        <p className="mt-3 text-sm">Ask your waiter to join or to use your points.</p>
         {members.length > 0 && <p className="mt-2 text-xs text-muted-foreground">Member offers require verified membership before redemption.</p>}
         {members.length > 0 && <ul className="mt-3 space-y-3">{members.map(card)}</ul>}
       </section>
