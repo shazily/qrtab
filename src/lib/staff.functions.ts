@@ -467,6 +467,18 @@ export const decideOrder = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const answerWaiterCall = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { restaurantId: string; sessionId: string }) => d)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireRole(supabase, userId, data.restaurantId, ["waiter", "cashier", "manager"]);
+    const { error } = await supabase.from("table_sessions").update({ waiter_called_at: null })
+      .eq("id", data.sessionId).eq("restaurant_id", data.restaurantId);
+    if (error) throw error;
+    return { ok: true };
+  });
+
 export const assignWaiterToTable = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { restaurantId: string; sessionId: string }) => d)

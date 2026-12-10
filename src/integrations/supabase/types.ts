@@ -529,6 +529,7 @@ export type Database = {
       }
       menu_items: {
         Row: {
+          allergens: string[]
           base_price: number
           category_id: string | null
           created_at: string
@@ -552,6 +553,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          allergens?: string[]
           base_price?: number
           category_id?: string | null
           created_at?: string
@@ -574,6 +576,7 @@ export type Database = {
           sort_order?: number
         }
         Update: {
+          allergens?: string[]
           base_price?: number
           category_id?: string | null
           created_at?: string
@@ -1385,6 +1388,7 @@ export type Database = {
           status: Database["public"]["Enums"]["session_status"]
           table_id: string
           token: string
+          waiter_called_at: string | null
           waiter_id: string | null
         }
         ComputedFields: never
@@ -1403,6 +1407,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["session_status"]
           table_id: string
           token: string
+          waiter_called_at?: string | null
           waiter_id?: string | null
         }
         Update: {
@@ -1420,6 +1425,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["session_status"]
           table_id?: string
           token?: string
+          waiter_called_at?: string | null
           waiter_id?: string | null
         }
         Relationships: [

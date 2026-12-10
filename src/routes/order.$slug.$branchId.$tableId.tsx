@@ -25,7 +25,11 @@ import {
   ChevronRight as DetailsChevron,
   Clock3 as PrepClock,
   Check,
+  BadgePercent,
+  BellRing,
 } from "lucide-react";
+import { DishBadges } from "@/components/DishBadges";
+import { allergenLabels, dishMatchesAllergy } from "@/lib/allergens";
 import { Button } from "@/components/ui/button";
 import { RestaurantCredit } from "@/components/PublicChrome";
 import { CategoryPhotos } from "@/components/CategoryPhotos";
@@ -43,7 +47,7 @@ import { guestOrderNumber } from "@/lib/guest-order";
 import { optionalCourse, rankCartExtras, reviewedCartKey } from "@/lib/order-checkout";
 import { MenuNavigator } from "@/components/MenuNavigator";
 import { matchesMenuPeriod, matchesMenuSearch, menuDishNotes, MENU_PRICE_NOTICE } from "@/lib/menu-browsing";
-import {
+import { callWaiter,
   getOrderingContext,
   getSessionState,
   addToCart,
@@ -133,6 +137,7 @@ function OrderView() {
   const reset = useServerFn(resetCart);
   const send = useServerFn(submitOrder);
   const savePrefs = useServerFn(savePreferences);
+  const ringWaiter = useServerFn(callWaiter);
   const sendOtp = useServerFn(requestGuestOtp);
   const checkOtp = useServerFn(verifyGuestOtp);
 
@@ -176,6 +181,7 @@ function OrderView() {
   >("home");
   const [showLoyalty, setShowLoyalty] = useState(false);
   const [showPromos, setShowPromos] = useState(false);
+  const [showCall, setShowCall] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [approvalNotice, setApprovalNotice] = useState<{ kind: "approved" | "rejected"; at: number } | null>(null);
   const prevApproval = useRef<Map<string, string>>(new Map());
@@ -260,6 +266,12 @@ function OrderView() {
     },
     onError: (e: Error) => setError(e.message),
   });
+  const callMutation = useMutation({
+    mutationFn: () => ringWaiter({ data: ctx }),
+    onSuccess: () => { setError(null); void stateQuery.refetch(); },
+    onError: (cause: Error) => setError(cause.message),
+  });
+  const waiterCalled = !!state?.waiterCalledAt || !!callMutation.data?.waiterCalledAt && !stateQuery.data;
   const prefsMutation = useMutation({
     mutationFn: (v: Any) => savePrefs({ data: { ...ctx, ...v } }),
     onSuccess: (r) => {
@@ -321,8 +333,7 @@ function OrderView() {
   const allergyBlocked = (item: Any) => {
     const allergies: string[] = prefs.allergies ?? [];
     if (!allergies.length) return false;
-    const hay = `${item.name} ${item.notes ?? ""}`.toLowerCase();
-    return allergies.some((a) => a.trim() && hay.includes(a.trim().toLowerCase()));
+    return dishMatchesAllergy(item, allergies);
   };
 
   const presentCourses = new Set(cart.map((l) => optionalCourse(items.find((i) => i.id === l.menu_item_id) ?? { name: l.item_name })));
@@ -440,14 +451,23 @@ function OrderView() {
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
             <div className="flex min-w-0 items-center gap-3">
               {data.restaurant.logo_url ? <img src={data.restaurant.logo_url} alt="" className="size-11 shrink-0 rounded-full object-contain" /> : <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary font-editorial text-xl text-primary-foreground">{String(data.restaurant.name).charAt(0)}</span>}
-              <div className="min-w-0"><h1 className="truncate font-editorial text-xl sm:text-2xl">{data.restaurant.name}</h1><p className="mt-1 truncate text-xs text-muted-foreground">{data.branch?.name} · Table {data.table.table_number}</p></div>
+              <div className="min-w-0"><h1 className="truncate font-editorial text-xl sm:text-2xl">{data.restaurant.name}</h1>{data.branch?.name && <p className="mt-1 truncate text-xs text-muted-foreground">{data.branch.name}</p>}</div>
             </div>
             <GuestOrders orders={submitted} open={ordersOpen} onOpenChange={(open) => { setOrdersOpen(open); if (open) setApprovalNotice(null); }} restaurantNote={state?.restaurantNote} notification={approvalNotice?.kind ?? null} tableNumber={data.table.table_number} />
           </div>
-          <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-            <span className="min-w-0 truncate">{state?.waiterName ? `Your waiter · ${state.waiterName}` : "A seat at the table. A menu to explore."}</span>
-            <div className="flex shrink-0 gap-1"><Button variant="ghost" size="sm" className="relative" onClick={() => setShowPromos(true)}><Tag />Promos{publicOffers.length > 0 && <span className="ml-0.5 grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-bold leading-5 text-primary-foreground">{publicOffers.length}</span>}</Button><Button variant="ghost" size="icon" aria-label="Help me choose" title="Help me choose" onClick={() => setShowWaiter(true)}><UtensilsCrossed /></Button><Button variant="ghost" size="icon" aria-label="Clear draft order" title="Clear draft order" onClick={() => setConfirmReset(true)}><X /></Button>{data.restaurant.is_demo && <Button asChild variant="outline" size="sm"><a href="/"><LogOut />Exit demo</a></Button>}</div>
+          <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-lg font-semibold leading-tight text-foreground">Table {data.table.table_number}</p>
+              <p className="truncate text-xs text-muted-foreground">{state?.waiterName ? `Your waiter · ${state.waiterName}` : "A seat at the table. A menu to explore."}</p>
+            </div>
+            <div className="flex shrink-0 gap-1.5">
+              <Button variant="outline" size="icon" className="relative size-10 rounded-xl" aria-label={publicOffers.length ? `Promos, ${publicOffers.length} available` : "Promos"} title="Promos" onClick={() => setShowPromos(true)}><BadgePercent />{publicOffers.length > 0 && <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-bold leading-5 text-primary-foreground">{publicOffers.length}</span>}</Button>
+              <Button variant={waiterCalled ? "default" : "outline"} size="icon" className="size-10 rounded-xl" aria-label={waiterCalled ? "Waiter called" : "Call waiter"} aria-pressed={waiterCalled} title={waiterCalled ? "Waiter called" : "Call waiter"} onClick={() => setShowCall(true)}><BellRing /></Button>
+              <Button variant="outline" size="icon" className="size-10 rounded-xl" aria-label="Help me choose" title="Help me choose" onClick={() => setShowWaiter(true)}><UtensilsCrossed /></Button>
+              <Button variant="outline" size="icon" className="size-10 rounded-xl" aria-label="Clear draft order" title="Clear draft order" onClick={() => setConfirmReset(true)}><X /></Button>
+            </div>
           </div>
+          {data.restaurant.is_demo && <div className="mt-2 flex justify-end"><Button asChild variant="outline" size="sm"><a href="/"><LogOut />Exit demo</a></Button></div>}
           <span className="sr-only" role="status" aria-live="polite">{approvalNotice ? approvalNotice.kind === "approved" ? "Your order was approved. View My orders for progress." : "Your order was not accepted. View My orders for details." : ""}</span>
         </div>
       </header>
@@ -510,7 +530,7 @@ function OrderView() {
               <p className="text-xs opacity-80">{listItems.filter((i) => i.category_id === category.id).length} dishes · swipe for more</p>
             </div>
           </div>
-          <div className="grid gap-3 md:grid-cols-2">{listItems.filter((i) => i.category_id === category.id).map((i) => (
+          <div className="grid md:grid-cols-2 md:gap-x-8">{listItems.filter((i) => i.category_id === category.id).map((i) => (
             <ItemRow
               key={i.id}
               item={i}
@@ -639,10 +659,10 @@ function OrderView() {
                   <p className="text-xl font-semibold tabular-nums text-foreground">{priceLabel(dishDetail)}</p>
                   <div className="flex flex-wrap justify-end gap-1.5 text-xs">
                     {dishDetail.prep_minutes ? <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-muted-foreground"><PrepClock className="size-3" aria-hidden="true" />{dishDetail.prep_minutes} min</span> : null}
-                    {dishDetail.is_veg && <span className="rounded-full bg-success/15 px-2.5 py-1 text-success">Vegetarian</span>}
-                    {dishDetail.is_spicy && <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-destructive">Spicy</span>}
                   </div>
                 </div>
+                <DishBadges item={dishDetail} className="mt-2" />
+                {allergenLabels(dishDetail.allergens).length > 0 && <p className="mt-1.5 text-xs text-muted-foreground">Contains {allergenLabels(dishDetail.allergens).join(", ")}. Tell your waiter about any allergy before ordering.</p>}
                 {notes && <p className="mt-3 font-editorial text-base leading-relaxed text-foreground/85">{notes}</p>}
                 {dishDetail.ingredients && (
                   <div className="mt-4 rounded-2xl bg-muted/60 p-3">
@@ -687,6 +707,16 @@ function OrderView() {
           onClose={() => setShowWaiter(false)}
           onSave={(v) => prefsMutation.mutate(v)}
         />
+      )}
+
+      {showCall && (
+        <Sheet onClose={() => setShowCall(false)} title={waiterCalled ? "A waiter is on the way" : `Call a waiter to Table ${data.table.table_number}?`} icon={<BellRing className="h-6 w-6" />}>
+          <p className="text-sm text-muted-foreground">{waiterCalled ? "Your table has let the team know. Someone will be with you shortly." : "We'll let the team know your table needs someone."}</p>
+          {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+          {waiterCalled
+            ? <Button className="mt-5 h-12 w-full" variant="outline" onClick={() => setShowCall(false)}>Close</Button>
+            : <Button className="mt-5 h-12 w-full" disabled={callMutation.isPending} onClick={() => callMutation.mutate()}><BellRing />{callMutation.isPending ? "Calling…" : "Call waiter"}</Button>}
+        </Sheet>
       )}
 
       {showPromos && (
@@ -848,23 +878,22 @@ function ItemRow({
     </div>
   );
   return (
-    <div className={`flex gap-4 rounded-3xl border bg-card p-3 transition-colors duration-200 ${inCart > 0 ? "border-primary/40 ring-1 ring-primary/15" : "border-border/70"}`}>
-      {img && (
-        <button type="button" onClick={onView} className="group relative size-24 shrink-0 overflow-hidden rounded-2xl" aria-label={`View ${item.name} photo and details`}>
-          <DishPhoto src={img} name={item.name} className="size-full transition-transform duration-300 group-active:scale-95" />
-          <span className="absolute inset-x-1.5 bottom-1.5 rounded-full bg-card/90 py-0.5 text-center text-[10px] font-semibold uppercase tracking-wider text-foreground backdrop-blur-sm">View</span>
-        </button>
-      )}
-      <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 py-1 pl-1">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 border-b border-border py-4 last:border-b-0">
+      <div className="flex min-w-0 flex-col gap-2">
         <button type="button" onClick={onView} className="min-w-0 text-left" aria-label={`View ${item.name} details`}>
-          <span className="block font-editorial text-[17px] leading-snug tracking-tight text-foreground">{item.name}{item.is_spicy && <span className="ml-1 text-sm">🌶️</span>}{item.is_veg && <span className="ml-1.5 inline-block size-2 rounded-full bg-success align-middle" aria-label="Vegetarian" />}</span>
-          {notes && <span className="mt-1 line-clamp-2 block text-[13px] leading-5 text-muted-foreground">{notes}</span>}
-          <span className="mt-1.5 inline-flex items-center gap-0.5 text-xs font-semibold text-primary">Details<DetailsChevron className="size-3.5" aria-hidden="true" /></span>
+          <span className="block font-editorial text-lg leading-snug tracking-tight text-foreground">{item.name}</span>
+          {notes && <span className="mt-1 line-clamp-2 block text-sm leading-5 text-muted-foreground">{notes}</span>}
         </button>
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-[15px] font-semibold tabular-nums text-foreground">{priceLabel}</span>
-          {stepper}
-        </div>
+        <DishBadges item={item} />
+        <span className="mt-auto pt-1 text-base font-semibold tabular-nums text-foreground">{priceLabel}</span>
+      </div>
+      <div className={`relative shrink-0 ${img ? "size-28" : "w-11 self-end"}`}>
+        {img && (
+          <button type="button" onClick={onView} className="block size-full overflow-hidden rounded-2xl" aria-label={`View ${item.name} photo and details`}>
+            <DishPhoto src={img} name={item.name} className="size-full" />
+          </button>
+        )}
+        <div className={img ? "absolute -bottom-2 right-1.5" : "flex justify-end"}>{stepper}</div>
       </div>
     </div>
   );

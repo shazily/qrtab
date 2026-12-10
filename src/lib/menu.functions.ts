@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { cleanAllergens } from "./allergens";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -100,6 +101,7 @@ export const saveItem = createServerFn({ method: "POST" })
       imageUrl?: string;
       ingredients?: string;
       preparation?: string;
+      allergens?: string[];
     }) => {
       if (!d.name?.trim()) throw new Error("Item name is required");
       return d;
@@ -123,6 +125,8 @@ export const saveItem = createServerFn({ method: "POST" })
       image_url: data.imageUrl?.trim() || null,
       ingredients: data.ingredients?.trim() || null,
       preparation: data.preparation?.trim() || null,
+      // Only the dish details form sends allergens; other edits leave them untouched.
+      ...(data.allergens ? { allergens: cleanAllergens(data.allergens) } : {}),
     };
     const { error } = data.id
       ? await supabase.from("menu_items").update(row).eq("id", data.id).eq("restaurant_id", data.restaurantId)

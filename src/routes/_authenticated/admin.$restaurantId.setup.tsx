@@ -1,3 +1,4 @@
+import { ALLERGENS, cleanAllergens } from "@/lib/allergens";
 import { listStaffAccounts, createStaffLogin, addStaffRole, removeStaffRole, ALL_ROLES, type StaffRole } from "@/lib/roles.functions";
 import { enrichDish } from "@/lib/dish-enrich.functions";
 import { mergeEnrichment } from "@/lib/dish-enrich";
@@ -613,6 +614,7 @@ function MenuTab({
                             imageUrl: v.imageUrl,
                             ingredients: v.ingredients,
                             preparation: v.preparation,
+                            allergens: v.allergens,
                           },
                         }),
                       )(null)
@@ -657,12 +659,13 @@ function DishDetailsForm({
 }: {
   item: Any;
   restaurantId: string;
-  onSave: (v: { imageUrl: string; description: string; ingredients: string; preparation: string }) => void;
+  onSave: (v: { imageUrl: string; description: string; ingredients: string; preparation: string; allergens: string[] }) => void;
 }) {
   const [imageUrl, setImageUrl] = useState(item.image_url ?? "");
   const [description, setDescription] = useState(item.notes ?? "");
   const [ingredients, setIngredients] = useState(item.ingredients ?? "");
   const [preparation, setPreparation] = useState(item.preparation ?? "");
+  const [allergens, setAllergens] = useState<string[]>(cleanAllergens(item.allergens));
   const enrich = useServerFn(enrichDish);
   const [writing, setWriting] = useState(false);
   const [aiError, setAiError] = useState("");
@@ -680,7 +683,7 @@ function DishDetailsForm({
       className="space-y-2 border-t border-slate-100 px-3 py-3"
       onSubmit={(e) => {
         e.preventDefault();
-        onSave({ imageUrl, description, ingredients, preparation });
+        onSave({ imageUrl, description, ingredients, preparation, allergens });
       }}
     >
       <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -730,6 +733,18 @@ function DishDetailsForm({
           onChange={(e) => setPreparation(e.target.value)}
         />
       </Field>
+      <fieldset>
+        <legend className="text-sm font-medium">Contains allergens</legend>
+        <p className="text-xs text-slate-500">Tick everything this dish contains. Guests see these on the menu.</p>
+        <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-3">
+          {ALLERGENS.map((a) => (
+            <label key={a.id} className="flex min-h-9 items-center gap-2 text-sm">
+              <input type="checkbox" className="size-4" checked={allergens.includes(a.id)} onChange={(e) => setAllergens((v) => e.target.checked ? [...v, a.id] : v.filter((x) => x !== a.id))} />
+              {a.label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <button className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-brand hover:bg-primary/90">Save details</button>
     </form>
   );

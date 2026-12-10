@@ -11,13 +11,14 @@ import { useOrderConfirmation } from "@/components/OrderConfirmation";
 import { OrderStaffActions } from "@/components/OrderStaffActions";
 import { useDemoOrders, demoFloorExtras, demoTicketIds } from "@/components/demo-orders";
 import {
+  answerWaiterCall,
   getFloor,
   serveOrderItems,
   getMenuForStaff,
   takeStaffOrder,
   decideOrder,
 } from "@/lib/staff.functions";
-import { buildFloor, buildOrderRows, money, orderNumber, orderState, stateLabel, stateStyles, type Any } from "@/components/floor";
+import { buildFloor, buildOrderRows, money, orderNumber, orderState, stateLabel, stateStyles, waitSince, type Any } from "@/components/floor";
 
 export const Route = createFileRoute("/_authenticated/waiter/$restaurantId/$branchId")({
   head: () => ({
@@ -41,6 +42,7 @@ function Waiter() {
   const loadMenu = useServerFn(getMenuForStaff);
   const takeOrder = useServerFn(takeStaffOrder);
   const decide = useServerFn(decideOrder);
+  const answerCall = useServerFn(answerWaiterCall);
   const { confirm, dialog } = useOrderConfirmation();
 
   const [openTable, setOpenTable] = useState<string | null>(null);
@@ -91,6 +93,15 @@ function Waiter() {
   }, [urgentCount]);
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["floor", branchId] });
+  const waiterCalls = ((floor.data?.sessions ?? []) as Any[])
+    .filter((session) => session.status === "active" && session.waiter_called_at)
+    .flatMap((session) => { const table = tables.find((t) => t.id === session.table_id); return table ? [{ session, table }] : []; })
+    .sort((a, b) => String(a.session.waiter_called_at).localeCompare(String(b.session.waiter_called_at)));
+  const answerMutation = useMutation({
+    mutationFn: (sessionId: string) => answerCall({ data: { restaurantId, sessionId } }),
+    onSuccess: refresh,
+    onError: (cause: Error) => setError(cause.message),
+  });
   const decideMutation = useMutation({
     mutationFn: (value: { orderId: string; decision: "accepted" | "unavailable" | "delayed"; note?: string }) =>
       decide({ data: { restaurantId, ...value } }),
@@ -206,6 +217,16 @@ function Waiter() {
         <Button variant="outline" onClick={() => setBanner(null)} className="mb-5 h-auto w-full justify-start border-amber-300 bg-amber-50 px-4 py-3 text-amber-950">
           <BellRing /> {banner} · tap to dismiss
         </Button>
+      )}
+      {waiterCalls.length > 0 && (
+        <ul className="mb-5 space-y-2" aria-label="Tables calling a waiter">
+          {waiterCalls.map(({ session, table }) => (
+            <li key={session.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg border border-status-pending-foreground/30 bg-status-pending px-4 py-3 text-status-pending-foreground">
+              <p className="flex min-w-0 items-center gap-2 text-base font-bold"><BellRing className="size-5 shrink-0 staff-status-pulse" /><span className="min-w-0 truncate">Table {table.table_number} is calling a waiter</span><span className="shrink-0 text-sm font-medium opacity-80">· {waitSince(session.waiter_called_at)}</span></p>
+              <Button className="h-11 touch-manipulation font-bold" disabled={answerMutation.isPending} onClick={() => answerMutation.mutate(session.id)}><Check /> On my way</Button>
+            </li>
+          ))}
+        </ul>
       )}
       {error && <p className="mb-5 rounded-lg bg-destructive/10 p-3 text-sm font-medium text-destructive">{error}</p>}
       {floor.isLoading && <p className="text-sm text-muted-foreground">Loading live orders…</p>}

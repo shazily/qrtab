@@ -28,7 +28,7 @@ export const getRestaurantHome = createServerFn({ method: "POST" })
         db.from("menu_categories").select("id, name, icon, sort_order, image_urls").eq("restaurant_id", restaurant.id).order("sort_order"),
         db
           .from("menu_items")
-          .select("id, category_id, name, base_price, notes, is_veg, is_spicy, is_popular, sort_order, prep_minutes")
+          .select("id, category_id, name, base_price, notes, is_veg, is_spicy, is_popular, sort_order, prep_minutes, allergens")
           .eq("restaurant_id", restaurant.id)
           .eq("is_active", true)
           .order("sort_order"),

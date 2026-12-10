@@ -162,6 +162,13 @@
       "when": 1796625668735,
       "tag": "0022_safe_paid_table_closure",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796911288838,
+      "tag": "0023_dish_allergens_and_waiter_calls",
+      "breakpoints": true
     }
   ]
 }

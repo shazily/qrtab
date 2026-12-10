@@ -188,6 +188,7 @@ async function sessionState(db: any, session: any) {
     submitted: submitted as any[],
     restaurantNote: (restaurant?.guest_status_message ?? null) as string | null,
     waiterName,
+    waiterCalledAt: (session.waiter_called_at ?? null) as string | null,
     guest,
     promos: (promos ?? []).filter((o: any) => offerIsLive(o)).map((o: any) => o.audience === "loyalty" ? { ...o, code: "" } : o),
     preferences: {
@@ -284,6 +285,20 @@ export const savePreferences = createServerFn({ method: "POST" })
       .eq("id", session.id);
     const { data: fresh } = await db.from("table_sessions").select("*").eq("id", session.id).maybeSingle();
     return sessionState(db, fresh ?? session);
+  });
+
+/** A guest at an open table asks for a waiter; repeat taps keep the first call time. */
+export const callWaiter = createServerFn({ method: "POST" })
+  .inputValidator(ctxValidator)
+  .handler(async ({ data }) => {
+    const db = await getAdmin();
+    const { restaurant, table } = await resolveTable(db, data);
+    const session = await boundSession(db, data, restaurant, table);
+    const { error } = await db.from("table_sessions").update({ waiter_called_at: new Date().toISOString() })
+      .eq("id", session.id).eq("status", "active").is("waiter_called_at", null);
+    if (error) throw error;
+    const { data: fresh } = await db.from("table_sessions").select("waiter_called_at").eq("id", session.id).maybeSingle();
+    return { waiterCalledAt: (fresh?.waiter_called_at ?? null) as string | null };
   });
 
 async function cartState(db: any, draft: any) {
