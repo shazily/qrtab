@@ -1,3 +1,7 @@
+# Guest menu Phase 1
+- [x] Verified manager allergen editing/reload, guest badges, dish details, promo/table shortcuts and guest-to-waiter acknowledgement on a newly created non-demo restaurant. Phone (390px) and desktop (1280px) browsing/ordering fit without sideways scrolling; send remains visible and no browser errors occurred. Removed the disposable test restaurant afterwards.
+- [x] Fixed truncated phone waiter-call alerts and changed guest confirmation to “Waiter requested” rather than claiming staff are already on their way. All 90 regression tests pass; preview build OK. Verification channels and publishing remain deferred.
+
 # Mobile audit must-fixes
 - [x] Guests and staff see the same order number. Verified on the non-demo QA restaurant at phone size: guest #37BFF8 matched the waiter board, kitchen board and order history.
 - [x] Manager floor, Bookings, Events, Order history and Tables fit a 390px phone with no sideways scrolling; history cards keep the order line on its own row.

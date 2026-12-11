@@ -222,7 +222,10 @@ function Waiter() {
         <ul className="mb-5 space-y-2" aria-label="Tables calling a waiter">
           {waiterCalls.map(({ session, table }) => (
             <li key={session.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg border border-status-pending-foreground/30 bg-status-pending px-4 py-3 text-status-pending-foreground">
-              <p className="flex min-w-0 items-center gap-2 text-base font-bold"><BellRing className="size-5 shrink-0 staff-status-pulse" /><span className="min-w-0 truncate">Table {table.table_number} is calling a waiter</span><span className="shrink-0 text-sm font-medium opacity-80">· {waitSince(session.waiter_called_at)}</span></p>
+              <div className="min-w-0">
+                <p className="flex items-start gap-2 text-base font-bold"><BellRing className="mt-0.5 size-5 shrink-0 staff-status-pulse" /><span className="min-w-0 break-words">Table {table.table_number} needs a waiter</span></p>
+                <p className="mt-1 pl-7 text-sm font-medium opacity-80">{waitSince(session.waiter_called_at)}</p>
+              </div>
               <Button className="h-11 touch-manipulation font-bold" disabled={answerMutation.isPending} onClick={() => answerMutation.mutate(session.id)}><Check /> On my way</Button>
             </li>
           ))}

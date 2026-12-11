@@ -710,8 +710,8 @@ function OrderView() {
       )}
 
       {showCall && (
-        <Sheet onClose={() => setShowCall(false)} title={waiterCalled ? "A waiter is on the way" : `Call a waiter to Table ${data.table.table_number}?`} icon={<BellRing className="h-6 w-6" />}>
-          <p className="text-sm text-muted-foreground">{waiterCalled ? "Your table has let the team know. Someone will be with you shortly." : "We'll let the team know your table needs someone."}</p>
+        <Sheet onClose={() => setShowCall(false)} title={waiterCalled ? "Waiter requested" : `Call a waiter to Table ${data.table.table_number}?`} icon={<BellRing className="h-6 w-6" />}>
+          <p className="text-sm text-muted-foreground">{waiterCalled ? "The team has received your request." : "We'll let the team know your table needs someone."}</p>
           {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
           {waiterCalled
             ? <Button className="mt-5 h-12 w-full" variant="outline" onClick={() => setShowCall(false)}>Close</Button>
