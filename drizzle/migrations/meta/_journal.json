@@ -169,6 +169,13 @@
       "when": 1796911288838,
       "tag": "0023_dish_allergens_and_waiter_calls",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797066503820,
+      "tag": "0024_ordering_tiers",
+      "breakpoints": true
     }
   ]
 }

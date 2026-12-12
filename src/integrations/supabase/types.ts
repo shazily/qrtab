@@ -795,6 +795,45 @@ export type Database = {
           },
         ]
       }
+      ordering_audit_log: {
+        Row: {
+          actor_user_id: string | null
+          created_at: string
+          id: string
+          new_value: boolean
+          old_value: boolean
+          restaurant_id: string
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_user_id?: string | null
+          created_at?: string
+          id?: string
+          new_value: boolean
+          old_value: boolean
+          restaurant_id: string
+          source: string
+        }
+        Update: {
+          actor_user_id?: string | null
+          created_at?: string
+          id?: string
+          new_value?: boolean
+          old_value?: boolean
+          restaurant_id?: string
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ordering_audit_log_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           approval_status: string
@@ -805,6 +844,7 @@ export type Database = {
           external_order_number: string | null
           fulfillment_type: string
           id: string
+          is_demo_order: boolean
           is_printed: boolean
           promo_code: string | null
           restaurant_id: string
@@ -823,6 +863,7 @@ export type Database = {
           external_order_number?: string | null
           fulfillment_type?: string
           id?: string
+          is_demo_order?: boolean
           is_printed?: boolean
           promo_code?: string | null
           restaurant_id: string
@@ -840,6 +881,7 @@ export type Database = {
           external_order_number?: string | null
           fulfillment_type?: string
           id?: string
+          is_demo_order?: boolean
           is_printed?: boolean
           promo_code?: string | null
           restaurant_id?: string
@@ -1264,6 +1306,7 @@ export type Database = {
           max_branches: number
           max_tables: number
           name: string
+          ordering_enabled: boolean
           plan: string
           primary_color: string
           slug: string
@@ -1291,6 +1334,7 @@ export type Database = {
           max_branches?: number
           max_tables?: number
           name: string
+          ordering_enabled?: boolean
           plan?: string
           primary_color?: string
           slug: string
@@ -1317,6 +1361,7 @@ export type Database = {
           max_branches?: number
           max_tables?: number
           name?: string
+          ordering_enabled?: boolean
           plan?: string
           primary_color?: string
           slug?: string
@@ -1459,6 +1504,54 @@ export type Database = {
           },
         ]
       }
+      upgrade_requests: {
+        Row: {
+          contact_name: string
+          created_at: string
+          id: string
+          notes: string | null
+          phone_e164: string
+          requested_by_user_id: string
+          restaurant_id: string
+          status: string
+          table_count: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          contact_name: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          phone_e164: string
+          requested_by_user_id: string
+          restaurant_id: string
+          status?: string
+          table_count: number
+          updated_at?: string
+        }
+        Update: {
+          contact_name?: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          phone_e164?: string
+          requested_by_user_id?: string
+          restaurant_id?: string
+          status?: string
+          table_count?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "upgrade_requests_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -1502,6 +1595,7 @@ export type Database = {
         Args: { _restaurant_id: string; _uid: string }
         Returns: boolean
       }
+      purge_demo_sandbox: { Args: Record<PropertyKey, never>; Returns: number }
       record_order_pairings: {
         Args: { p_order_id: string }
         Returns: undefined
