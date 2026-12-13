@@ -12,6 +12,7 @@ import { money } from "@/lib/money";
 import { AccountingSettings } from "@/components/AccountingSettings";
 import { PromotionsSettings } from "@/components/PromotionsSettings";
 import { IntegrationsSettings } from "@/components/IntegrationsSettings";
+import { OrderingModeSettings } from "@/components/OrderingModeSettings";
 import { RestaurantLinks } from "@/components/RestaurantLinks";
 import { QRCodeSVG } from "qrcode.react";
 import { StaffShell, Card } from "@/components/StaffShell";
@@ -117,6 +118,7 @@ function AdminSetup() {
         </Link>
       }
     >
+      {restaurant && <OrderingModeSettings restaurantId={restaurantId} tableCount={tables.length} />}
       <div className="mb-5 flex min-w-0 max-w-full flex-wrap gap-2" role="tablist" aria-label="Restaurant setup sections">
         {(
           [

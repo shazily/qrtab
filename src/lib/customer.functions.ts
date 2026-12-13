@@ -4,8 +4,9 @@ import { requireReviewedCart } from "./order-checkout";
 import { emptyGuestVisit, guestDemoVisit, requireActiveGuestSession, guestMemberForTable } from "./guest-session";
 import { calculateBill, defaultBilling, offerIsLive, promoBlocker, DISCOUNT_DEALS, type Promo } from "./billing";
 import { requireCompletedVisit } from "./visit-feedback";
+import { effectiveOrdering, requireOrdering } from "./ordering-mode";
 
-type Ctx = { slug: string; branchId: string; tableId: string; token: string; visitId?: string; sessionToken?: string };
+type Ctx = { slug: string; branchId: string; tableId: string; token: string; visitId?: string; sessionToken?: string; demoOrderingOn?: boolean };
 
 const ctxValidator = (d: Ctx) => {
   if (!d?.slug || !d?.branchId || !d?.tableId || !d?.token) throw new Error("Missing table details");
@@ -127,7 +128,7 @@ async function sessionState(db: any, session: any) {
   const [{ data: drafts }, { data: submittedRaw }, { data: restaurant }, { data: billing }, guest, { data: promos }] = await Promise.all([
     db.from("orders").select("id,order_items(*)").eq("table_session_id", session.id).is("submitted_at", null).order("created_at", { ascending: false }).limit(1),
     db.from("orders").select("id, submitted_at, approval_status, status_note, bill_snapshot, order_items(id, menu_item_id, item_name, variant_name, quantity, unit_price, status, added_by, created_at)").eq("table_session_id", session.id).not("submitted_at", "is", null).order("submitted_at"),
-    db.from("restaurants").select("default_prep_minutes, guest_status_message").eq("id", session.restaurant_id).maybeSingle(),
+    db.from("restaurants").select("default_prep_minutes, guest_status_message, ordering_enabled, is_demo").eq("id", session.restaurant_id).maybeSingle(),
     db.from("restaurant_billing").select("country,tax_label,tax_rate,service_rate,delivery_charge").eq("restaurant_id", session.restaurant_id).maybeSingle(),
     guestFor(db, session),
     db.from("restaurant_promos").select("id,code,kind,value,title,description,deal_type,audience,target_item_id,min_order,starts_at,expires_at,deal_price,points_required,active").eq("restaurant_id", session.restaurant_id).eq("active", true).in("audience", ["all", "loyalty"]).order("created_at", { ascending: false }),
@@ -180,6 +181,8 @@ async function sessionState(db: any, session: any) {
     sessionId: session.id as string,
     sessionToken: session.token as string,
     sessionClosed: false,
+    orderingEnabled: restaurant?.ordering_enabled === true,
+    isDemo: restaurant?.is_demo === true,
     billing: billing ?? defaultBilling,
     draftOrderId: (draft?.id ?? null) as string | null,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -207,7 +210,10 @@ export const getOrderingContext = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const db = await getAdmin();
     const { restaurant, branch, table } = await resolveTable(db, data);
-    const session = await ensureSession(db, restaurant.id, branch.id, table.id, guestDemoVisit(restaurant.is_demo, data.visitId));
+    const canOrder = effectiveOrdering(restaurant, data.demoOrderingOn);
+    const session = data.sessionToken
+      ? await boundSession(db, data, restaurant, table, true)
+      : canOrder ? await ensureSession(db, restaurant.id, branch.id, table.id, guestDemoVisit(restaurant.is_demo, data.visitId)) : null;
 
     const [
       { data: categories },
@@ -236,6 +242,9 @@ export const getOrderingContext = createServerFn({ method: "POST" })
 
     return {
       restaurant,
+      orderingEnabled: restaurant.ordering_enabled === true,
+      isDemo: restaurant.is_demo === true,
+      effectiveOrdering: canOrder,
       branch,
       table,
       categories: categories ?? [],
@@ -248,7 +257,7 @@ export const getOrderingContext = createServerFn({ method: "POST" })
       // Code-only offers are never listed to guests; expired/not-started ones are hidden.
       promos: (promos ?? []).filter((o: any) => offerIsLive(o)).map((o: any) => (o.audience === "loyalty" ? { ...o, code: "" } : o)),
       loyaltyRule: { earnPerAed: Number(restaurant.loyalty_points_per_currency ?? 1), redeemPoints: Number(restaurant.loyalty_redeem_points ?? 100), redeemValue: Number(restaurant.loyalty_redeem_value ?? 10) },
-      state: await sessionState(db, session),
+      state: session ? await sessionState(db, session) : { ...emptyGuestVisit("", ""), sessionClosed: false },
     };
   });
 
@@ -293,6 +302,7 @@ export const callWaiter = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const db = await getAdmin();
     const { restaurant, table } = await resolveTable(db, data);
+    requireOrdering(restaurant, data.demoOrderingOn);
     const session = await boundSession(db, data, restaurant, table);
     const { error } = await db.from("table_sessions").update({ waiter_called_at: new Date().toISOString() })
       .eq("id", session.id).eq("status", "active").is("waiter_called_at", null);
@@ -312,6 +322,7 @@ export const addToCart = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const db = await getAdmin();
     const { restaurant, branch, table } = await resolveTable(db, data);
+    requireOrdering(restaurant, data.demoOrderingOn);
     const session = await boundSession(db, data, restaurant, table);
     const draft = await ensureDraftOrder(db, session);
 
@@ -356,6 +367,7 @@ export const setCartQuantity = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const db = await getAdmin();
     const { restaurant, branch, table } = await resolveTable(db, data);
+    if (data.quantity > 0) requireOrdering(restaurant, data.demoOrderingOn);
     const session = await boundSession(db, data, restaurant, table);
     const draft = await ensureDraftOrder(db, session);
     if (data.quantity <= 0) {
@@ -392,6 +404,7 @@ export const submitOrder = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const db = await getAdmin();
     const { restaurant, branch, table } = await resolveTable(db, data);
+    requireOrdering(restaurant, data.demoOrderingOn);
     const session = await boundSession(db, data, restaurant, table);
     const draft = await ensureDraftOrder(db, session);
     const { data: cart } = await db

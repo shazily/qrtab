@@ -1,3 +1,11 @@
+# Digital Menu vs Full Ordering — lean build
+- [ ] Guest QR browsing-only mode, shared capability guards, live revalidation, and demo switch with confirmed cart clearing.
+- [ ] Manager operating mode, validated upgrade request and saved request status.
+- [ ] Platform review and confirmed activation/deactivation with existing audit logging.
+- [ ] English/Arabic for new controls, conversion events, mobile/desktop and real-tenant checks.
+- [ ] Upgrade notification and scheduled demo cleanup; notification recipient and scheduling configuration still required.
+- Staff-screen gating is excluded as requested; existing tickets remain finishable.
+
 # Guest menu Phase 1
 - [x] Verified manager allergen editing/reload, guest badges, dish details, promo/table shortcuts and guest-to-waiter acknowledgement on a newly created non-demo restaurant. Phone (390px) and desktop (1280px) browsing/ordering fit without sideways scrolling; send remains visible and no browser errors occurred. Removed the disposable test restaurant afterwards.
 - [x] Fixed truncated phone waiter-call alerts and changed guest confirmation to “Waiter requested” rather than claiming staff are already on their way. All 90 regression tests pass; preview build OK. Verification channels and publishing remain deferred.

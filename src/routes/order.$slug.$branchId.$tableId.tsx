@@ -1,3 +1,5 @@
+import { orderingCopy, type OrderingLanguage } from "@/lib/ordering-copy";
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import { normalizeWizard, type GuestWizard } from "@/lib/guest-wizard";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -121,8 +123,13 @@ function OrderView() {
   const { slug, branchId, tableId } = Route.useParams();
   const { token } = Route.useSearch();
   const [visitId, setVisitId] = useState("");
+  const [demoOrderingOn, setDemoOrderingOn] = useState(false);
+  const [language, setLanguage] = useState<OrderingLanguage>("en");
+  const copy = orderingCopy[language];
+  const [confirmBrowse, setConfirmBrowse] = useState(false);
+  const sessionRef = useRef("");
   useEffect(() => { setVisitId(crypto.randomUUID()); }, [slug, branchId, tableId, token]);
-  const entryCtx = { slug, branchId, tableId, token, visitId };
+  const entryCtx = { slug, branchId, tableId, token, visitId, demoOrderingOn };
   const queryClient = useQueryClient();
   const [pendingAdds, setPendingAdds] = useState<Any[]>([]);
   const [pendingChanges, setPendingChanges] = useState<CartChange[]>([]);
@@ -142,19 +149,21 @@ function OrderView() {
   const checkOtp = useServerFn(verifyGuestOtp);
 
   const contextQuery = useQuery({
-    queryKey: ["order-ctx", tableId, token, visitId],
-    queryFn: () => loadContext({ data: entryCtx }),
+    queryKey: ["order-ctx", tableId, token, visitId, demoOrderingOn],
+    queryFn: () => loadContext({ data: { ...entryCtx, sessionToken: sessionRef.current } }),
     enabled: !!visitId,
-    staleTime: Infinity,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    staleTime: 0,
+    refetchInterval: 60000,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
     retry: false,
   });
   const ctx = { ...entryCtx, sessionToken: contextQuery.data?.state.sessionToken ?? "" };
+  useEffect(() => { if (ctx.sessionToken) sessionRef.current = ctx.sessionToken; }, [ctx.sessionToken]);
   const stateQuery = useQuery({
     queryKey: ["order-state", tableId, token, visitId],
     queryFn: () => loadState({ data: ctx }),
-    enabled: !!contextQuery.data && pendingAdds.length === 0 && pendingChanges.length === 0,
+    enabled: !!ctx.sessionToken && pendingAdds.length === 0 && pendingChanges.length === 0,
     // Poll quickly while staff approval is pending so the guest sees the decision live.
     refetchInterval: (q) => {
       const s = q.state.data as Any;
@@ -187,6 +196,13 @@ function OrderView() {
   const prevApproval = useRef<Map<string, string>>(new Map());
 
   const data = contextQuery.data as Any;
+  const effectiveOrdering = !!data?.effectiveOrdering && (!data?.isDemo || demoOrderingOn) && (stateQuery.data as Any)?.orderingEnabled !== false;
+  const viewed = useRef(false);
+  useEffect(() => {
+    if (!data || effectiveOrdering || viewed.current) return;
+    viewed.current = true;
+    window.__lovableEvents?.track?.("project.menu_viewed", { restaurant_id: data.restaurant.id });
+  }, [data, effectiveOrdering]);
   const restaurantName: string | undefined = data?.restaurant?.name;
   useEffect(() => {
     if (restaurantName) document.title = `${restaurantName} — order from your table`;
@@ -227,7 +243,7 @@ function OrderView() {
       return {id};
     },
     onSuccess: async (r,_v,c) => { await refresh(r); setPendingAdds(p=>p.filter(l=>l.id!==c?.id)); },
-    onError: (e: Error) => setError(e.message),
+    onError: (e: Error) => { setError(e.message.includes("ORDERING_DISABLED") ? copy.disabled : e.message); void contextQuery.refetch(); },
     onSettled: (_r,_e,_v,c) => setPendingAdds(p=>p.filter(l=>l.id!==c?.id)),
   });
   const promoRequest = useRef(0);
@@ -244,7 +260,7 @@ function OrderView() {
     },
     onMutate: v => { setPendingChanges(p => [...p, v]); void queryClient.cancelQueries({queryKey:["order-state",tableId,token,visitId]}); },
     onSuccess: async (r, v) => { if (r) await refresh(r); setPendingChanges(p => p.filter(x => x.id !== v.id)); },
-    onError: (e: Error) => setError(e.message),
+    onError: (e: Error) => { setError(e.message.includes("ORDERING_DISABLED") ? copy.disabled : e.message); void contextQuery.refetch(); },
     onSettled: (_r, _e, v) => setPendingChanges(p => p.filter(x => x.id !== v.id)),
   });
   const resetMutation = useMutation({
@@ -264,12 +280,12 @@ function OrderView() {
       setShowOffers(true);
       setPromo(null);setPromoCode("");
     },
-    onError: (e: Error) => setError(e.message),
+    onError: (e: Error) => { setError(e.message.includes("ORDERING_DISABLED") ? copy.disabled : e.message); void contextQuery.refetch(); },
   });
   const callMutation = useMutation({
     mutationFn: () => ringWaiter({ data: ctx }),
     onSuccess: () => { setError(null); void stateQuery.refetch(); },
-    onError: (cause: Error) => setError(cause.message),
+    onError: (cause: Error) => { setError(cause.message.includes("ORDERING_DISABLED") ? copy.disabled : cause.message); void contextQuery.refetch(); },
   });
   const waiterCalled = !!state?.waiterCalledAt || !!callMutation.data?.waiterCalledAt && !stateQuery.data;
   const prefsMutation = useMutation({
@@ -381,7 +397,7 @@ function OrderView() {
   }, [cartItemIds, cartGroups, learned, pairings, items, prefs.allergies]);
 
   useEffect(() => {
-    if (data && wizard.enabled && !prefs.partySize && !submitted.length && !cart.length) setShowWaiter(true);
+    if (effectiveOrdering && data && wizard.enabled && !prefs.partySize && !submitted.length && !cart.length) setShowWaiter(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!data]);
 
@@ -417,6 +433,7 @@ function OrderView() {
 
 
   async function addItem(item: Any, variantId?: string | null) {
+    if (!effectiveOrdering) return;
     setError(null);
     setVariantFor(null);
     addMutation.mutate({ menuItemId: item.id, variantId: variantId ?? null });
@@ -424,6 +441,7 @@ function OrderView() {
   }
 
   function onAddTap(item: Any) {
+    if (!effectiveOrdering) { setDishDetail(item); return; }
     const vs = variantsOf(item.id);
     if (vs.length) setVariantFor(item);
     else void addItem(item);
@@ -445,7 +463,19 @@ function OrderView() {
   </div>;
 
   return (
-    <div className="guest-menu min-h-screen bg-background pb-32 text-foreground" style={{ "--restaurant-primary": primary, "--restaurant-accent": accent } as CSSProperties}>
+    <div className={`guest-menu min-h-screen bg-background text-foreground ${effectiveOrdering ? "pb-32" : "pb-8"}`} style={{ "--restaurant-primary": primary, "--restaurant-accent": accent } as CSSProperties}>
+      {data.isDemo && <section dir={language === "ar" ? "rtl" : "ltr"} className="border-b border-primary/20 bg-primary/5 px-4 py-3" aria-label={effectiveOrdering ? copy.fullDemo : copy.viewDemo}>
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2">
+          <span className="flex-1 text-sm font-semibold">{effectiveOrdering ? copy.fullDemo : copy.viewDemo}</span>
+          <Button variant="ghost" size="sm" aria-label={language === "en" ? "العربية" : "English"} onClick={() => setLanguage(language === "en" ? "ar" : "en")}>{language === "en" ? "العربية" : "English"}</Button>
+          <Button variant={effectiveOrdering ? "outline" : "default"} className="h-auto min-h-11 max-w-full whitespace-normal text-start" disabled={pendingAdds.length > 0 || pendingChanges.length > 0 || sendMutation.isPending} onClick={() => {
+            if (effectiveOrdering && cart.length) { setConfirmBrowse(true); return; }
+            setDemoOrderingOn(!demoOrderingOn);
+            if (!demoOrderingOn) window.__lovableEvents?.track?.("project.demo_ordering_entered", { restaurant_id: data.restaurant.id });
+          }}>{effectiveOrdering ? copy.leave : copy.enter}<DetailsChevron className="size-4 shrink-0 rtl:rotate-180" /></Button>
+        </div>
+      </section>}
+      <AlertDialog open={confirmBrowse} onOpenChange={setConfirmBrowse}><AlertDialogContent dir={language === "ar" ? "rtl" : "ltr"} className="max-w-[calc(100%-2rem)] sm:max-w-lg"><AlertDialogHeader><AlertDialogTitle>{copy.clearTitle}</AlertDialogTitle><AlertDialogDescription>{copy.clearBody}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>{copy.cancel}</AlertDialogCancel><Button disabled={resetMutation.isPending} onClick={async () => { try { await resetMutation.mutateAsync(); setSummaryOpen(false); setDemoOrderingOn(false); setConfirmBrowse(false); } catch { setError(copy.error); } }}>{resetMutation.isPending ? copy.busy : copy.clear}</Button></AlertDialogFooter></AlertDialogContent></AlertDialog>
       <header className="border-b border-border bg-card px-4 py-4">
         <div className="mx-auto max-w-5xl">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
@@ -453,7 +483,7 @@ function OrderView() {
               {data.restaurant.logo_url ? <img src={data.restaurant.logo_url} alt="" className="size-11 shrink-0 rounded-full object-contain" /> : <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary font-editorial text-xl text-primary-foreground">{String(data.restaurant.name).charAt(0)}</span>}
               <div className="min-w-0"><h1 className="truncate font-editorial text-xl sm:text-2xl">{data.restaurant.name}</h1>{data.branch?.name && <p className="mt-1 truncate text-xs text-muted-foreground">{data.branch.name}</p>}</div>
             </div>
-            <GuestOrders orders={submitted} open={ordersOpen} onOpenChange={(open) => { setOrdersOpen(open); if (open) setApprovalNotice(null); }} restaurantNote={state?.restaurantNote} notification={approvalNotice?.kind ?? null} tableNumber={data.table.table_number} />
+            {(effectiveOrdering || submitted.length > 0) && <GuestOrders orders={submitted} open={ordersOpen} onOpenChange={(open) => { setOrdersOpen(open); if (open) setApprovalNotice(null); }} restaurantNote={state?.restaurantNote} notification={approvalNotice?.kind ?? null} tableNumber={data.table.table_number} />}
           </div>
           <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
             <div className="min-w-0">
@@ -462,9 +492,9 @@ function OrderView() {
             </div>
             <div className="flex shrink-0 gap-1.5">
               <Button variant="outline" size="icon" className="relative size-10 rounded-xl" aria-label={publicOffers.length ? `Promos, ${publicOffers.length} available` : "Promos"} title="Promos" onClick={() => setShowPromos(true)}><BadgePercent />{publicOffers.length > 0 && <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-bold leading-5 text-primary-foreground">{publicOffers.length}</span>}</Button>
-              <Button variant={waiterCalled ? "default" : "outline"} size="icon" className="size-10 rounded-xl" aria-label={waiterCalled ? "Waiter called" : "Call waiter"} aria-pressed={waiterCalled} title={waiterCalled ? "Waiter called" : "Call waiter"} onClick={() => setShowCall(true)}><BellRing /></Button>
-              <Button variant="outline" size="icon" className="size-10 rounded-xl" aria-label="Help me choose" title="Help me choose" onClick={() => setShowWaiter(true)}><UtensilsCrossed /></Button>
-              <Button variant="outline" size="icon" className="size-10 rounded-xl" aria-label="Clear draft order" title="Clear draft order" onClick={() => setConfirmReset(true)}><X /></Button>
+              {effectiveOrdering && <Button variant={waiterCalled ? "default" : "outline"} size="icon" className="size-10 rounded-xl" aria-label={waiterCalled ? "Waiter called" : "Call waiter"} aria-pressed={waiterCalled} title={waiterCalled ? "Waiter called" : "Call waiter"} onClick={() => setShowCall(true)}><BellRing /></Button>}
+              {effectiveOrdering && <Button variant="outline" size="icon" className="size-10 rounded-xl" aria-label="Help me choose" title="Help me choose" onClick={() => setShowWaiter(true)}><UtensilsCrossed /></Button>}
+              {effectiveOrdering && <Button variant="outline" size="icon" className="size-10 rounded-xl" aria-label="Clear draft order" title="Clear draft order" onClick={() => setConfirmReset(true)}><X /></Button>}
             </div>
           </div>
           {data.restaurant.is_demo && <div className="mt-2 flex justify-end"><Button asChild variant="outline" size="sm"><a href="/"><LogOut />Exit demo</a></Button></div>}
@@ -494,7 +524,7 @@ function OrderView() {
                       </button>
                       <div className="flex items-center justify-between px-3 pb-3 pt-2">
                         <span className="text-sm font-semibold text-primary">{priceLabel(i)}</span>
-                        <Button size="icon" onClick={() => onAddTap(i)} className="size-9 rounded-full" aria-label={`Add ${i.name}`}><Plus /></Button>
+                        {effectiveOrdering && <Button size="icon" onClick={() => onAddTap(i)} className="size-9 rounded-full" aria-label={`Add ${i.name}`}><Plus /></Button>}
                       </div>
                     </div>
                   );
@@ -537,6 +567,7 @@ function OrderView() {
               accent={accent}
               photo={i.image_url || categoryPhoto(i.category_id)}
               priceLabel={priceLabel(i)}
+              ordering={effectiveOrdering}
               inCart={cart.filter((l) => l.menu_item_id === i.id).reduce((s, l) => s + l.quantity, 0)}
               onAdd={() => onAddTap(i)}
               onRemove={() => removeOne(i)}
@@ -558,7 +589,7 @@ function OrderView() {
       <RestaurantCredit />
 
       {/* expanding order summary */}
-      {cart.length > 0 && (
+      {effectiveOrdering && cart.length > 0 && (
         <div className="fixed inset-x-0 bottom-4 z-30 px-4">
           <div className="mx-auto flex max-w-md items-center gap-3 rounded-lg border border-border bg-card p-2 shadow-xl">
             <Button
@@ -591,7 +622,7 @@ function OrderView() {
         </div>
       )}
 
-      {summaryOpen && (
+      {effectiveOrdering && summaryOpen && (
         <Sheet onClose={() => setSummaryOpen(false)} title="Review your order" icon={<ConciergeBell className="h-6 w-6" />}>
           <div className="max-h-[42vh] overflow-y-auto pr-1">
             {cart.map((l) => (
@@ -622,7 +653,7 @@ function OrderView() {
         </Sheet>
       )}
 
-      {variantFor && (
+      {effectiveOrdering && variantFor && (
         <Sheet onClose={() => setVariantFor(null)} title={String(variantFor.name)}>
           <div className="space-y-2">
             {variantsOf(variantFor.id).map((v) => (
@@ -679,7 +710,7 @@ function OrderView() {
                 {!notes && !dishDetail.ingredients && !dishDetail.preparation && (
                   <p className="mt-3 text-sm text-muted-foreground">{category ? `From our ${category.name} selection. ` : ""}Ask your waiter about ingredients, allergens or how it's prepared.</p>
                 )}
-                <Button
+                {effectiveOrdering && <Button
                   type="button"
                   className="mt-5 h-12 w-full rounded-xl text-sm"
                   style={{ backgroundColor: primary }}
@@ -690,14 +721,14 @@ function OrderView() {
                   }}
                 >
                   Add to my order
-                </Button>
+                </Button>}
               </div>
             );
           })()}
         </Sheet>
       )}
 
-      {showWaiter && (
+      {effectiveOrdering && showWaiter && (
         <WaiterSheet
           accent={accent}
           primary={primary}
@@ -709,7 +740,7 @@ function OrderView() {
         />
       )}
 
-      {showCall && (
+      {effectiveOrdering && showCall && (
         <Sheet onClose={() => setShowCall(false)} title={waiterCalled ? "Waiter requested" : `Call a waiter to Table ${data.table.table_number}?`} icon={<BellRing className="h-6 w-6" />}>
           <p className="text-sm text-muted-foreground">{waiterCalled ? "The team has received your request." : "We'll let the team know your table needs someone."}</p>
           {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
@@ -722,13 +753,13 @@ function OrderView() {
       {showPromos && (
         <Sheet onClose={() => setShowPromos(false)} title="Promos & rewards" icon={<Tag className="h-6 w-6" />}>
           <div className="max-h-[70vh] overflow-y-auto pr-1">
-            <GuestPromos offers={publicOffers} lines={cart} applied={promo?.code ?? null} applying={promoMutation.isPending} onApply={(code) => { applyOffer(code); }} dishName={dishName} loyalty={loyaltyRule} guest={guest ? { points: Number(guest.points), visits: Number(guest.visits) } : null} />
+            {effectiveOrdering ? <GuestPromos offers={publicOffers} lines={cart} applied={promo?.code ?? null} applying={promoMutation.isPending} onApply={(code) => { applyOffer(code); }} dishName={dishName} loyalty={loyaltyRule} guest={guest ? { points: Number(guest.points), visits: Number(guest.visits) } : null} /> : <div className="space-y-3">{publicOffers.map(offer => <article key={offer.id} className="border-b border-border pb-3"><h3 className="font-semibold">{offer.title}</h3><p className="text-sm text-muted-foreground">{offer.description}</p></article>)}</div>}
             {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
           </div>
         </Sheet>
       )}
 
-      {showLoyalty && (
+      {effectiveOrdering && showLoyalty && (
         <LoyaltySheet
           accent={accent}
           primary={primary}
@@ -742,7 +773,7 @@ function OrderView() {
         />
       )}
 
-      {showOffers && (
+      {effectiveOrdering && showOffers && (
         <Sheet onClose={() => setShowOffers(false)} title="Thank you — your order is sent" icon={<ChefHat className="h-6 w-6" />}>
           <PostOrderExperience
             view={postOrderView}
@@ -764,7 +795,7 @@ function OrderView() {
         </Sheet>
       )}
 
-      {confirmReset && (
+      {effectiveOrdering && confirmReset && (
         <Sheet onClose={() => setConfirmReset(false)} title="Clear this table's order?">
           <p className="text-sm opacity-70">
             This removes everything your table has added but not yet sent to the kitchen.
@@ -839,6 +870,7 @@ function ItemRow({
   photo,
   priceLabel,
   inCart,
+  ordering = true,
   onAdd,
   onRemove,
   busy,
@@ -849,6 +881,7 @@ function ItemRow({
   photo?: string | null;
   priceLabel: string;
   inCart: number;
+  ordering?: boolean;
   onAdd: () => void;
   onRemove: () => void;
   busy: boolean;
@@ -878,7 +911,7 @@ function ItemRow({
     </div>
   );
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 border-b border-border py-4 last:border-b-0">
+    <div className={`grid ${img || ordering ? "grid-cols-[minmax(0,1fr)_auto]" : "grid-cols-1"} gap-4 border-b border-border py-4 last:border-b-0`}>
       <div className="flex min-w-0 flex-col gap-2">
         <button type="button" onClick={onView} className="min-w-0 text-left" aria-label={`View ${item.name} details`}>
           <span className="block font-editorial text-lg leading-snug tracking-tight text-foreground">{item.name}</span>
@@ -887,14 +920,14 @@ function ItemRow({
         <DishBadges item={item} />
         <span className="mt-auto pt-1 text-base font-semibold tabular-nums text-foreground">{priceLabel}</span>
       </div>
-      <div className={`relative shrink-0 ${img ? "size-28" : "w-11 self-end"}`}>
+      {(img || ordering) && <div className={`relative shrink-0 ${img ? "size-28" : "w-11 self-end"}`}>
         {img && (
           <button type="button" onClick={onView} className="block size-full overflow-hidden rounded-2xl" aria-label={`View ${item.name} photo and details`}>
             <DishPhoto src={img} name={item.name} className="size-full" />
           </button>
         )}
-        <div className={img ? "absolute -bottom-2 right-1.5" : "flex justify-end"}>{stepper}</div>
-      </div>
+        {ordering && <div className={img ? "absolute -bottom-2 right-1.5" : "flex justify-end"}>{stepper}</div>}
+      </div>}
     </div>
   );
 }

@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "events": {
+    "project.demo_ordering_entered": {
+      "event_schema_version": 1,
+      "description": "A demo visitor explicitly enters full-service ordering.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "restaurant_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "restaurant_id"
+        ],
+        "type": "object"
+      }
+    },
+    "project.menu_viewed": {
+      "event_schema_version": 1,
+      "description": "A table QR menu is opened in view-only mode.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "restaurant_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "restaurant_id"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}
