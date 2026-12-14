@@ -41,5 +41,12 @@ export const requestOrderingUpgrade = createServerFn({ method: "POST" })
       return winner;
     }
     if (error) throw error;
+    // One email per new request; edits to an open request stay silent.
+    const { notifyOwner } = await import("@lovable.dev/email-js");
+    const { data: restaurant } = await db.from("restaurants").select("name").eq("id", data.restaurantId).maybeSingle();
+    await notifyOwner(
+      { subject: "New full-service ordering request", text: `Restaurant: ${restaurant?.name ?? data.restaurantId}\nContact: ${data.contactName}\nPhone: ${data.phone}\nTables: ${data.tableCount}\n\n${data.notes || "No note"}\n\nReview it in Platform admin, Ordering access.` },
+      { apiKey: process.env["LOVABLE_API_KEY"], idempotencyKey: `upgrade-${saved.id}` },
+    );
     return saved;
   });

@@ -8,6 +8,8 @@ export const Route = createFileRoute("/api/public/google-reviews-sync")({
     if (failure) return failure;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { syncGoogleSnapshot } = await import("@/lib/google-sync.server");
+    // Shares this schedule so demo clean-up needs no second recurring job.
+    const { data: demoPurged } = await supabaseAdmin.rpc("purge_demo_sandbox");
     const cutoff = new Date(Date.now() - GOOGLE_SYNC_INTERVAL).toISOString();
     const { data: configs, error } = await supabaseAdmin.from("analytics_cache").select("restaurant_id,cache_key,payload").like("cache_key", "google-sync:%").eq("payload->>enabled", "true").or(`payload->>lastAttempt.is.null,payload->>lastAttempt.lt.${cutoff}`).order("updated_at").limit(GOOGLE_SYNC_BATCH);
     if (error) return Response.json({ error: "Sync settings could not be read" }, { status: 500 });
@@ -26,6 +28,6 @@ export const Route = createFileRoute("/api/public/google-reviews-sync")({
         processed++;
       } catch { failed++; }
     }
-    return Response.json({ processed, failed });
+    return Response.json({ processed, failed, demoPurged: demoPurged ?? 0 });
   } } },
 });

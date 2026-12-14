@@ -40,6 +40,46 @@
         ],
         "type": "object"
       }
+    },
+    "project.upgrade_cta_clicked": {
+      "event_schema_version": 1,
+      "description": "A manager opens the full-service ordering request form.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "type": "object"
+      }
+    },
+    "project.upgrade_request_submitted": {
+      "event_schema_version": 1,
+      "description": "A manager submits the full-service ordering request form successfully.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "type": "object"
+      }
     }
   }
 }
