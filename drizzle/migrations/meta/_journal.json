@@ -176,6 +176,13 @@
       "when": 1797066503820,
       "tag": "0024_ordering_tiers",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797332993518,
+      "tag": "0025_review_rewards_menu_reach",
+      "breakpoints": true
     }
   ]
 }

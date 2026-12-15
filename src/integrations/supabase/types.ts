@@ -447,6 +447,39 @@ export type Database = {
           },
         ]
       }
+      menu_daily_stats: {
+        Row: {
+          count: number
+          day: string
+          kind: string
+          ref: string
+          restaurant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          count?: number
+          day: string
+          kind: string
+          ref?: string
+          restaurant_id: string
+        }
+        Update: {
+          count?: number
+          day?: string
+          kind?: string
+          ref?: string
+          restaurant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "menu_daily_stats_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       menu_imports: {
         Row: {
           claim_token: string
@@ -1309,6 +1342,7 @@ export type Database = {
           ordering_enabled: boolean
           plan: string
           primary_color: string
+          review_reward: NonNullable<Json>
           slug: string
           social_links: NonNullable<Json>
           wifi_password: string | null
@@ -1337,6 +1371,7 @@ export type Database = {
           ordering_enabled?: boolean
           plan?: string
           primary_color?: string
+          review_reward?: NonNullable<Json>
           slug: string
           social_links?: NonNullable<Json>
           wifi_password?: string | null
@@ -1364,12 +1399,81 @@ export type Database = {
           ordering_enabled?: boolean
           plan?: string
           primary_color?: string
+          review_reward?: NonNullable<Json>
           slug?: string
           social_links?: NonNullable<Json>
           wifi_password?: string | null
           wifi_ssid?: string | null
         }
         Relationships: []
+      }
+      reward_codes: {
+        Row: {
+          channel: string
+          code: string
+          created_at: string
+          expires_at: string
+          id: string
+          issued_by: string
+          issued_label: string
+          menu_item_id: string | null
+          redeemed_at: string | null
+          restaurant_id: string
+          reward_title: string
+          table_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel: string
+          code: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          issued_by: string
+          issued_label?: string
+          menu_item_id?: string | null
+          redeemed_at?: string | null
+          restaurant_id: string
+          reward_title: string
+          table_id: string
+        }
+        Update: {
+          channel?: string
+          code?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          issued_by?: string
+          issued_label?: string
+          menu_item_id?: string | null
+          redeemed_at?: string | null
+          restaurant_id?: string
+          reward_title?: string
+          table_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reward_codes_menu_item_id_fkey"
+            columns: ["menu_item_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reward_codes_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reward_codes_table_id_fkey"
+            columns: ["table_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_tables"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       staff_users: {
         Row: {
@@ -1564,6 +1668,10 @@ export type Database = {
           _order_id: string
           _restaurant_id: string
         }
+        Returns: undefined
+      }
+      bump_menu_stat: {
+        Args: { _kind: string; _ref: string; _restaurant_id: string }
         Returns: undefined
       }
       can_assign_role: {
