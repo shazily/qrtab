@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Ban, BellRing, Check, CirclePlus, Clock3, Plus, Radio, Utensils } from "lucide-react";
 import { DELIVERY_PLATFORMS, FULFILLMENT, type Fulfillment, type DeliveryPlatform } from "@/lib/order-channels";
 import { StaffShell } from "@/components/StaffShell";
+import { RewardDesk } from "@/components/RewardDesk";
 import { StaffOrderCard, OrderLane, type StaffOrderState } from "@/components/StaffOrderCard";
 import { Button } from "@/components/ui/button";
 import { useOrderConfirmation } from "@/components/OrderConfirmation";
@@ -206,9 +207,12 @@ function Waiter() {
       subtitle={`${orderRows.length} live ${orderRows.length === 1 ? "order" : "orders"} · ${urgentCount} need attention`}
       history={{ restaurantId, branchId }}
       actions={
-        <Button className="h-12 touch-manipulation select-none px-5 text-base font-bold" onClick={() => { setTaking(true); setOpenTable(null); setFulfillment("dine_in"); }}>
-          <CirclePlus /> Take order
-        </Button>
+        <div className="flex flex-wrap justify-end gap-2">
+          {!demoMode && <RewardDesk restaurantId={restaurantId} branchId={branchId} />}
+          <Button className="h-12 touch-manipulation select-none px-5 text-base font-bold" onClick={() => { setTaking(true); setOpenTable(null); setFulfillment("dine_in"); }}>
+            <CirclePlus /> Take order
+          </Button>
+        </div>
       }
     >
       {dialog}

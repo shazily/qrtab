@@ -42,6 +42,7 @@ import { money } from "@/lib/money";
 import { googleReviewUrl } from "@/lib/visit-feedback";
 import { calculateBill, defaultBilling, promoBlocker, type Offer, type Promo } from "@/lib/billing";
 import { GuestPromos, bestCartOffer, offerHeadline, type LoyaltyRule } from "@/components/GuestPromos";
+import { GuestReward, useMenuReach } from "@/components/GuestReward";
 import { BillSummary } from "@/components/BillSummary";
 import { applyCartChanges, matchingCartLine, type CartChange } from "@/lib/cart-changes";
 import { Input } from "@/components/ui/input";
@@ -203,6 +204,10 @@ function OrderView() {
     viewed.current = true;
     window.__lovableEvents?.track?.("project.menu_viewed", { restaurant_id: data.restaurant.id });
   }, [data, effectiveOrdering]);
+  const guestCtx = { slug, branchId, tableId, token };
+  const reach = useMenuReach(guestCtx, !!data);
+  const viewedDishId: string | undefined = dishDetail?.id;
+  useEffect(() => { if (viewedDishId) reach({ kind: "dish_view", ref: viewedDishId }); }, [viewedDishId, reach]);
   const restaurantName: string | undefined = data?.restaurant?.name;
   useEffect(() => {
     if (restaurantName) document.title = `${restaurantName} — order from your table`;
@@ -503,6 +508,7 @@ function OrderView() {
       </header>
 
       <div className="mx-auto max-w-5xl">
+        <GuestReward ctx={guestCtx} tableNumber={String(data.table.table_number)} onLink={reach} />
         {/* categories */}
         <div className="sticky top-0 z-20 px-4 bg-background">
           <MenuNavigator categories={visibleCategories} active={currentCategory} onCategory={(id) => { setActiveCategory(id); setMenuSearch(""); }} search={menuSearch} onSearch={setMenuSearch} count={listItems.length} filterCount={tastes.length + (period === "all" ? 0 : 1)} filters={<div className="space-y-4"><div><h3 className="mb-2 text-sm font-semibold">Meal time</h3><div className="grid grid-cols-2 gap-2">{PERIODS.map((p) => <Button key={p.id} variant={period === p.id ? "default" : "outline"} aria-pressed={period === p.id} onClick={() => setPeriod(p.id)}>{p.label}</Button>)}</div></div><div><h3 className="mb-2 text-sm font-semibold">Tastes</h3><div className="grid grid-cols-2 gap-2">{TASTES.map((t) => <Button key={t.id} variant={tastes.includes(t.id) ? "default" : "outline"} aria-pressed={tastes.includes(t.id)} className="h-auto min-h-10 whitespace-normal text-xs" onClick={() => setTastes((v) => v.includes(t.id) ? v.filter((x) => x !== t.id) : [...v, t.id])}>{t.label}</Button>)}</div></div><Button variant="ghost" className="w-full" onClick={() => { setTastes([]); setPeriod("all"); }}>Reset filters</Button></div>} />

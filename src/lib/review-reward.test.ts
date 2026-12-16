@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { readReviewReward, usableChannels, rewardBlocker, issueBlocker, newRewardCode, codeStatus, uaeDayStart, menuEventInput, defaultReviewReward } from "./review-reward";
+import { readReviewReward, usableChannels, rewardBlocker, issueBlocker, newRewardCode, codeStatus, uaeDayStart, menuEventInput, defaultReviewReward, channelUrl, guestCtxInput } from "./review-reward";
 
 const item = "11111111-1111-4111-8111-111111111111";
 const on = { ...defaultReviewReward, enabled: true, itemId: item, channels: ["google", "instagram"] as ("google" | "instagram")[] };
@@ -43,4 +43,18 @@ test("menu reach only accepts known events", () => {
   assert.equal(menuEventInput.safeParse({ kind: "dish_view", ref: "not-an-id" }).success, false);
   assert.equal(menuEventInput.safeParse({ kind: "link_click", ref: "https://evil.example" }).success, false);
   assert.equal(menuEventInput.safeParse({ kind: "qr_scan" }).success, true);
+});
+
+test("guests are only sent to pages the restaurant really linked", () => {
+  assert.equal(channelUrl("google", " ", null), null);
+  assert.match(channelUrl("google", "ChIJ123", null) ?? "", /writereview\?placeid=ChIJ123$/);
+  assert.equal(channelUrl("instagram", null, "javascript:alert(1)"), null);
+  assert.equal(channelUrl("instagram", null, "https://instagram.com/cafe"), "https://instagram.com/cafe");
+});
+
+test("a claim must name the table's QR details", () => {
+  const ok = { slug: "cafe", branchId: "11111111-1111-4111-8111-111111111111", tableId: "11111111-1111-4111-8111-111111111112", token: "abc" };
+  assert.equal(guestCtxInput.safeParse(ok).success, true);
+  assert.equal(guestCtxInput.safeParse({ ...ok, token: "" }).success, false);
+  assert.deepEqual(Object.keys(guestCtxInput.parse({ ...ok, visitId: "x" })).sort(), ["branchId", "slug", "tableId", "token"]);
 });

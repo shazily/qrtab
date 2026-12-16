@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { reviewRewardInput, readReviewReward, usableChannels, rewardBlocker, issueBlocker, newRewardCode, uaeDayStart, REWARD_CHANNELS } from "./review-reward";
+import { reviewRewardInput, readReviewReward, usableChannels, rewardBlocker, issueBlocker, newRewardCode, uaeDayStart, REWARD_CHANNELS, menuEventInput, guestCtxInput, channelUrl } from "./review-reward";
 
 const rid = z.object({ restaurantId: z.string().uuid() });
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -21,14 +21,15 @@ async function loadReward(db: Db, restaurantId: string) {
   const { data: r, error } = await db.from("restaurants").select("review_reward, google_place_id, social_links").eq("id", restaurantId).maybeSingle();
   if (error || !r) throw new Error("Could not load the review reward");
   const config = readReviewReward(r.review_reward);
-  const links = { google: !!String(r.google_place_id ?? "").trim(), instagram: !!String(r.social_links?.["Instagram"] ?? "").trim() };
+  const urls = { google: channelUrl("google", r.google_place_id, null), instagram: channelUrl("instagram", null, r.social_links?.["Instagram"]) };
+  const links = { google: !!urls.google, instagram: !!urls.instagram };
   let item: { id: string; name: string } | null = null;
   if (config.itemId) {
     const { data } = await db.from("menu_items").select("id,name").eq("id", config.itemId).eq("restaurant_id", restaurantId).eq("is_active", true).maybeSingle();
     item = data ?? null;
   }
   const usable = usableChannels(config, links);
-  return { config, links, item, usable, blocker: rewardBlocker(config, usable, !!item) };
+  return { config, links, urls, item, usable, blocker: rewardBlocker(config, usable, !!item) };
 }
 
 export const getReviewReward = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((v) => rid.parse(v)).handler(async ({ data, context }) => {
@@ -60,15 +61,16 @@ export const getRewardDesk = createServerFn({ method: "POST" }).middleware([requ
   await requireStaff(db, context.userId, data.restaurantId);
   let tablesQuery = db.from("restaurant_tables").select("id, table_number, branch_id").eq("restaurant_id", data.restaurantId).eq("is_service_station", false);
   if (data.branchId) tablesQuery = tablesQuery.eq("branch_id", data.branchId);
-  const [reward, tables, codes] = await Promise.all([
+  const [reward, tables, today, codes] = await Promise.all([
     loadReward(db, data.restaurantId),
     tablesQuery,
+    db.from("reward_codes").select("id", { count: "exact", head: true }).eq("restaurant_id", data.restaurantId).gte("created_at", uaeDayStart(new Date())),
     db.from("reward_codes").select("id, code, channel, reward_title, issued_label, created_at, expires_at, redeemed_at, restaurant_tables(table_number)").eq("restaurant_id", data.restaurantId).gte("created_at", uaeDayStart(new Date())).order("created_at", { ascending: false }).limit(30),
   ]);
   if (tables.error || codes.error) throw new Error("Could not load reward codes");
   const sorted = ((tables.data ?? []) as { id: string; table_number: string; branch_id: string }[]).sort((a, b) => a.table_number.localeCompare(b.table_number, undefined, { numeric: true }));
   return {
-    blocker: reward.blocker, title: reward.item?.name ?? null, channels: reward.usable, codeMinutes: reward.config.codeMinutes, maxPerDay: reward.config.maxPerDay,
+    blocker: reward.blocker, title: reward.item?.name ?? null, issuedToday: (today.count ?? 0) as number, channels: reward.usable, codeMinutes: reward.config.codeMinutes, maxPerDay: reward.config.maxPerDay,
     tables: sorted.map((t) => ({ id: t.id, number: t.table_number })),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     codes: ((codes.data ?? []) as any[]).map((c) => ({ id: c.id as string, code: c.code as string, channel: c.channel as string, title: c.reward_title as string, by: c.issued_label as string, createdAt: c.created_at as string, expiresAt: c.expires_at as string, redeemedAt: (c.redeemed_at ?? null) as string | null, table: (c.restaurant_tables?.table_number ?? "—") as string })),
@@ -133,4 +135,50 @@ export const getMenuReach = createServerFn({ method: "POST" }).middleware([requi
     links: byRef("link_click").map(([ref, count]) => ({ ref, count })),
     codesIssued: issued.length, codesClaimed: issued.filter((c) => c.redeemed_at).length,
   };
+});
+
+/* ---------- Guest side: no account, the table's QR token is the proof of being at the table ---------- */
+
+async function guestTable(d: z.infer<typeof guestCtxInput>) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const db: Db = supabaseAdmin;
+  const { data: r } = await db.from("restaurants").select("id").eq("slug", d.slug).maybeSingle();
+  if (!r) throw new Error("Restaurant not found");
+  const { data: t } = await db.from("restaurant_tables").select("id, qr_token, is_service_station").eq("id", d.tableId).eq("branch_id", d.branchId).eq("restaurant_id", r.id).maybeSingle();
+  if (!t || t.is_service_station || t.qr_token !== d.token) throw new Error("This QR code is no longer valid. Please ask staff for help.");
+  return { db, restaurantId: r.id as string };
+}
+
+/** What a guest is offered, or null when the reward is off or not fully set up. */
+export const getGuestReward = createServerFn({ method: "POST" }).inputValidator((v) => guestCtxInput.parse(v)).handler(async ({ data }) => {
+  const { db, restaurantId } = await guestTable(data);
+  const reward = await loadReward(db, restaurantId);
+  if (reward.blocker || !reward.item) return null;
+  return { title: reward.item.name, channels: reward.usable.map((channel) => ({ channel, url: reward.urls[channel]! })) };
+});
+
+/** Anonymous daily counters only: no guest, device or visit is stored. */
+export const recordMenuEvent = createServerFn({ method: "POST" }).inputValidator((v) => guestCtxInput.extend({ event: menuEventInput }).parse(v)).handler(async ({ data }) => {
+  const { db, restaurantId } = await guestTable(data);
+  const ref = data.event.kind === "qr_scan" ? "" : data.event.ref;
+  if (data.event.kind === "dish_view") {
+    const { data: item } = await db.from("menu_items").select("id").eq("id", ref).eq("restaurant_id", restaurantId).maybeSingle();
+    if (!item) return { ok: false };
+  }
+  const { error } = await db.rpc("bump_menu_stat", { _restaurant_id: restaurantId, _kind: data.event.kind, _ref: ref });
+  if (error) console.error("menu reach counter failed", error.message);
+  return { ok: !error };
+});
+
+/** One conditional update, so a code can only ever be claimed once, at its own table, before it expires. */
+export const redeemRewardCode = createServerFn({ method: "POST" }).inputValidator((v) => guestCtxInput.extend({ code: z.string().regex(/^[0-9]{4}$/) }).parse(v)).handler(async ({ data }) => {
+  const { db, restaurantId } = await guestTable(data);
+  const now = new Date().toISOString();
+  const { data: rows, error } = await db.from("reward_codes").update({ redeemed_at: now })
+    .eq("restaurant_id", restaurantId).eq("table_id", data.tableId).eq("code", data.code).is("redeemed_at", null).gt("expires_at", now)
+    .select("reward_title, redeemed_at");
+  if (error) return { ok: false as const, message: "We could not check that code. Please try again." };
+  const row = (rows ?? [])[0] as { reward_title: string; redeemed_at: string } | undefined;
+  if (!row) return { ok: false as const, message: "That code isn't valid for this table or has expired. Ask your waiter for a new one." };
+  return { ok: true as const, title: row.reward_title, redeemedAt: row.redeemed_at };
 });

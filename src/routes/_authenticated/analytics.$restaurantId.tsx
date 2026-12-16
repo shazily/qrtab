@@ -7,6 +7,7 @@ import { StaffShell, Card } from "@/components/StaffShell";
 import { getManagerAnalytics } from "@/lib/staff.functions";
 import { money, type Any } from "@/components/floor";
 import { CustomerVoice } from "@/components/CustomerVoice";
+import { MenuReach } from "@/components/MenuReach";
 import { channelSummary } from "@/lib/order-channels";
 import { PlatformAvatar } from "@/components/OrderChannel";
 import { Button } from "@/components/ui/button";
@@ -40,7 +41,7 @@ function AnalyticsPage() {
   const [days, setDays] = useState(30);
   const [branchId, setBranchId] = useState("");
   const [focusItem, setFocusItem] = useState("");
-  const [tab, setTab] = useState<"sales" | "voice" | "channels">("sales");
+  const [tab, setTab] = useState<"sales" | "voice" | "channels" | "reach">("sales");
 
   const q = useQuery({
     queryKey: ["manager-analytics", restaurantId, days, branchId],
@@ -198,6 +199,7 @@ function AnalyticsPage() {
         <Button role="tab" aria-selected={tab === "sales"} variant={tab === "sales" ? "default" : "outline"} onClick={() => setTab("sales")}>Sales performance</Button>
         <Button role="tab" aria-selected={tab === "channels"} variant={tab === "channels" ? "default" : "outline"} onClick={() => setTab("channels")}>Delivery & channels</Button>
         <Button role="tab" aria-selected={tab === "voice"} variant={tab === "voice" ? "default" : "outline"} onClick={() => setTab("voice")}>Voice of customer</Button>
+        <Button role="tab" aria-selected={tab === "reach"} variant={tab === "reach" ? "default" : "outline"} onClick={() => setTab("reach")}>Menu reach</Button>
       </div>
       <div className="mb-5 flex flex-wrap items-center gap-2">
         {RANGES.map((r) => (
@@ -226,7 +228,7 @@ function AnalyticsPage() {
       {q.isLoading && <p className="text-sm text-muted-foreground">Loading reports…</p>}
       {q.error && <p className="text-sm text-destructive">{(q.error as Error).message}</p>}
 
-      {tab === "voice" ? <CustomerVoice restaurantId={restaurantId} days={days} branchId={branchId} /> : tab === "channels" ? <>
+      {tab === "reach" ? <MenuReach restaurantId={restaurantId} days={days} /> : tab === "voice" ? <CustomerVoice restaurantId={restaurantId} days={days} branchId={branchId} /> : tab === "channels" ? <>
         <section aria-label="Fulfillment analytics" className="grid gap-3 sm:grid-cols-3">
           {channels.filter((c) => c.kind === "fulfillment").map((c) => <Card key={c.id}><p className="text-sm font-bold">{c.name}</p><p className="mt-2 text-3xl font-black">{c.orders} <span className="text-sm font-medium text-muted-foreground">orders</span></p><p className="mt-1 font-bold">{money(c.revenue)}</p></Card>)}
         </section>

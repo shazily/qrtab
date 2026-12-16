@@ -1,0 +1,93 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { Check, ChevronRight, ExternalLink, Gift } from "lucide-react";
+import { getGuestReward, recordMenuEvent, redeemRewardCode } from "@/lib/review-reward.functions";
+import { CHANNEL_LABEL, type GuestCtx, type MenuEvent } from "@/lib/review-reward";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+
+/** Counts menu opens, dish views and link taps as anonymous daily totals. A failed count never disturbs the guest. */
+export function useMenuReach(ctx: GuestCtx, ready: boolean) {
+  const record = useServerFn(recordMenuEvent);
+  const { slug, branchId, tableId, token } = ctx;
+  const send = useCallback((event: MenuEvent) => { void record({ data: { slug, branchId, tableId, token, event } }).catch(() => undefined); }, [record, slug, branchId, tableId, token]);
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!ready || opened.current) return;
+    opened.current = true;
+    const key = `menu-open:${tableId}`;
+    try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, "1"); } catch { /* storage blocked: still count this open */ }
+    send({ kind: "qr_scan" });
+  }, [ready, tableId, send]);
+  return send;
+}
+
+type Voucher = { title: string; at: string };
+const POST_LABEL = { google: "Write a Google review", instagram: "Post on Instagram" } as const;
+
+export function GuestReward({ ctx, tableNumber, onLink }: { ctx: GuestCtx; tableNumber: string; onLink: (event: MenuEvent) => void }) {
+  const { slug, branchId, tableId, token } = ctx;
+  const load = useServerFn(getGuestReward);
+  const redeem = useServerFn(redeemRewardCode);
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState("");
+  const [voucher, setVoucher] = useState<Voucher | null>(null);
+  const storeKey = `reward-voucher:${tableId}`;
+  useEffect(() => {
+    try { const raw = sessionStorage.getItem(storeKey); if (raw) setVoucher(JSON.parse(raw) as Voucher); } catch { /* nothing saved */ }
+  }, [storeKey]);
+  const q = useQuery({ queryKey: ["guest-reward", tableId, token], queryFn: () => load({ data: { slug, branchId, tableId, token } }), staleTime: 60_000, retry: false });
+  const mutation = useMutation({
+    mutationFn: () => redeem({ data: { slug, branchId, tableId, token, code } }),
+    onSuccess: (r) => {
+      if (!r.ok) return;
+      const v = { title: r.title, at: r.redeemedAt };
+      setVoucher(v); setCode("");
+      try { sessionStorage.setItem(storeKey, JSON.stringify(v)); } catch { /* shown for this page only */ }
+    },
+  });
+  const reward = q.data;
+  if (!reward && !voucher) return null;
+  const failed = mutation.data && !mutation.data.ok ? mutation.data.message : mutation.error ? "We could not check that code. Please try again." : null;
+  const claimedAt = voucher ? new Date(voucher.at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "";
+  return <section className="px-4 pt-3" aria-label="Review reward">
+    <button type="button" onClick={() => { setOpen(true); mutation.reset(); }} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-primary/25 bg-primary/5 p-3 text-start">
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">{voucher ? <Check className="size-5" /> : <Gift className="size-5" />}</span>
+      <span className="min-w-0">
+        <span className="block truncate font-semibold">{voucher ? `Your free ${voucher.title} is ready` : `Free ${reward!.title}`}</span>
+        <span className="block text-xs text-muted-foreground">{voucher ? "Tap and show this to your waiter" : "Share a review or photo, then show our team"}</span>
+      </span>
+      <ChevronRight className="size-5 shrink-0 text-muted-foreground rtl:rotate-180" />
+    </button>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent className="max-h-[90dvh] max-w-[calc(100%-2rem)] overflow-y-auto rounded-2xl sm:max-w-md">
+        {voucher ? <div className="text-center" role="status">
+          <span className="mx-auto grid size-14 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="size-7" /></span>
+          <DialogTitle className="mt-3 font-editorial text-2xl">Free {voucher.title}</DialogTitle>
+          <DialogDescription className="mt-1">Show this screen to your waiter to receive it.</DialogDescription>
+          <p className="mt-4 rounded-xl bg-muted p-3 text-sm font-semibold">Table {tableNumber} · claimed at {claimedAt}</p>
+        </div> : reward && <>
+          <DialogTitle className="pe-5 font-editorial text-2xl">Free {reward.title}</DialogTitle>
+          <DialogDescription>Thank you for sharing your visit. Three quick steps:</DialogDescription>
+          <ol className="space-y-4 text-sm">
+            <li><p className="font-semibold">1. Share your visit</p>
+              <div className="mt-2 grid gap-2">{reward.channels.map((c) => <Button key={c.channel} asChild variant="outline" className="h-12 justify-between">
+                <a href={c.url} target="_blank" rel="noopener noreferrer" onClick={() => onLink({ kind: "link_click", ref: c.channel === "google" ? "google_review" : "instagram" })} aria-label={CHANNEL_LABEL[c.channel]}>{POST_LABEL[c.channel]}<ExternalLink className="size-4" /></a>
+              </Button>)}</div>
+            </li>
+            <li><p className="font-semibold">2. Show it to our team</p><p className="mt-1 text-muted-foreground">They will give you a 4-digit code for Table {tableNumber}.</p></li>
+            <li><label htmlFor="reward-code-input" className="font-semibold">3. Enter your code</label>
+              <form className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-2" onSubmit={(e) => { e.preventDefault(); if (code.length === 4) mutation.mutate(); }}>
+                <Input id="reward-code-input" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{4}" maxLength={4} placeholder="0000" dir="ltr" className="h-12 text-center font-mono text-2xl tracking-[0.3em]" value={code} onChange={(e) => { setCode(e.target.value.replace(/\D/g, "").slice(0, 4)); mutation.reset(); }} />
+                <Button type="submit" className="h-12 px-5" disabled={code.length !== 4 || mutation.isPending}>{mutation.isPending ? "Checking…" : "Claim"}</Button>
+              </form>
+              {failed && <p role="alert" className="mt-2 text-sm text-destructive">{failed}</p>}
+            </li>
+          </ol>
+        </>}
+      </DialogContent>
+    </Dialog>
+  </section>;
+}

@@ -13,6 +13,7 @@ import { AccountingSettings } from "@/components/AccountingSettings";
 import { PromotionsSettings } from "@/components/PromotionsSettings";
 import { IntegrationsSettings } from "@/components/IntegrationsSettings";
 import { OrderingModeSettings } from "@/components/OrderingModeSettings";
+import { ReviewRewardSettings } from "@/components/ReviewRewardSettings";
 import { RestaurantLinks } from "@/components/RestaurantLinks";
 import { QRCodeSVG } from "qrcode.react";
 import { StaffShell, Card } from "@/components/StaffShell";
@@ -153,7 +154,7 @@ function AdminSetup() {
         <BrandingTab restaurantId={restaurantId} restaurant={restaurant} onSaved={refetchAll} setError={setError} />
       )}
       {tab === "accounting" && <AccountingSettings restaurantId={restaurantId} />}
-      {tab === "promotions" && <PromotionsSettings restaurantId={restaurantId} />}
+      {tab === "promotions" && <><PromotionsSettings restaurantId={restaurantId} /><ReviewRewardSettings restaurantId={restaurantId} /></>}
       {tab === "integrations" && <IntegrationsSettings restaurantId={restaurantId} />}
 
       {tab === "tables" && (

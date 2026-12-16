@@ -64,3 +64,14 @@ export const menuEventInput = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("dish_view"), ref: z.string().uuid() }),
   z.object({ kind: z.literal("link_click"), ref: z.enum(LINK_REFS) }),
 ]);
+export type MenuEvent = z.infer<typeof menuEventInput>;
+
+/** What a guest's phone sends to prove it scanned this table's QR code. Extra fields are dropped. */
+export const guestCtxInput = z.object({ slug: z.string().min(1).max(160), branchId: z.string().uuid(), tableId: z.string().uuid(), token: z.string().min(1).max(200) });
+export type GuestCtx = z.infer<typeof guestCtxInput>;
+
+/** Where a guest posts for each channel; null when the restaurant has not linked that page. */
+export function channelUrl(channel: RewardChannel, placeId: unknown, instagram: unknown): string | null {
+  if (channel === "google") return typeof placeId === "string" && placeId.trim() ? `https://search.google.com/local/writereview?placeid=${encodeURIComponent(placeId.trim())}` : null;
+  return typeof instagram === "string" && /^https:\/\//i.test(instagram.trim()) ? instagram.trim() : null;
+}
