@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, ChevronRight, ExternalLink, Gift } from "lucide-react";
-import { getGuestReward, recordMenuEvent, redeemRewardCode } from "@/lib/review-reward.functions";
+import { getGuestReward, getClaimedReward, recordMenuEvent, redeemRewardCode } from "@/lib/review-reward.functions";
 import { CHANNEL_LABEL, type GuestCtx, type MenuEvent } from "@/lib/review-reward";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,45 +24,54 @@ export function useMenuReach(ctx: GuestCtx, ready: boolean) {
   return send;
 }
 
-type Voucher = { title: string; at: string };
+type Voucher = { receiptId: string; title: string; redeemedAt: string };
 const POST_LABEL = { google: "Write a Google review", instagram: "Post on Instagram" } as const;
 
-export function GuestReward({ ctx, tableNumber, onLink }: { ctx: GuestCtx; tableNumber: string; onLink: (event: MenuEvent) => void }) {
+export function GuestReward({ ctx, tableNumber, visitId, onLink }: { ctx: GuestCtx; tableNumber: string; visitId: string; onLink: (event: MenuEvent) => void }) {
   const { slug, branchId, tableId, token } = ctx;
   const load = useServerFn(getGuestReward);
   const redeem = useServerFn(redeemRewardCode);
+  const verify = useServerFn(getClaimedReward);
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [voucher, setVoucher] = useState<Voucher | null>(null);
-  const storeKey = `reward-voucher:${tableId}`;
+  const storeKey = `reward-voucher:${tableId}:${visitId}`;
   useEffect(() => {
-    try { const raw = sessionStorage.getItem(storeKey); if (raw) setVoucher(JSON.parse(raw) as Voucher); } catch { /* nothing saved */ }
-  }, [storeKey]);
+    let cancelled = false;
+    setVoucher(null);
+    try {
+      const receiptId = sessionStorage.getItem(storeKey);
+      if (receiptId) void verify({ data: { slug, branchId, tableId, token, receiptId } }).then((receipt) => {
+        if (!cancelled && receipt) setVoucher(receipt);
+      }).catch(() => undefined);
+    } catch { /* storage blocked */ }
+    return () => { cancelled = true; };
+  }, [storeKey, verify, slug, branchId, tableId, token]);
   const q = useQuery({ queryKey: ["guest-reward", tableId, token], queryFn: () => load({ data: { slug, branchId, tableId, token } }), staleTime: 60_000, retry: false });
   const mutation = useMutation({
     mutationFn: () => redeem({ data: { slug, branchId, tableId, token, code } }),
     onSuccess: (r) => {
       if (!r.ok) return;
-      const v = { title: r.title, at: r.redeemedAt };
+      const v = { receiptId: r.receiptId, title: r.title, redeemedAt: r.redeemedAt };
       setVoucher(v); setCode("");
-      try { sessionStorage.setItem(storeKey, JSON.stringify(v)); } catch { /* shown for this page only */ }
+      try { sessionStorage.setItem(storeKey, v.receiptId); } catch { /* shown for this page only */ }
     },
   });
   const reward = q.data;
   if (!reward && !voucher) return null;
   const failed = mutation.data && !mutation.data.ok ? mutation.data.message : mutation.error ? "We could not check that code. Please try again." : null;
-  const claimedAt = voucher ? new Date(voucher.at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "";
+  const claimedAt = voucher ? new Date(voucher.redeemedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "";
   return <section className="px-4 pt-3" aria-label="Review reward">
-    <button type="button" onClick={() => { setOpen(true); mutation.reset(); }} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-primary/25 bg-primary/5 p-3 text-start">
+    <Button type="button" variant="outline" onClick={() => { setOpen(true); mutation.reset(); }} className="grid h-auto w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 whitespace-normal rounded-lg border-primary/25 bg-primary/5 p-3 text-start">
       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">{voucher ? <Check className="size-5" /> : <Gift className="size-5" />}</span>
       <span className="min-w-0">
-        <span className="block truncate font-semibold">{voucher ? `Your free ${voucher.title} is ready` : `Free ${reward!.title}`}</span>
+        <span className="block font-semibold">{voucher ? `Your free ${voucher.title} is ready` : `Free ${reward?.title ?? "dish"}`}</span>
         <span className="block text-xs text-muted-foreground">{voucher ? "Tap and show this to your waiter" : "Share a review or photo, then show our team"}</span>
       </span>
       <ChevronRight className="size-5 shrink-0 text-muted-foreground rtl:rotate-180" />
-    </button>
+    </Button>
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="max-h-[90dvh] max-w-[calc(100%-2rem)] overflow-y-auto rounded-2xl sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] max-w-[calc(100%-2rem)] overflow-y-auto rounded-lg sm:max-w-md">
         {voucher ? <div className="text-center" role="status">
           <span className="mx-auto grid size-14 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="size-7" /></span>
           <DialogTitle className="mt-3 font-editorial text-2xl">Free {voucher.title}</DialogTitle>

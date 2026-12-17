@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { reviewRewardInput, readReviewReward, usableChannels, rewardBlocker, issueBlocker, newRewardCode, uaeDayStart, REWARD_CHANNELS, menuEventInput, guestCtxInput, channelUrl } from "./review-reward";
+import { reviewRewardInput, readReviewReward, usableChannels, rewardBlocker, issueBlocker, newRewardCode, uaeDayStart, REWARD_CHANNELS, menuEventInput, guestCtxInput, channelUrl, issuedRewardInput, claimedRewardInput, rewardReceiptInput } from "./review-reward";
 
 const rid = z.object({ restaurantId: z.string().uuid() });
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -36,7 +36,7 @@ export const getReviewReward = createServerFn({ method: "POST" }).middleware([re
   await requireManager(context.supabase, context.userId, data.restaurantId);
   const [reward, items] = await Promise.all([
     loadReward(context.supabase, data.restaurantId),
-    context.supabase.from("menu_items").select("id,name").eq("restaurant_id", data.restaurantId).eq("is_active", true).order("name"),
+    context.supabase.from("menu_items").select("id,name").eq("restaurant_id", data.restaurantId).eq("is_active", true).order("name").limit(1000),
   ]);
   if (items.error) throw new Error("Could not load dishes");
   return { config: reward.config, links: reward.links, blocker: reward.blocker, items: (items.data ?? []) as { id: string; name: string }[] };
@@ -59,7 +59,7 @@ export const saveReviewReward = createServerFn({ method: "POST" }).middleware([r
 export const getRewardDesk = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((v) => rid.extend({ branchId: z.string().uuid().optional() }).parse(v)).handler(async ({ data, context }) => {
   const db = context.supabase;
   await requireStaff(db, context.userId, data.restaurantId);
-  let tablesQuery = db.from("restaurant_tables").select("id, table_number, branch_id").eq("restaurant_id", data.restaurantId).eq("is_service_station", false);
+  let tablesQuery = db.from("restaurant_tables").select("id, table_number, branch_id").eq("restaurant_id", data.restaurantId).eq("is_service_station", false).order("table_number").limit(1000);
   if (data.branchId) tablesQuery = tablesQuery.eq("branch_id", data.branchId);
   const [reward, tables, today, codes] = await Promise.all([
     loadReward(db, data.restaurantId),
@@ -67,7 +67,7 @@ export const getRewardDesk = createServerFn({ method: "POST" }).middleware([requ
     db.from("reward_codes").select("id", { count: "exact", head: true }).eq("restaurant_id", data.restaurantId).gte("created_at", uaeDayStart(new Date())),
     db.from("reward_codes").select("id, code, channel, reward_title, issued_label, created_at, expires_at, redeemed_at, restaurant_tables(table_number)").eq("restaurant_id", data.restaurantId).gte("created_at", uaeDayStart(new Date())).order("created_at", { ascending: false }).limit(30),
   ]);
-  if (tables.error || codes.error) throw new Error("Could not load reward codes");
+  if (tables.error || codes.error || today.error) throw new Error("Could not load reward codes");
   const sorted = ((tables.data ?? []) as { id: string; table_number: string; branch_id: string }[]).sort((a, b) => a.table_number.localeCompare(b.table_number, undefined, { numeric: true }));
   return {
     blocker: reward.blocker, title: reward.item?.name ?? null, issuedToday: (today.count ?? 0) as number, channels: reward.usable, codeMinutes: reward.config.codeMinutes, maxPerDay: reward.config.maxPerDay,
@@ -92,17 +92,24 @@ export const issueRewardCode = createServerFn({ method: "POST" }).middleware([re
 
   // Writes are server-only: no staff account can insert or alter a code directly.
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const now = new Date();
-  // One live code per table, so an older unclaimed code stops working as soon as a new one is issued.
-  await supabaseAdmin.from("reward_codes").update({ expires_at: now.toISOString() }).eq("table_id", data.tableId).is("redeemed_at", null).gt("expires_at", now.toISOString());
-  const code = newRewardCode((below) => crypto.getRandomValues(new Uint32Array(1))[0]! % below);
-  const expiresAt = new Date(now.getTime() + reward.config.codeMinutes * 60_000).toISOString();
-  const { error } = await supabaseAdmin.from("reward_codes").insert({
-    restaurant_id: data.restaurantId, table_id: data.tableId, code, channel: data.channel, menu_item_id: reward.item!.id, reward_title: reward.item!.name,
-    issued_by: context.userId, issued_label: (context.claims as { email?: string }).email ?? "Staff", expires_at: expiresAt,
-  });
-  if (error) throw new Error("Could not create the reward code");
-  return { code, expiresAt, table: table.data.table_number as string, title: reward.item!.name };
+  // The database rechecks the limit under a restaurant lock and replaces the previous live code atomically.
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const code = newRewardCode((below) => {
+      const values = new Uint32Array(1);
+      const ceiling = Math.floor(0x100000000 / below) * below;
+      do { crypto.getRandomValues(values); } while ((values[0] ?? ceiling) >= ceiling);
+      return (values[0] ?? 0) % below;
+    });
+    const { data: issued, error } = await supabaseAdmin.rpc("issue_review_reward", {
+      _restaurant_id: data.restaurantId, _table_id: data.tableId, _user_id: context.userId,
+      _label: (context.claims as { email?: string }).email ?? "Staff", _channel: data.channel, _code: code,
+    });
+    if (error) throw new Error(error.message.includes("limit") ? "Today's reward code limit is reached." : "Could not create the reward code. Please reload and try again.");
+    const result = issuedRewardInput.safeParse(issued);
+    if (result.success) return result.data;
+    if (!issued || typeof issued !== "object" || !("collision" in issued)) break;
+  }
+  throw new Error("Could not create a fresh reward code. Please try again.");
 });
 
 export const getMenuReach = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((v) => rid.extend({ days: z.number().int().min(1).max(365) }).parse(v)).handler(async ({ data, context }) => {
@@ -154,7 +161,10 @@ export const getGuestReward = createServerFn({ method: "POST" }).inputValidator(
   const { db, restaurantId } = await guestTable(data);
   const reward = await loadReward(db, restaurantId);
   if (reward.blocker || !reward.item) return null;
-  return { title: reward.item.name, channels: reward.usable.map((channel) => ({ channel, url: reward.urls[channel]! })) };
+  return { title: reward.item.name, channels: reward.usable.flatMap((channel) => {
+    const url = reward.urls[channel];
+    return url ? [{ channel, url }] : [];
+  }) };
 });
 
 /** Anonymous daily counters only: no guest, device or visit is stored. */
@@ -173,12 +183,17 @@ export const recordMenuEvent = createServerFn({ method: "POST" }).inputValidator
 /** One conditional update, so a code can only ever be claimed once, at its own table, before it expires. */
 export const redeemRewardCode = createServerFn({ method: "POST" }).inputValidator((v) => guestCtxInput.extend({ code: z.string().regex(/^[0-9]{4}$/) }).parse(v)).handler(async ({ data }) => {
   const { db, restaurantId } = await guestTable(data);
-  const now = new Date().toISOString();
-  const { data: rows, error } = await db.from("reward_codes").update({ redeemed_at: now })
-    .eq("restaurant_id", restaurantId).eq("table_id", data.tableId).eq("code", data.code).is("redeemed_at", null).gt("expires_at", now)
-    .select("reward_title, redeemed_at");
+  const { data: receipt, error } = await db.rpc("claim_review_reward", { _restaurant_id: restaurantId, _table_id: data.tableId, _code: data.code });
   if (error) return { ok: false as const, message: "We could not check that code. Please try again." };
-  const row = (rows ?? [])[0] as { reward_title: string; redeemed_at: string } | undefined;
-  if (!row) return { ok: false as const, message: "That code isn't valid for this table or has expired. Ask your waiter for a new one." };
-  return { ok: true as const, title: row.reward_title, redeemedAt: row.redeemed_at };
+  return claimedRewardInput.parse(receipt);
+});
+
+/** Browser storage holds only the receipt identifier, never trusted reward text. */
+export const getClaimedReward = createServerFn({ method: "POST" }).inputValidator((v) => guestCtxInput.extend({ receiptId: z.string().uuid() }).parse(v)).handler(async ({ data }) => {
+  const { db, restaurantId } = await guestTable(data);
+  const { data: row, error } = await db.from("reward_codes").select("id,reward_title,redeemed_at")
+    .eq("id", data.receiptId).eq("restaurant_id", restaurantId).eq("table_id", data.tableId).not("redeemed_at", "is", null).maybeSingle();
+  if (error) throw new Error("Could not verify this voucher. Please try again.");
+  if (!row) return null;
+  return rewardReceiptInput.parse({ receiptId: row.id, title: row.reward_title, redeemedAt: row.redeemed_at });
 });

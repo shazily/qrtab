@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { readReviewReward, usableChannels, rewardBlocker, issueBlocker, newRewardCode, codeStatus, uaeDayStart, menuEventInput, defaultReviewReward, channelUrl, guestCtxInput } from "./review-reward";
+import { readReviewReward, usableChannels, rewardBlocker, issueBlocker, newRewardCode, codeStatus, uaeDayStart, menuEventInput, defaultReviewReward, channelUrl, guestCtxInput, issuedRewardInput, claimedRewardInput, rewardReceiptInput } from "./review-reward";
 
 const item = "11111111-1111-4111-8111-111111111111";
 const on = { ...defaultReviewReward, enabled: true, itemId: item, channels: ["google", "instagram"] as ("google" | "instagram")[] };
@@ -57,4 +57,13 @@ test("a claim must name the table's QR details", () => {
   assert.equal(guestCtxInput.safeParse(ok).success, true);
   assert.equal(guestCtxInput.safeParse({ ...ok, token: "" }).success, false);
   assert.deepEqual(Object.keys(guestCtxInput.parse({ ...ok, visitId: "x" })).sort(), ["branchId", "slug", "tableId", "token"]);
+});
+
+test("issued codes accept database timestamps with timezone offsets", () => {
+  assert.equal(issuedRewardInput.parse({ code: "0007", expiresAt: "2026-12-17T07:54:12.671038+00:00", table: "1", title: "Dessert" }).code, "0007");
+});
+
+test("a successful claim requires a persisted receipt rather than browser reward text", () => {
+  assert.equal(claimedRewardInput.safeParse({ ok: true, title: "Dessert", redeemedAt: "2026-12-17T07:54:12+00:00" }).success, false);
+  assert.equal(rewardReceiptInput.parse({ receiptId: item, title: "Dessert", redeemedAt: "2026-12-17T07:54:12+00:00" }).receiptId, item);
 });

@@ -6,6 +6,13 @@
 - [ ] Upgrade notification and scheduled demo cleanup; notification recipient and scheduling configuration still required.
 - Staff-screen gating is excluded as requested; existing tickets remain finishable.
 
+# Review rewards and basic menu analytics — continuation
+- [ ] Verify manager configuration, staff code issuance, guest claim and menu-reach readback on an isolated non-demo restaurant.
+- [ ] Harden code issuance, claim safety and saved-voucher verification; fix failures found in the real flow.
+- [ ] Check phone and desktop layouts, run regression tests and save the completed work.
+- [ ] Loyalty-point rewards and redemption with verified Google/email identity remain a separate follow-up; WhatsApp requires an approved connection.
+- [ ] Count review/social taps outside the reward banner and finish English/Arabic reward controls.
+
 # Guest menu Phase 1
 - [x] Verified manager allergen editing/reload, guest badges, dish details, promo/table shortcuts and guest-to-waiter acknowledgement on a newly created non-demo restaurant. Phone (390px) and desktop (1280px) browsing/ordering fit without sideways scrolling; send remains visible and no browser errors occurred. Removed the disposable test restaurant afterwards.
 - [x] Fixed truncated phone waiter-call alerts and changed guest confirmation to “Waiter requested” rather than claiming staff are already on their way. All 90 regression tests pass; preview build OK. Verification channels and publishing remain deferred.

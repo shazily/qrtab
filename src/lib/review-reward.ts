@@ -46,6 +46,13 @@ export function newRewardCode(random: (below: number) => number): string {
   return String(random(10000)).padStart(4, "0");
 }
 
+export const rewardReceiptInput = z.object({ receiptId: z.string().uuid(), title: z.string(), redeemedAt: z.string().datetime({ offset: true }) });
+export const issuedRewardInput = z.object({ code: z.string().regex(/^[0-9]{4}$/), expiresAt: z.string().datetime({ offset: true }), table: z.string(), title: z.string() });
+export const claimedRewardInput = z.discriminatedUnion("ok", [
+  rewardReceiptInput.extend({ ok: z.literal(true) }),
+  z.object({ ok: z.literal(false), message: z.string() }),
+]);
+
 export type CodeRow = { redeemed_at: string | null; expires_at: string };
 export function codeStatus(row: CodeRow, now: Date): "claimed" | "expired" | "live" {
   if (row.redeemed_at) return "claimed";

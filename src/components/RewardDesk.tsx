@@ -23,7 +23,10 @@ export function RewardDesk({ restaurantId, branchId, variant = "outline", classN
   const q = useQuery({ queryKey: key, queryFn: () => load({ data: { restaurantId, ...(branchId ? { branchId } : {}) } }), enabled: open, refetchInterval: open ? 8000 : false });
   const channel = picked && q.data?.channels.includes(picked) ? picked : q.data?.channels[0] ?? null;
   const mutation = useMutation({
-    mutationFn: () => issue({ data: { restaurantId, tableId, channel: channel! } }),
+    mutationFn: () => {
+      if (!channel || !tableId) throw new Error("Choose a table and a reward channel.");
+      return issue({ data: { restaurantId, tableId, channel } });
+    },
     onSuccess: () => { void qc.invalidateQueries({ queryKey: key }); },
   });
   const fresh = mutation.data && new Date(mutation.data.expiresAt).getTime() > Date.now() ? mutation.data : null;

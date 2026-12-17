@@ -48,7 +48,7 @@ export function ReviewRewardSettings({ restaurantId }: { restaurantId: string })
       <div><label htmlFor="reward-limit" className="text-sm font-semibold">Most codes per day</label><Input id="reward-limit" type="number" min={1} max={200} step={1} className="mt-1 h-11" value={form.maxPerDay} onChange={(e) => set({ maxPerDay: Number(e.target.value) })} /></div>
       <div className="md:col-span-2">
         {mutation.error && <p role="alert" className="mb-2 text-sm text-destructive">{mutation.error.message}</p>}
-        {saved && <p role="status" className="mb-2 text-sm text-primary">{q.data.blocker ? `Saved. Guests can't see it yet: ${q.data.blocker}` : "Saved. Guests now see the reward on your menu."}</p>}
+        {saved && <p role="status" className="mb-2 text-sm text-primary">{!form.enabled ? "Saved. Review rewards are switched off." : q.data.blocker ? `Saved. Guests can't see it yet: ${q.data.blocker}` : "Saved. Guests now see the reward on your menu."}</p>}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" className="h-12 px-5" disabled={mutation.isPending}><Save /> {mutation.isPending ? "Saving…" : "Save review reward"}</Button>
           <RewardDesk restaurantId={restaurantId} />

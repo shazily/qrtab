@@ -183,6 +183,13 @@
       "when": 1797332993518,
       "tag": "0025_review_rewards_menu_reach",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797493007334,
+      "tag": "0026_reward_code_safety",
+      "breakpoints": true
     }
   ]
 }

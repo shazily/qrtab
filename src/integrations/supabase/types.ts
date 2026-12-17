@@ -1407,6 +1407,33 @@ export type Database = {
         }
         Relationships: []
       }
+      reward_claim_limits: {
+        Row: {
+          attempts: number
+          table_id: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          table_id: string
+          window_start?: string
+        }
+        Update: {
+          attempts?: number
+          table_id?: string
+          window_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reward_claim_limits_table_id_fkey"
+            columns: ["table_id"]
+            isOneToOne: true
+            referencedRelation: "restaurant_tables"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reward_codes: {
         Row: {
           channel: string
@@ -1682,6 +1709,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      claim_review_reward: {
+        Args: { _code: string; _restaurant_id: string; _table_id: string }
+        Returns: Json
+      }
       close_paid_table: {
         Args: { _restaurant_id: string; _session_id: string }
         Returns: undefined
@@ -1702,6 +1733,17 @@ export type Database = {
       is_restaurant_staff: {
         Args: { _restaurant_id: string; _uid: string }
         Returns: boolean
+      }
+      issue_review_reward: {
+        Args: {
+          _channel: string
+          _code: string
+          _label: string
+          _restaurant_id: string
+          _table_id: string
+          _user_id: string
+        }
+        Returns: Json
       }
       purge_demo_sandbox: { Args: Record<PropertyKey, never>; Returns: number }
       record_order_pairings: {
