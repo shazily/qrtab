@@ -188,11 +188,14 @@ export const redeemRewardCode = createServerFn({ method: "POST" }).inputValidato
   return claimedRewardInput.parse(receipt);
 });
 
+// A claimed voucher stays on the guest's phone for one sitting, not for later visits to the same table.
+const VOUCHER_SHOWN_MS = 4 * 60 * 60 * 1000;
+
 /** Browser storage holds only the receipt identifier, never trusted reward text. */
 export const getClaimedReward = createServerFn({ method: "POST" }).inputValidator((v) => guestCtxInput.extend({ receiptId: z.string().uuid() }).parse(v)).handler(async ({ data }) => {
   const { db, restaurantId } = await guestTable(data);
   const { data: row, error } = await db.from("reward_codes").select("id,reward_title,redeemed_at")
-    .eq("id", data.receiptId).eq("restaurant_id", restaurantId).eq("table_id", data.tableId).not("redeemed_at", "is", null).maybeSingle();
+    .eq("id", data.receiptId).eq("restaurant_id", restaurantId).eq("table_id", data.tableId).gte("redeemed_at", new Date(Date.now() - VOUCHER_SHOWN_MS).toISOString()).maybeSingle();
   if (error) throw new Error("Could not verify this voucher. Please try again.");
   if (!row) return null;
   return rewardReceiptInput.parse({ receiptId: row.id, title: row.reward_title, redeemedAt: row.redeemed_at });

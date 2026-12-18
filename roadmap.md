@@ -7,9 +7,9 @@
 - Staff-screen gating is excluded as requested; existing tickets remain finishable.
 
 # Review rewards and basic menu analytics — continuation
-- [ ] Verify manager configuration, staff code issuance, guest claim and menu-reach readback on an isolated non-demo restaurant.
-- [ ] Harden code issuance, claim safety and saved-voucher verification; fix failures found in the real flow.
-- [ ] Check phone and desktop layouts, run regression tests and save the completed work.
+- [x] Verify manager configuration, staff code issuance, guest claim and menu-reach readback on an isolated non-demo restaurant.
+- [x] Harden code issuance, claim safety and saved-voucher verification; fix failures found in the real flow. Voucher now survives reload and a new tab on the same phone for 4 hours; other phones see none.
+- [x] Check phone and desktop layouts, run regression tests and save the completed work.
 - [ ] Loyalty-point rewards and redemption with verified Google/email identity remain a separate follow-up; WhatsApp requires an approved connection.
 - [ ] Count review/social taps outside the reward banner and finish English/Arabic reward controls.
 

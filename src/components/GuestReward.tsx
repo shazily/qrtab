@@ -27,7 +27,7 @@ export function useMenuReach(ctx: GuestCtx, ready: boolean) {
 type Voucher = { receiptId: string; title: string; redeemedAt: string };
 const POST_LABEL = { google: "Write a Google review", instagram: "Post on Instagram" } as const;
 
-export function GuestReward({ ctx, tableNumber, visitId, onLink }: { ctx: GuestCtx; tableNumber: string; visitId: string; onLink: (event: MenuEvent) => void }) {
+export function GuestReward({ ctx, tableNumber, onLink }: { ctx: GuestCtx; tableNumber: string; onLink: (event: MenuEvent) => void }) {
   const { slug, branchId, tableId, token } = ctx;
   const load = useServerFn(getGuestReward);
   const redeem = useServerFn(redeemRewardCode);
@@ -35,14 +35,16 @@ export function GuestReward({ ctx, tableNumber, visitId, onLink }: { ctx: GuestC
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [voucher, setVoucher] = useState<Voucher | null>(null);
-  const storeKey = `reward-voucher:${tableId}:${visitId}`;
+  // Keyed by table only: a visit identifier is new on every page load, so it would lose the voucher on reload.
+  const storeKey = `reward-voucher:${tableId}`;
   useEffect(() => {
     let cancelled = false;
     setVoucher(null);
     try {
-      const receiptId = sessionStorage.getItem(storeKey);
+      const receiptId = localStorage.getItem(storeKey);
       if (receiptId) void verify({ data: { slug, branchId, tableId, token, receiptId } }).then((receipt) => {
-        if (!cancelled && receipt) setVoucher(receipt);
+        if (cancelled) return;
+        if (receipt) setVoucher(receipt); else localStorage.removeItem(storeKey);
       }).catch(() => undefined);
     } catch { /* storage blocked */ }
     return () => { cancelled = true; };
@@ -54,7 +56,7 @@ export function GuestReward({ ctx, tableNumber, visitId, onLink }: { ctx: GuestC
       if (!r.ok) return;
       const v = { receiptId: r.receiptId, title: r.title, redeemedAt: r.redeemedAt };
       setVoucher(v); setCode("");
-      try { sessionStorage.setItem(storeKey, v.receiptId); } catch { /* shown for this page only */ }
+      try { localStorage.setItem(storeKey, v.receiptId); } catch { /* shown for this page only */ }
     },
   });
   const reward = q.data;
