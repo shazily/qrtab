@@ -3,7 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, ChevronRight, ExternalLink, Gift } from "lucide-react";
 import { getGuestReward, getClaimedReward, recordMenuEvent, redeemRewardCode } from "@/lib/review-reward.functions";
-import { CHANNEL_LABEL, type GuestCtx, type MenuEvent } from "@/lib/review-reward";
+import { type GuestCtx, type MenuEvent } from "@/lib/review-reward";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -24,10 +24,13 @@ export function useMenuReach(ctx: GuestCtx, ready: boolean) {
   return send;
 }
 
-type Voucher = { receiptId: string; title: string; redeemedAt: string };
-const POST_LABEL = { google: "Write a Google review", instagram: "Post on Instagram" } as const;
+import { rewardCopy, rewardError } from "@/lib/reward-copy";
+import type { OrderingLanguage } from "@/lib/ordering-copy";
 
-export function GuestReward({ ctx, tableNumber, onLink }: { ctx: GuestCtx; tableNumber: string; onLink: (event: MenuEvent) => void }) {
+type Voucher = { receiptId: string; title: string; redeemedAt: string };
+
+export function GuestReward({ ctx, tableNumber, onLink, language = "en" }: { ctx: GuestCtx; tableNumber: string; onLink: (event: MenuEvent) => void; language?: OrderingLanguage }) {
+  const copy = rewardCopy[language];
   const { slug, branchId, tableId, token } = ctx;
   const load = useServerFn(getGuestReward);
   const redeem = useServerFn(redeemRewardCode);
@@ -61,43 +64,44 @@ export function GuestReward({ ctx, tableNumber, onLink }: { ctx: GuestCtx; table
   });
   const reward = q.data;
   if (!reward && !voucher) return null;
-  const failed = mutation.data && !mutation.data.ok ? mutation.data.message : mutation.error ? "We could not check that code. Please try again." : null;
-  const claimedAt = voucher ? new Date(voucher.redeemedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "";
-  return <section className="px-4 pt-3" aria-label="Review reward">
+  const failed = mutation.data && !mutation.data.ok ? rewardError(mutation.data.message, language) : mutation.error ? copy.error : null;
+  const claimedAt = voucher ? new Date(voucher.redeemedAt).toLocaleTimeString(language, { hour: "2-digit", minute: "2-digit" }) : "";
+  return <section className="px-4 pt-3" dir={language === "ar" ? "rtl" : "ltr"} aria-label={copy.label}>
     <Button type="button" variant="outline" onClick={() => { setOpen(true); mutation.reset(); }} className="grid h-auto w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 whitespace-normal rounded-lg border-primary/25 bg-primary/5 p-3 text-start">
       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">{voucher ? <Check className="size-5" /> : <Gift className="size-5" />}</span>
       <span className="min-w-0">
-        <span className="block font-semibold">{voucher ? `Your free ${voucher.title} is ready` : `Free ${reward?.title ?? "dish"}`}</span>
-        <span className="block text-xs text-muted-foreground">{voucher ? "Tap and show this to your waiter" : "Share a review or photo, then show our team"}</span>
+        <span className="block font-semibold">{voucher ? copy.ready(voucher.title) : copy.free(reward?.title ?? "dish")}</span>
+        <span className="block text-xs text-muted-foreground">{voucher ? copy.tap : copy.share}</span>
       </span>
       <ChevronRight className="size-5 shrink-0 text-muted-foreground rtl:rotate-180" />
     </Button>
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="max-h-[90dvh] max-w-[calc(100%-2rem)] overflow-y-auto rounded-lg sm:max-w-md">
+      <DialogContent dir={language === "ar" ? "rtl" : "ltr"} className="max-h-[90dvh] max-w-[calc(100%-2rem)] overflow-y-auto rounded-lg sm:max-w-md">
         {voucher ? <div className="text-center" role="status">
           <span className="mx-auto grid size-14 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="size-7" /></span>
-          <DialogTitle className="mt-3 font-editorial text-2xl">Free {voucher.title}</DialogTitle>
-          <DialogDescription className="mt-1">Show this screen to your waiter to receive it.</DialogDescription>
-          <p className="mt-4 rounded-xl bg-muted p-3 text-sm font-semibold">Table {tableNumber} · claimed at {claimedAt}</p>
+          <DialogTitle className="mt-3 font-editorial text-2xl">{copy.free(voucher.title)}</DialogTitle>
+          <DialogDescription className="mt-1">{copy.show}</DialogDescription>
+          <p className="mt-4 rounded-xl bg-muted p-3 text-sm font-semibold">{copy.receipt(tableNumber, claimedAt)}</p>
         </div> : reward && <>
-          <DialogTitle className="pe-5 font-editorial text-2xl">Free {reward.title}</DialogTitle>
-          <DialogDescription>Thank you for sharing your visit. Three quick steps:</DialogDescription>
+          <DialogTitle className="pe-5 font-editorial text-2xl">{copy.free(reward.title)}</DialogTitle>
+          <DialogDescription>{copy.intro}</DialogDescription>
           <ol className="space-y-4 text-sm">
-            <li><p className="font-semibold">1. Share your visit</p>
-              <div className="mt-2 grid gap-2">{reward.channels.map((c) => <Button key={c.channel} asChild variant="outline" className="h-12 justify-between">
-                <a href={c.url} target="_blank" rel="noopener noreferrer" onClick={() => onLink({ kind: "link_click", ref: c.channel === "google" ? "google_review" : "instagram" })} aria-label={CHANNEL_LABEL[c.channel]}>{POST_LABEL[c.channel]}<ExternalLink className="size-4" /></a>
+            <li><p className="font-semibold">{copy.step1}</p>
+              <div className="mt-2 grid gap-2">{reward.channels.filter((c) => c.channel !== "google").map((c) => <Button key={c.channel} asChild variant="outline" className="h-12 justify-between">
+                <a href={c.url} target="_blank" rel="noopener noreferrer" onClick={() => onLink({ kind: "link_click", ref: "instagram" })} aria-label={copy.instagramLabel}>{copy.instagram}<ExternalLink className="size-4" /></a>
               </Button>)}</div>
             </li>
-            <li><p className="font-semibold">2. Show it to our team</p><p className="mt-1 text-muted-foreground">They will give you a 4-digit code for Table {tableNumber}.</p></li>
-            <li><label htmlFor="reward-code-input" className="font-semibold">3. Enter your code</label>
+            <li><p className="font-semibold">{copy.step2}</p><p className="mt-1 text-muted-foreground">{copy.codeFor(tableNumber)}</p></li>
+            <li><label htmlFor="reward-code-input" className="font-semibold">{copy.step3}</label>
               <form className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-2" onSubmit={(e) => { e.preventDefault(); if (code.length === 4) mutation.mutate(); }}>
                 <Input id="reward-code-input" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{4}" maxLength={4} placeholder="0000" dir="ltr" className="h-12 text-center font-mono text-2xl tracking-[0.3em]" value={code} onChange={(e) => { setCode(e.target.value.replace(/\D/g, "").slice(0, 4)); mutation.reset(); }} />
-                <Button type="submit" className="h-12 px-5" disabled={code.length !== 4 || mutation.isPending}>{mutation.isPending ? "Checking…" : "Claim"}</Button>
+                <Button type="submit" className="h-12 px-5" disabled={code.length !== 4 || mutation.isPending}>{mutation.isPending ? copy.checking : copy.claim}</Button>
               </form>
               {failed && <p role="alert" className="mt-2 text-sm text-destructive">{failed}</p>}
             </li>
           </ol>
         </>}
+        <Button variant="ghost" onClick={() => setOpen(false)}>{copy.close}</Button>
       </DialogContent>
     </Dialog>
   </section>;

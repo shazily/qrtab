@@ -12,18 +12,18 @@ test("review rewards are off until a manager switches them on", () => {
 });
 test("a channel only counts when the restaurant has that page", () => {
   assert.deepEqual(usableChannels(on, { google: false, instagram: true }), ["instagram"]);
-  assert.match(rewardBlocker(on, [], true) ?? "", /Google listing or Instagram/);
+  assert.match(rewardBlocker(on, [], true) ?? "", /Instagram/);
 });
 test("the reward needs an available dish", () => {
-  assert.match(rewardBlocker({ ...on, itemId: null }, ["google"], false) ?? "", /Choose an available dish/);
-  assert.match(rewardBlocker(on, ["google"], false) ?? "", /Choose an available dish/);
-  assert.equal(rewardBlocker(on, ["google"], true), null);
+  assert.match(rewardBlocker({ ...on, itemId: null }, ["instagram"], false) ?? "", /Choose an available dish/);
+  assert.match(rewardBlocker(on, ["instagram"], false) ?? "", /Choose an available dish/);
+  assert.equal(rewardBlocker(on, ["instagram"], true), null);
 });
 test("staff cannot issue past the manager's daily limit or for another channel", () => {
-  const base = { config: { ...on, maxPerDay: 2 }, usable: ["google" as const], itemActive: true };
-  assert.equal(issueBlocker({ ...base, channel: "google", issuedToday: 1 }), null);
-  assert.match(issueBlocker({ ...base, channel: "google", issuedToday: 2 }) ?? "", /limit of 2/);
-  assert.match(issueBlocker({ ...base, channel: "instagram", issuedToday: 0 }) ?? "", /not part of this reward/);
+  const base = { config: { ...on, maxPerDay: 2 }, usable: ["instagram" as const], itemActive: true };
+  assert.equal(issueBlocker({ ...base, channel: "instagram", issuedToday: 1 }), null);
+  assert.match(issueBlocker({ ...base, channel: "instagram", issuedToday: 2 }) ?? "", /limit of 2/);
+  assert.match(issueBlocker({ ...base, channel: "google", issuedToday: 0 }) ?? "", /cannot unlock rewards/);
 });
 test("codes are always four digits", () => {
   assert.equal(newRewardCode(() => 7), "0007");
@@ -66,4 +66,10 @@ test("issued codes accept database timestamps with timezone offsets", () => {
 test("a successful claim requires a persisted receipt rather than browser reward text", () => {
   assert.equal(claimedRewardInput.safeParse({ ok: true, title: "Dessert", redeemedAt: "2026-12-17T07:54:12+00:00" }).success, false);
   assert.equal(rewardReceiptInput.parse({ receiptId: item, title: "Dessert", redeemedAt: "2026-12-17T07:54:12+00:00" }).receiptId, item);
+});
+
+test("Google reviews stay independent of rewards even in old settings", () => {
+  assert.deepEqual(readReviewReward(on).channels, ["instagram"]);
+  assert.deepEqual(usableChannels(on, { google: true, instagram: true }), ["instagram"]);
+  assert.match(issueBlocker({ config: on, usable: ["google"], itemActive: true, channel: "google", issuedToday: 0 }) ?? "", /cannot unlock rewards/);
 });

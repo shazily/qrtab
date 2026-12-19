@@ -28,9 +28,10 @@ export function ReviewRewardSettings({ restaurantId }: { restaurantId: string })
   return <section className="mt-8 border-t border-border pt-6" aria-label="Review rewards">
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
       <div className="min-w-0"><h2 className="flex items-center gap-2 font-editorial text-2xl"><Gift className="size-5 shrink-0 text-primary" /> Review rewards</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Guests who post a Google review or Instagram photo show it to your team, get a 4-digit code and claim a free dish on their phone. Works with the menu-only plan too.</p></div>
+        <p className="mt-1 text-sm text-muted-foreground">Guests who post an Instagram photo show it to your team, get a 4-digit code and claim a free dish on their phone. Works with the menu-only plan too.</p></div>
       <Switch aria-label="Review rewards on" checked={form.enabled} onCheckedChange={(enabled) => set({ enabled })} />
     </div>
+    <p className="mt-3 text-xs text-muted-foreground">Google reviews stay separate from rewards. Ask for an honest review without free goods or discounts.</p>
     {q.isLoading && <p className="mt-3 text-sm text-muted-foreground">Loading…</p>}
     {q.error && <p role="alert" className="mt-3 text-sm text-destructive">{(q.error as Error).message}</p>}
     {q.data && <form className="mt-4 grid gap-4 md:grid-cols-2" onSubmit={(e) => { e.preventDefault(); mutation.mutate(); }}>
@@ -40,7 +41,7 @@ export function ReviewRewardSettings({ restaurantId }: { restaurantId: string })
           {q.data.items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
         </select></div>
       <fieldset><legend className="text-sm font-semibold">Where guests can post</legend>
-        <div className="mt-1 space-y-2">{REWARD_CHANNELS.map((c) => <div key={c}>
+        <div className="mt-1 space-y-2">{REWARD_CHANNELS.filter((c) => c !== "google").map((c) => <div key={c}>
           <label className="flex min-h-11 items-center gap-3 rounded-md border border-input px-3 text-sm"><input type="checkbox" className="size-5" checked={form.channels.includes(c)} onChange={(e) => set({ channels: e.target.checked ? [...form.channels, c] : form.channels.filter((x) => x !== c) })} />{CHANNEL_LABEL[c]}</label>
           {form.channels.includes(c) && !q.data.links[c] && <p className="mt-1 text-xs text-destructive">{MISSING[c]}</p>}
         </div>)}</div></fieldset>

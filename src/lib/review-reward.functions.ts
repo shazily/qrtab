@@ -44,6 +44,7 @@ export const getReviewReward = createServerFn({ method: "POST" }).middleware([re
 
 export const saveReviewReward = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((v) => rid.extend({ config: reviewRewardInput }).parse(v)).handler(async ({ data, context }) => {
   await requireManager(context.supabase, context.userId, data.restaurantId);
+  if (data.config.channels.includes("google")) throw new Error("Google reviews must stay separate from rewards.");
   const config = { ...data.config, channels: [...new Set(data.config.channels)] };
   if (config.itemId) {
     const { data: item } = await context.supabase.from("menu_items").select("id").eq("id", config.itemId).eq("restaurant_id", data.restaurantId).eq("is_active", true).maybeSingle();

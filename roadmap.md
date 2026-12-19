@@ -1,3 +1,11 @@
+# Rewards, clicks, Google syncing and thermal printing — finishing
+- [ ] Finish English/Arabic guest rewards and staff controls; verify on phone and desktop.
+- [ ] Count independent Google review taps and public restaurant social taps; verify saved counters.
+- [ ] Clarify Google sync status and safe failures; check build and guards. Live Google/scheduled execution needs an authorized preview or published origin.
+- [ ] Prepare 58mm/80mm bill and kitchen receipts, accurate print acknowledgement, and ESC/POS formatting scope.
+- [ ] Printer-specific transport and physical print tests await hardware selection (serial, Wi-Fi or Bluetooth); no model is known.
+- [ ] Google is separate from rewards as requested; verify old settings cannot issue new Google reward codes.
+
 # Digital Menu vs Full Ordering — lean build
 - [ ] Guest QR browsing-only mode, shared capability guards, live revalidation, and demo switch with confirmed cart clearing.
 - [ ] Manager operating mode, validated upgrade request and saved request status.

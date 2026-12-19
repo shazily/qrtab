@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState, type CSSProperties } from "react";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,8 @@ import { TransitionLoading } from "@/components/TransitionLoading";
 import { money } from "@/lib/money";
 import { MenuNavigator } from "@/components/MenuNavigator";
 import { matchesMenuSearch, populatedCategories, menuDishNotes, MENU_PRICE_NOTICE } from "@/lib/menu-browsing";
+import { recordPublicSocialClick } from "@/lib/menu-click.functions";
+import type { SocialPlatform } from "@/lib/menu-click";
 import { DishBadges } from "@/components/DishBadges";
 
 export const Route = createFileRoute("/r/$slug")({
@@ -43,6 +45,8 @@ type Any = any;
 function RestaurantHome() {
   const { slug } = Route.useParams();
   const load = useServerFn(getRestaurantHome);
+  const count = useServerFn(recordPublicSocialClick);
+  const click = useMutation({ mutationFn: (platform: SocialPlatform) => count({ data: { slug, platform } }) });
   const [active, setActive] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [detail, setDetail] = useState<Any>(null);
@@ -122,7 +126,7 @@ function RestaurantHome() {
           {branches.map((b) => <p key={b.id} className="mt-2">{b.name}{b.address ? ` · ${b.address}` : ""}</p>)}
           <div className="mt-3 flex flex-wrap gap-4">{SOCIAL_PLATFORMS.map((platform) => {
             const url = restaurant.social_links?.[platform];
-            return typeof url === "string" && url.startsWith("https://") ? <a key={platform} href={url} target="_blank" rel="noopener noreferrer" className="underline">{platform}</a> : null;
+            return typeof url === "string" && url.startsWith("https://") ? <a key={platform} onClick={() => click.mutate(platform)} href={url} target="_blank" rel="noopener noreferrer" className="underline">{platform}</a> : null;
           })}</div>
         </details>
         {offers.length > 0 && (

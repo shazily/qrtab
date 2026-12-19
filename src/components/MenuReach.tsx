@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getMenuReach } from "@/lib/review-reward.functions";
 
-const LINK_LABEL: Record<string, string> = { google_review: "Google review page", instagram: "Instagram page" };
+const LINK_LABEL: Record<string, string> = { google_review: "Google review page", instagram: "Instagram page", facebook: "Facebook page", tiktok: "TikTok page", youtube: "YouTube page", website: "Restaurant website" };
 
 /** Top-of-funnel numbers that work without ordering switched on. */
 export function MenuReach({ restaurantId, days }: { restaurantId: string; days: number }) {
@@ -14,7 +14,7 @@ export function MenuReach({ restaurantId, days }: { restaurantId: string; days: 
   const kpis: [string, string, string][] = [
     ["Menu opens", String(d.opens), "QR scans that opened your menu"],
     ["Dish views", String(d.dishViews), "Times a guest opened a dish"],
-    ["Review & social taps", String(d.linkTaps), "Taps on your Google or Instagram link"],
+    ["Review & social taps", String(d.linkTaps), "Taps on your Google review and restaurant social links"],
     ["Reward codes claimed", `${d.codesClaimed} of ${d.codesIssued}`, "Claimed by guests / given by staff"],
   ];
   const peak = Math.max(1, ...d.daily.map((x) => x.count));

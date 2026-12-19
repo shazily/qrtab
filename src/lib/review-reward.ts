@@ -12,28 +12,29 @@ export const reviewRewardInput = z.object({
   maxPerDay: z.number().int().min(1).max(200),
 });
 export type ReviewRewardConfig = z.infer<typeof reviewRewardInput>;
-export const defaultReviewReward: ReviewRewardConfig = { enabled: false, channels: ["google"], itemId: null, codeMinutes: 15, maxPerDay: 20 };
+export const defaultReviewReward: ReviewRewardConfig = { enabled: false, channels: ["instagram"], itemId: null, codeMinutes: 15, maxPerDay: 20 };
 
 /** Stored settings are never trusted blindly: anything malformed falls back to "off". */
 export function readReviewReward(raw: unknown): ReviewRewardConfig {
   const parsed = reviewRewardInput.safeParse({ ...defaultReviewReward, ...(raw && typeof raw === "object" ? raw : {}) });
-  return parsed.success ? { ...parsed.data, channels: [...new Set(parsed.data.channels)] } : defaultReviewReward;
+  return parsed.success ? { ...parsed.data, channels: [...new Set(parsed.data.channels)].filter((c) => c !== "google") } : defaultReviewReward;
 }
 
 /** A channel only counts when the restaurant has a page for guests to post on. */
 export function usableChannels(config: ReviewRewardConfig, links: { google: boolean; instagram: boolean }): RewardChannel[] {
-  return config.channels.filter((c) => links[c]);
+  return config.channels.filter((c) => c !== "google" && links[c]);
 }
 
 /** Why guests cannot be offered the reward right now, or null when it is live. */
 export function rewardBlocker(config: ReviewRewardConfig, usable: RewardChannel[], itemActive: boolean): string | null {
   if (!config.enabled) return "Review rewards are switched off.";
   if (!config.itemId || !itemActive) return "Choose an available dish as the reward.";
-  if (!usable.length) return "Add your Google listing or Instagram link first.";
+  if (!usable.length) return "Add your Instagram link first.";
   return null;
 }
 
 export function issueBlocker(input: { config: ReviewRewardConfig; usable: RewardChannel[]; itemActive: boolean; channel: string; issuedToday: number }): string | null {
+  if (input.channel === "google") return "Google reviews cannot unlock rewards. Ask for an honest review without an incentive.";
   const off = rewardBlocker(input.config, input.usable, input.itemActive);
   if (off) return off;
   if (!input.usable.includes(input.channel as RewardChannel)) return "That channel is not part of this reward.";
@@ -65,7 +66,7 @@ export function uaeDayStart(now: Date): string {
   return new Date(Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate()) - 4 * 3600_000).toISOString();
 }
 
-export const LINK_REFS = ["google_review", "instagram"] as const;
+export const LINK_REFS = ["google_review", "instagram", "facebook", "tiktok", "youtube", "website"] as const;
 export const menuEventInput = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("qr_scan") }),
   z.object({ kind: z.literal("dish_view"), ref: z.string().uuid() }),
