@@ -8,13 +8,22 @@ export type GoogleSnapshot = { name: string; address: string; rating: number | n
 
 export const searchGoogleListings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { restaurantId: string; query: string }) => z.object({ restaurantId: z.string().uuid(), query: z.string().trim().min(3).max(200) }).parse(d))
+  .inputValidator((d: { restaurantId: string; query: string }) => z.object({ restaurantId: z.string().uuid(), query: z.string().trim().min(3).max(2048) }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: allowed } = await context.supabase.rpc("has_restaurant_role", { _uid: context.userId, _restaurant_id: data.restaurantId, _role: "manager" });
     if (!allowed) throw new Error("Only managers can search restaurant listings");
     const { googleRequest } = await import("./google-reviews.server");
-    const result = await googleRequest("/places/v1/places:searchText", "places.id,places.displayName,places.formattedAddress", { textQuery: data.query, pageSize: 5 });
-    return (result.places ?? []).map((p: { id: string; displayName?: { text: string }; formattedAddress?: string }) => ({ id: p.id, name: p.displayName?.text ?? "", address: p.formattedAddress ?? "" }));
+    const { resolveListingQuery } = await import("./google-listing.server");
+    const query = await resolveListingQuery(data.query);
+    const fields = "id,displayName,formattedAddress,googleMapsUri";
+    try {
+      const places = query.id
+        ? [await googleRequest(`/places/v1/places/${encodeURIComponent(query.id)}`, fields)]
+        : (await googleRequest("/places/v1/places:searchText", "places.id,places.displayName,places.formattedAddress,places.googleMapsUri", { textQuery: query.text, pageSize: 5 })).places ?? [];
+      return places.map((p: { id: string; displayName?: { text: string }; formattedAddress?: string }) => ({ id: p.id, name: p.displayName?.text ?? "", address: p.formattedAddress ?? "", url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.displayName?.text ?? "Restaurant")}&query_place_id=${encodeURIComponent(p.id)}` }));
+    } catch {
+      throw new Error("Google listings are unavailable right now. Please try again later; your saved listing has not changed.");
+    }
   });
 
 export const getCustomerVoice = createServerFn({ method: "POST" })

@@ -1,3 +1,8 @@
+# Google listing setup — focused update
+- [x] Hide technical identifiers; accept Maps links or restaurant name/city, confirm a listing and show a linked card. Keep existing saved identifiers and sync rules.
+- [x] Five link-resolution/safety tests and signed-in non-demo manager phone/desktop checks pass; 115 regression tests pass.
+- [ ] Live Google lookup, listing selection/save/reload and scheduled retrieval still require verification against Google; this turn checked invalid-link rejection, not a successful live lookup.
+
 # Rewards, clicks, Google syncing and thermal printing — finishing
 - [ ] Finish English/Arabic guest rewards and staff controls; verify on phone and desktop.
 - [ ] Count independent Google review taps and public restaurant social taps; verify saved counters.
