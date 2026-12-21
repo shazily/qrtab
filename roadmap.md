@@ -1,7 +1,12 @@
+# Google listing lookup fix
+- [x] Found and fixed the cause of "Google listings are unavailable right now": the app asked Google at an address with a duplicated path segment, so every listing search and rating snapshot failed.
+- [x] Verified end to end as the QA restaurant's manager: a pasted Maps link found the restaurant, the listing saved and survived reload, daily sync switched on, and a refresh returned its real rating (4.0 from 7,183 ratings). 116 regression tests pass; preview build OK.
+- [ ] First scheduled production run on the deployed origin after this publish remains unverified.
+
 # Google listing setup — focused update
 - [x] Hide technical identifiers; accept Maps links or restaurant name/city, confirm a listing and show a linked card. Keep existing saved identifiers and sync rules.
 - [x] Five link-resolution/safety tests and signed-in non-demo manager phone/desktop checks pass; 115 regression tests pass.
-- [ ] Live Google lookup, listing selection/save/reload and scheduled retrieval still require verification against Google; this turn checked invalid-link rejection, not a successful live lookup.
+- [x] Live Google lookup verified end to end on the non-demo QA restaurant: a pasted Maps link found "Ravi Restaurant Satwa", the listing saved and survived reload, and a refresh brought in its real rating.
 
 # Rewards, clicks, Google syncing and thermal printing — finishing
 - [ ] Finish English/Arabic guest rewards and staff controls; verify on phone and desktop.
@@ -50,7 +55,8 @@
 # Google reviews background sync
 - [x] Added opt-in daily Google snapshots, manager controls, shared atomic attempt claims and authenticated managed scheduling (five listings per 15-minute batch; each listing at most daily). Corrected the existing Places gateway path.
 - [x] Signed-in browser: non-demo QA no-listing controls disabled; existing linked listing sync toggle persists through reload and restored off. Unauthorized cron callback returns 401; zero browser errors; 69 tests pass and preview build OK.
-- [ ] Live Google retrieval and first scheduled production run remain unverified: Google calls cannot be tested in the sandbox; publish the new callback and validate on an authorized deployed origin.
+- [x] Live Google retrieval verified through the manager screen: the QA restaurant's snapshot now holds rating 4.0, 7,183 lifetime ratings and review snippets.
+- [ ] First scheduled production run on the deployed origin after this publish remains unverified.
 
 # Billing and fast ordering
 - [x] Verified non-demo public promotion creation, minimum spend, one-tap application, order readback and front-desk bill: AED 20 - AED 2 + AED 0.90 VAT = AED 18.90. Confirmed no rating after submission; paid closure unlocks feedback and its submission succeeds. Verified offer edit/reload/unpublish/delete; removed temporary public offer.
