@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { effectiveOrdering, requireOrdering } from "./ordering-mode";
+import { effectiveOrdering, requireOrdering, showOrderingRequest } from "./ordering-mode";
 
 test("free restaurants cannot enable ordering through the demo choice", () => {
   assert.equal(effectiveOrdering({ ordering_enabled: false, is_demo: false }, true), false);
@@ -16,4 +16,10 @@ test("demo starts view-only and requires explicit full-service entry", () => {
 });
 test("turning off the tenant capability blocks new ordering even in full demo mode", () => {
   assert.equal(effectiveOrdering({ ordering_enabled: false, is_demo: true }, true), false);
+});
+test("the request card shows only for real restaurants on the Digital Menu", () => {
+  assert.equal(showOrderingRequest({ ordering_enabled: false, is_demo: false }), true);
+  assert.equal(showOrderingRequest({ ordering_enabled: true, is_demo: false }), false);
+  assert.equal(showOrderingRequest({ ordering_enabled: false, is_demo: true }), false);
+  assert.equal(showOrderingRequest({ ordering_enabled: true, is_demo: true }), false);
 });

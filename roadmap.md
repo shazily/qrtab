@@ -148,3 +148,8 @@
 - [x] Food-focused dish photo search with "Show new photos" refresh and clear selected state; orange Save details.
 - [x] "Help me choose" popup configurable in Setup → Guest experience (auto-open, title, subtitle, questions); selected options now dark with a tick. Wizard rule tests pass.
 - [x] Verified non-demo photo finder/new results and web/uploaded photo reloads on guest cards and overlays; corrected overly restrictive search and skipped photo-page results. Verified saved wizard title/subtitle/questions and auto-open settings reach guests, then restored QA settings. Ran and saved AI dish writing. Added a live checkout drink suggestion, skipped remaining extras and read back order #3BE8FD awaiting staff approval (AED 32 + 5% VAT = AED 33.60). Typecheck and all 53 regression tests pass; preview build OK. Phone upload was simulated with the browser file picker, not physical phone hardware; not published.
+
+# Digital Menu default and table-ordering request
+- [x] New sign-ups are created with ordering off (explicit at sign-up, database default and insert guard); existing and demo restaurants untouched.
+- [x] Owner card "You're on Digital Menu." with "Request table ordering" on Setup & admin and Live orders; hidden for demo accounts and once ordering is on. Reuses upgrade_requests (no migration).
+- [x] Verified as a menu-only owner: card, request, confirmed state after reload, card on Live orders; test request and owner assignment removed.

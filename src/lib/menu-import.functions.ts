@@ -82,7 +82,8 @@ export const claimMenuImport = createServerFn({ method: "POST" })
     if (taken) slug = `${slug}-${crypto.randomUUID().slice(0, 5)}`;
     const tables = Math.max(1, Math.min(data.tableCount ?? 10, 20));
 
-    const { data: r, error: rErr } = await supabaseAdmin.from("restaurants").insert({ name, slug, plan: "free_trial", description: menu.cuisine.length ? menu.cuisine.join(" · ") : null }).select("id").single();
+    // Every sign-up starts on the Digital Menu; only TableQR turns ordering on.
+    const { data: r, error: rErr } = await supabaseAdmin.from("restaurants").insert({ name, slug, plan: "free_trial", ordering_enabled: false, description: menu.cuisine.length ? menu.cuisine.join(" · ") : null }).select("id").single();
     if (rErr) throw new Error("Could not create the restaurant.");
     const rid = r.id as string;
     try {

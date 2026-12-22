@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { ChefHat, ConciergeBell, Radio } from "lucide-react";
 import { StaffShell } from "@/components/StaffShell";
+import { OrderingModeSettings } from "@/components/OrderingModeSettings";
 import { Button } from "@/components/ui/button";
 import { getBranches, getFloor } from "@/lib/staff.functions";
 import type { Any } from "@/components/floor";
@@ -48,6 +49,7 @@ function LiveOrders() {
 
   return (
     <StaffShell title="Live orders" subtitle="Waiter and kitchen activity side by side" actions={picker}>
+      <OrderingModeSettings restaurantId={restaurantId} />
       {demoMode && (
         <div className="mb-4 flex items-center gap-3 border-b border-border pb-4" role="status">
           <span className="relative grid size-10 shrink-0 place-items-center text-status-ready-foreground">
