@@ -11,3 +11,8 @@ test("Google review link depends only on restaurant listing, not rating", () => 
   assert.equal(googleReviewUrl("ChIJ123"), "https://search.google.com/local/writereview?placeid=ChIJ123");
   assert.equal(googleReviewUrl(null), null);
 });
+test("URL-only Google listings open directly, without a broken placeid query", () => {
+  assert.equal(googleReviewUrl(null, "https://share.google/abc"), "https://share.google/abc");
+  assert.equal(googleReviewUrl("https://g.page/cafe", "https://share.google/abc"), "https://share.google/abc");
+  assert.equal(googleReviewUrl(null, "javascript:alert(1)"), null);
+});

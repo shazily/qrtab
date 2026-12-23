@@ -1,3 +1,9 @@
+# Forgiving Google listing connections
+- [x] Add one nullable Google URL column without changing existing Place IDs.
+- [x] Save safe Google Maps/Search/review/share links instantly, including pasted text and missing schemes; no external lookup required.
+- [x] Use a valid Place ID for review destinations, otherwise the saved Google URL; invalid edits preserve the saved listing.
+- [x] Verified isolated non-demo manager saves/reloads, invalid-edit preservation, guest URL-only review links and existing ID priority through unrelated saves. All 148 regression tests pass; preview build OK. Temporary restaurant removed after checks. Not published.
+
 # Google listing lookup fix
 - [x] Found and fixed the cause of "Google listings are unavailable right now": the app asked Google at an address with a duplicated path segment, so every listing search and rating snapshot failed.
 - [x] Verified end to end as the QA restaurant's manager: a pasted Maps link found the restaurant, the listing saved and survived reload, daily sync switched on, and a refresh returned its real rating (4.0 from 7,183 ratings). 116 regression tests pass; preview build OK.

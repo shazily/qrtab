@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { curateFeedback, type Feedback } from "./customer-feedback";
 import { googleSyncState } from "./google-sync";
+import { googleListingDestination, validGooglePlaceId } from "./google-listing";
 
 export type GoogleSnapshot = { name: string; address: string; rating: number | null; count: number; url: string; fetchedAt: string; reviews: Feedback[] };
 
@@ -37,7 +38,7 @@ export const getCustomerVoice = createServerFn({ method: "POST" })
     let ratingsQuery = supabase.from("order_ratings").select("id,rating,comment,created_at").eq("restaurant_id", data.restaurantId).gte("created_at", since).order("created_at", { ascending: false });
     if (data.branchId) ratingsQuery = ratingsQuery.eq("branch_id", data.branchId);
     const [ratings, restaurant, menu] = await Promise.all([
-      ratingsQuery, supabase.from("restaurants").select("google_place_id").eq("id", data.restaurantId).single(),
+      ratingsQuery, supabase.from("restaurants").select("google_place_id,google_listing_url").eq("id", data.restaurantId).single(),
       supabase.from("menu_items").select("name").eq("restaurant_id", data.restaurantId),
     ]);
     if (ratings.error) throw new Error(ratings.error.message);
@@ -46,7 +47,7 @@ export const getCustomerVoice = createServerFn({ method: "POST" })
     const placeId = restaurant.data.google_place_id;
     let google: GoogleSnapshot | null = null, googleError: string | null = null;
     let sync = googleSyncState(null);
-    if (placeId) {
+    if (placeId && validGooglePlaceId(placeId)) {
       const { readGoogleSync, syncGoogleSnapshot } = await import("./google-sync.server");
       const { data: cache, error } = await supabase.from("analytics_cache").select("payload").eq("restaurant_id", data.restaurantId).eq("cache_key", `google:${placeId}`).maybeSingle();
       if (error) throw new Error(error.message);
@@ -57,7 +58,7 @@ export const getCustomerVoice = createServerFn({ method: "POST" })
       googleError = sync.error;
     }
     const reviewSample = [...guest.filter((r) => r.text.trim()), ...(google?.reviews ?? []).filter((r) => r.text.trim())];
-    return { guest, google, googleError, sync, linked: Boolean(placeId), ...curateFeedback(reviewSample, (menu.data ?? []).map((i) => i.name)) };
+    return { guest, google, googleError, sync, linked: Boolean(googleListingDestination(placeId, restaurant.data.google_listing_url)), canSync: validGooglePlaceId(placeId), listingUrl: googleListingDestination(placeId, restaurant.data.google_listing_url), ...curateFeedback(reviewSample, (menu.data ?? []).map((i) => i.name)) };
   });
 export const setGoogleAutoSync = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -65,10 +66,10 @@ export const setGoogleAutoSync = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: allowed, error: roleError } = await context.supabase.rpc("has_restaurant_role", { _uid: context.userId, _restaurant_id: data.restaurantId, _role: "manager" });
     if (roleError || !allowed) throw new Error("Only managers can change Google syncing");
-    const { data: restaurant, error } = await context.supabase.from("restaurants").select("google_place_id").eq("id", data.restaurantId).single();
+    const { data: restaurant, error } = await context.supabase.from("restaurants").select("google_place_id,google_listing_url").eq("id", data.restaurantId).single();
     if (error) throw new Error(error.message);
     const placeId = restaurant.google_place_id;
-    if (!placeId) throw new Error("Select and save your Google listing first");
+    if (!placeId || !validGooglePlaceId(placeId)) throw new Error("Your Google link is connected. A Place ID is needed only for automatic rating updates.");
     const { readGoogleSync } = await import("./google-sync.server");
     const { googleSyncKey } = await import("./google-sync");
     for (let attempt = 0; attempt < 3; attempt++) {

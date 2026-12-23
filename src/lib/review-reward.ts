@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { googleListingDestination } from "./google-listing";
 
 export const REWARD_CHANNELS = ["google", "instagram"] as const;
 export type RewardChannel = (typeof REWARD_CHANNELS)[number];
@@ -79,7 +80,7 @@ export const guestCtxInput = z.object({ slug: z.string().min(1).max(160), branch
 export type GuestCtx = z.infer<typeof guestCtxInput>;
 
 /** Where a guest posts for each channel; null when the restaurant has not linked that page. */
-export function channelUrl(channel: RewardChannel, placeId: unknown, instagram: unknown): string | null {
-  if (channel === "google") return typeof placeId === "string" && placeId.trim() ? `https://search.google.com/local/writereview?placeid=${encodeURIComponent(placeId.trim())}` : null;
+export function channelUrl(channel: RewardChannel, placeId: unknown, instagram: unknown, listingUrl?: unknown): string | null {
+  if (channel === "google") return googleListingDestination(placeId, listingUrl);
   return typeof instagram === "string" && /^https:\/\//i.test(instagram.trim()) ? instagram.trim() : null;
 }

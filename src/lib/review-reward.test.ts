@@ -73,3 +73,8 @@ test("Google reviews stay independent of rewards even in old settings", () => {
   assert.deepEqual(usableChannels(on, { google: true, instagram: true }), ["instagram"]);
   assert.match(issueBlocker({ config: on, usable: ["google"], itemActive: true, channel: "google", issuedToday: 0 }) ?? "", /cannot unlock rewards/);
 });
+
+test("Google channel supports URL-only listings safely", () => {
+  assert.equal(channelUrl("google", null, null, "https://share.google/abc"), "https://share.google/abc");
+  assert.equal(channelUrl("google", "https://g.page/cafe", null), null);
+});

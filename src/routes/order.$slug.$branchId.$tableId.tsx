@@ -463,7 +463,7 @@ function OrderView() {
   if (state?.sessionClosed) return <div className="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-6 py-10">
     <h1 className="font-editorial text-3xl">Thank you for dining with us</h1>
     <p className="mt-2 text-sm text-muted-foreground">Your visit has ended. Scan the table QR again for a new visit.</p>
-    <RateVisit context={ctx} placeId={data.restaurant.google_place_id} onGoogle={() => reach({ kind: "link_click", ref: "google_review" })} language={language} />
+    <RateVisit context={ctx} placeId={data.restaurant.google_place_id} listingUrl={data.restaurant.google_listing_url} onGoogle={() => reach({ kind: "link_click", ref: "google_review" })} language={language} />
     <RestaurantCredit />
   </div>;
 
@@ -510,7 +510,7 @@ function OrderView() {
       <div className="mx-auto max-w-5xl">
         {!data.isDemo && <div className="flex justify-end px-4 pt-2"><Button variant="ghost" size="sm" onClick={() => setLanguage(language === "en" ? "ar" : "en")}>{language === "en" ? "العربية" : "English"}</Button></div>}
         <GuestReward ctx={guestCtx} tableNumber={String(data.table.table_number)} onLink={reach} language={language} />
-        {data.restaurant.google_place_id && <div className="px-4"><GoogleReviewLink placeId={data.restaurant.google_place_id} onGoogle={() => reach({ kind: "link_click", ref: "google_review" })} language={language} /></div>}
+        {googleReviewUrl(data.restaurant.google_place_id, data.restaurant.google_listing_url) && <div className="px-4"><GoogleReviewLink placeId={data.restaurant.google_place_id} listingUrl={data.restaurant.google_listing_url} onGoogle={() => reach({ kind: "link_click", ref: "google_review" })} language={language} /></div>}
         {/* categories */}
         <div className="sticky top-0 z-20 px-4 bg-background">
           <MenuNavigator categories={visibleCategories} active={currentCategory} onCategory={(id) => { setActiveCategory(id); setMenuSearch(""); }} search={menuSearch} onSearch={setMenuSearch} count={listItems.length} filterCount={tastes.length + (period === "all" ? 0 : 1)} filters={<div className="space-y-4"><div><h3 className="mb-2 text-sm font-semibold">Meal time</h3><div className="grid grid-cols-2 gap-2">{PERIODS.map((p) => <Button key={p.id} variant={period === p.id ? "default" : "outline"} aria-pressed={period === p.id} onClick={() => setPeriod(p.id)}>{p.label}</Button>)}</div></div><div><h3 className="mb-2 text-sm font-semibold">Tastes</h3><div className="grid grid-cols-2 gap-2">{TASTES.map((t) => <Button key={t.id} variant={tastes.includes(t.id) ? "default" : "outline"} aria-pressed={tastes.includes(t.id)} className="h-auto min-h-10 whitespace-normal text-xs" onClick={() => setTastes((v) => v.includes(t.id) ? v.filter((x) => x !== t.id) : [...v, t.id])}>{t.label}</Button>)}</div></div><Button variant="ghost" className="w-full" onClick={() => { setTastes([]); setPeriod("all"); }}>Reset filters</Button></div>} />
@@ -1341,8 +1341,8 @@ function CenterMessage({ children }: { children: React.ReactNode }) {
   );
 }
 
-function GoogleReviewLink({ placeId, onGoogle, language = "en" }: { placeId: unknown; onGoogle: () => void; language?: OrderingLanguage }) {
-  const url = googleReviewUrl(placeId);
+function GoogleReviewLink({ placeId, listingUrl, onGoogle, language = "en" }: { placeId: unknown; listingUrl?: unknown; onGoogle: () => void; language?: OrderingLanguage }) {
+  const url = googleReviewUrl(placeId, listingUrl);
   return url ? <Button asChild variant="outline" className="mt-4 h-11 w-full"><a href={url} onClick={onGoogle} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 size-4" />{language === "ar" ? "اترك تقييماً على Google" : "Leave a Google review"}</a></Button> : null;
 }
 
@@ -1358,11 +1358,11 @@ function WifiDetails({ restaurant, onGoogle }: { restaurant: Any; onGoogle: () =
         {copyError && <p role="status" className="mt-2 text-sm">{copyError}</p>}
       </> : <p className="text-sm">Ask your waiter for today’s WiFi details.</p>}
     </div>
-    <GoogleReviewLink placeId={restaurant.google_place_id} onGoogle={onGoogle} />
+    <GoogleReviewLink placeId={restaurant.google_place_id} listingUrl={restaurant.google_listing_url} onGoogle={onGoogle} />
   </div>;
 }
 
-function RateVisit({ context, placeId, onGoogle, language }: { onGoogle: () => void; language: OrderingLanguage; context: { slug: string; branchId: string; tableId: string; token: string; sessionToken: string; visitId: string }; placeId: unknown }) {
+function RateVisit({ context, placeId, listingUrl, onGoogle, language }: { onGoogle: () => void; language: OrderingLanguage; context: { slug: string; branchId: string; tableId: string; token: string; sessionToken: string; visitId: string }; placeId: unknown; listingUrl?: unknown }) {
   const rate = useServerFn(rateVisit);
   const [stars, setStars] = useState(0);
   const [comment, setComment] = useState("");
@@ -1381,6 +1381,6 @@ function RateVisit({ context, placeId, onGoogle, language }: { onGoogle: () => v
       {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
       <Button className="mt-4 h-12 w-full" disabled={!stars || busy} onClick={async () => { setBusy(true); setError(""); try { await rate({ data: { ...context, rating: stars, ...(comment ? { comment } : {}) } }); setSent(true); } catch(e) { setError((e as Error).message); } finally { setBusy(false); } }}>{busy ? "Sending…" : "Send feedback"}</Button>
     </>}
-    <GoogleReviewLink placeId={placeId} onGoogle={onGoogle} language={language} />
+    <GoogleReviewLink placeId={placeId} listingUrl={listingUrl} onGoogle={onGoogle} language={language} />
   </section>;
 }

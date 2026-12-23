@@ -1,0 +1,1 @@
+ALTER TABLE public.restaurants ADD COLUMN google_listing_url text;

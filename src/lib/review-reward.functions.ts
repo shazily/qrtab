@@ -18,10 +18,10 @@ async function requireStaff(db: Db, userId: string, restaurantId: string) {
 
 /** Everything the reward rules need, read as the signed-in staff member. */
 async function loadReward(db: Db, restaurantId: string) {
-  const { data: r, error } = await db.from("restaurants").select("review_reward, google_place_id, social_links").eq("id", restaurantId).maybeSingle();
+  const { data: r, error } = await db.from("restaurants").select("review_reward, google_place_id, google_listing_url, social_links").eq("id", restaurantId).maybeSingle();
   if (error || !r) throw new Error("Could not load the review reward");
   const config = readReviewReward(r.review_reward);
-  const urls = { google: channelUrl("google", r.google_place_id, null), instagram: channelUrl("instagram", null, r.social_links?.["Instagram"]) };
+  const urls = { google: channelUrl("google", r.google_place_id, null, r.google_listing_url), instagram: channelUrl("instagram", null, r.social_links?.["Instagram"]) };
   const links = { google: !!urls.google, instagram: !!urls.instagram };
   let item: { id: string; name: string } | null = null;
   if (config.itemId) {

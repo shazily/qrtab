@@ -1327,6 +1327,7 @@ export type Database = {
           default_prep_minutes: number
           description: string | null
           dessert_nudge_threshold: number
+          google_listing_url: string | null
           google_place_id: string | null
           guest_status_message: string | null
           guest_wizard: NonNullable<Json>
@@ -1356,6 +1357,7 @@ export type Database = {
           default_prep_minutes?: number
           description?: string | null
           dessert_nudge_threshold?: number
+          google_listing_url?: string | null
           google_place_id?: string | null
           guest_status_message?: string | null
           guest_wizard?: NonNullable<Json>
@@ -1384,6 +1386,7 @@ export type Database = {
           default_prep_minutes?: number
           description?: string | null
           dessert_nudge_threshold?: number
+          google_listing_url?: string | null
           google_place_id?: string | null
           guest_status_message?: string | null
           guest_wizard?: NonNullable<Json>

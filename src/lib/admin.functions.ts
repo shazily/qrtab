@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { normalizeSocialLinks } from "./customer-feedback";
 import { z } from "zod";
+import { googleListingPatch } from "./google-listing";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function requireManager(supabase: any, userId: string, restaurantId: string) {
@@ -131,8 +132,9 @@ export const updateBranding = createServerFn({ method: "POST" })
       logoUrl?: string;
       socialLinks?: Record<string, string>;
       googlePlaceId?: string;
+      googleListingInput?: string;
     }) => {
-      const fields = z.object({ restaurantId: z.string().uuid(), name: z.string().trim().min(1).max(200), description: z.string().max(4000).optional(), primaryColor: z.string(), accentColor: z.string(), logoUrl: z.string().optional(), socialLinks: z.record(z.string().max(2000)).optional(), googlePlaceId: z.string().trim().max(255).regex(/^[A-Za-z0-9_-]*$/).optional() }).parse(d);
+      const fields = z.object({ restaurantId: z.string().uuid(), name: z.string().trim().min(1).max(200), description: z.string().max(4000).optional(), primaryColor: z.string(), accentColor: z.string(), logoUrl: z.string().optional(), socialLinks: z.record(z.string().max(2000)).optional(), googlePlaceId: z.string().optional(), googleListingInput: z.string().optional() }).parse(d);
       return { ...fields, ...(fields.socialLinks ? { socialLinks: normalizeSocialLinks(fields.socialLinks) } : {}) };
     },
   )
@@ -148,7 +150,7 @@ export const updateBranding = createServerFn({ method: "POST" })
         accent_color: data.accentColor,
         logo_url: data.logoUrl || null,
         ...(data.socialLinks ? { social_links: data.socialLinks } : {}),
-        ...(data.googlePlaceId !== undefined ? { google_place_id: data.googlePlaceId || null } : {}),
+        ...(data.googleListingInput !== undefined ? googleListingPatch(data.googleListingInput) : data.googlePlaceId !== undefined ? googleListingPatch(data.googlePlaceId) : {}),
       })
       .eq("id", data.restaurantId);
     if (error) throw error;

@@ -204,7 +204,8 @@ function BrandingTab({
   const [accent, setAccent] = useState(restaurant.accent_color ?? "#B7862E");
   const [logoUrl, setLogoUrl] = useState(restaurant.logo_url ?? "");
   const [socialLinks, setSocialLinks] = useState<Record<string, string>>(restaurant.social_links ?? {});
-  const [googlePlaceId, setGooglePlaceId] = useState(restaurant.google_place_id ?? "");
+  const [googleListingInput, setGoogleListingInput] = useState(restaurant.google_listing_url || restaurant.google_place_id || "");
+  const [googleListingChanged, setGoogleListingChanged] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent) {
@@ -213,7 +214,7 @@ function BrandingTab({
     setError(null);
     try {
       await save({
-        data: { restaurantId, name, description, primaryColor: primary, accentColor: accent, logoUrl, socialLinks, googlePlaceId },
+        data: { restaurantId, name, description, primaryColor: primary, accentColor: accent, logoUrl, socialLinks, ...(googleListingChanged ? { googleListingInput } : {}) },
       });
       onSaved();
     } catch (err) {
@@ -253,7 +254,7 @@ function BrandingTab({
               </div>
             </Field>
           </div>
-          <RestaurantLinks restaurantId={restaurantId} links={socialLinks} onLinks={setSocialLinks} placeId={googlePlaceId} onPlaceId={setGooglePlaceId} />
+          <RestaurantLinks links={socialLinks} onLinks={setSocialLinks} placeId={restaurant.google_place_id ?? ""} listingUrl={restaurant.google_listing_url ?? ""} listingInput={googleListingInput} onListingInput={v => { setGoogleListingInput(v); setGoogleListingChanged(true); }} />
           <Button disabled={busy}>
             {busy ? "Saving…" : "Save branding"}
           </Button>
