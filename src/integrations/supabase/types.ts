@@ -573,6 +573,7 @@ export type Database = {
           image_url: string | null
           ingredients: string | null
           is_active: boolean
+          is_available: boolean
           is_popular: boolean
           is_spicy: boolean
           is_veg: boolean
@@ -597,6 +598,7 @@ export type Database = {
           image_url?: string | null
           ingredients?: string | null
           is_active?: boolean
+          is_available?: boolean
           is_popular?: boolean
           is_spicy?: boolean
           is_veg?: boolean
@@ -620,6 +622,7 @@ export type Database = {
           image_url?: string | null
           ingredients?: string | null
           is_active?: boolean
+          is_available?: boolean
           is_popular?: boolean
           is_spicy?: boolean
           is_veg?: boolean

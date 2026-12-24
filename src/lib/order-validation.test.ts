@@ -7,6 +7,8 @@ const item = { id: "0a1a3e1d-b690-43ee-9d47-72ed801a70d4", restaurant_id: restau
 test("unavailable dishes cannot be ordered", () => {
   assert.throws(() => validateOrderSelection(restaurantId, { ...item, is_active: false }), /Item not available/);
   assert.doesNotThrow(() => validateOrderSelection(restaurantId, item));
+  assert.throws(() => validateOrderSelection(restaurantId, { ...item, is_available: false }), /currently unavailable/);
+  assert.doesNotThrow(() => validateOrderSelection(restaurantId, { ...item, is_available: true }));
 });
 test("dish and variant must belong to the same restaurant and dish", () => {
   assert.throws(() => validateOrderSelection("other", item), /Item not available/);

@@ -55,6 +55,9 @@ function RestaurantHome() {
     queryKey: ["restaurant-home", slug],
     queryFn: () => load({ data: { slug } }),
     retry: false,
+    // Keeps sold-out badges current while a guest browses.
+    refetchInterval: 30000,
+    refetchOnWindowFocus: true,
   });
 
   const data = q.data as Any;
@@ -110,7 +113,7 @@ function RestaurantHome() {
             <section key={category.id} aria-label={category.name} className="min-w-0 break-inside-avoid py-3">
               <div className="mb-1 flex min-h-16 items-center justify-between gap-3 border-b border-border pb-2"><div className="min-w-0"><p className="mb-2 text-xs text-muted-foreground">Browse · Order · Enjoy</p><h2 className="font-editorial text-3xl">{category.name}</h2><p className="mt-1 text-xs text-muted-foreground">{listItems.filter((i) => i.category_id === category.id).length} dishes</p></div><CategoryPhotos name={category.name} urls={category.image_urls} /></div>
               <div className="grid gap-x-8 md:grid-cols-2">{listItems.filter((i) => i.category_id === category.id).map((i) => (
-                <div key={i.id} className="flex items-start gap-3 border-b border-border py-2.5 last:border-0">
+                <div key={i.id} className={`flex items-start gap-3 border-b border-border py-2.5 last:border-0 ${i.is_available === false ? "opacity-60" : ""}`}>
                   <Button variant="ghost" type="button" onClick={() => setDetail(i)} className="h-auto min-w-0 flex-1 justify-start whitespace-normal p-0 text-left hover:bg-transparent" aria-label={`View ${i.name} details`}>{i.image_url && <img src={i.image_url} alt={i.name} className="size-16 shrink-0 rounded-md object-cover" loading="lazy" />}<span className="min-w-0"><span className="block text-sm font-medium">{i.name}</span>{menuDishNotes(i.notes) && <span className="mt-1 line-clamp-2 block text-xs text-muted-foreground">{menuDishNotes(i.notes)}</span>}<DishBadges item={i} className="mt-1.5" /></span></Button>
                   <span className="shrink-0 text-sm font-semibold">{priceLabel(i)}</span>
                 </div>

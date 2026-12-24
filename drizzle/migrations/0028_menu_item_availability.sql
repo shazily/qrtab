@@ -1,0 +1,2 @@
+ALTER TABLE public.menu_items ADD COLUMN is_available boolean NOT NULL DEFAULT true;
+COMMENT ON COLUMN public.menu_items.is_available IS 'Live stock status: false = temporarily sold out (still shown on menus). is_active remains the archive/hidden flag.';

@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { cleanAllergens } from "./allergens";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -148,6 +149,26 @@ export const deleteItem = createServerFn({ method: "POST" })
       .eq("restaurant_id", data.restaurantId);
     if (error) throw error;
     return { ok: true };
+  });
+
+/** One-tap stock status. Separate from hiding: a sold-out dish stays on the menu, marked unavailable. */
+export const setItemAvailability = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ restaurantId: z.string().uuid(), id: z.string().uuid(), available: z.boolean() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireManager(supabase, userId, data.restaurantId);
+    const { data: row, error } = await supabase
+      .from("menu_items")
+      .update({ is_available: data.available })
+      .eq("id", data.id)
+      .eq("restaurant_id", data.restaurantId)
+      .eq("is_active", true)
+      .select("name, is_available")
+      .maybeSingle();
+    if (error) throw error;
+    if (!row) throw new Error("Dish not found on this restaurant's menu");
+    return { name: row.name as string, available: row.is_available === true };
   });
 
 export const saveVariant = createServerFn({ method: "POST" })

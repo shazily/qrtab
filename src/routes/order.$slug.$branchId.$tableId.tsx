@@ -154,7 +154,8 @@ function OrderView() {
     queryFn: () => loadContext({ data: { ...entryCtx, sessionToken: sessionRef.current } }),
     enabled: !!visitId,
     staleTime: 0,
-    refetchInterval: 60000,
+    // Short enough that a dish marked sold out by staff shows up while the guest browses.
+    refetchInterval: 20000,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
     retry: false,
@@ -447,6 +448,7 @@ function OrderView() {
 
   function onAddTap(item: Any) {
     if (!effectiveOrdering) { setDishDetail(item); return; }
+    if (item.is_available === false) { setError(`${item.name} is currently unavailable`); return; }
     const vs = variantsOf(item.id);
     if (vs.length) setVariantFor(item);
     else void addItem(item);
@@ -532,7 +534,9 @@ function OrderView() {
                       </button>
                       <div className="flex items-center justify-between px-3 pb-3 pt-2">
                         <span className="text-sm font-semibold text-primary">{priceLabel(i)}</span>
-                        {effectiveOrdering && <Button size="icon" onClick={() => onAddTap(i)} className="size-9 rounded-full" aria-label={`Add ${i.name}`}><Plus /></Button>}
+                        {effectiveOrdering && (i.is_available === false
+                          ? <span className="text-[11px] font-semibold text-muted-foreground">Currently unavailable</span>
+                          : <Button size="icon" onClick={() => onAddTap(i)} className="size-9 rounded-full" aria-label={`Add ${i.name}`}><Plus /></Button>)}
                       </div>
                     </div>
                   );
@@ -642,7 +646,7 @@ function OrderView() {
                 <div className="flex items-center gap-2">
                   <Button type="button" variant="outline" size="icon" aria-label={`Remove one ${l.item_name}`} disabled={sendMutation.isPending} className="size-11 rounded-full" onClick={() => changeQuantity(l, -1)}>–</Button>
                   <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-primary text-lg font-bold tabular-nums text-primary-foreground">{l.quantity}</span>
-                  <Button type="button" size="icon" aria-label={`Add one ${l.item_name}`} disabled={sendMutation.isPending} className="size-11 rounded-full" style={{ backgroundColor: accent }} onClick={() => changeQuantity(l, 1)}><Plus className="h-4 w-4" /></Button>
+                  <Button type="button" size="icon" aria-label={`Add one ${l.item_name}`} disabled={sendMutation.isPending || items.find((i) => i.id === l.menu_item_id)?.is_available === false} className="size-11 rounded-full" style={{ backgroundColor: accent }} onClick={() => changeQuantity(l, 1)}><Plus className="h-4 w-4" /></Button>
                 </div>
               </div>
             ))}
@@ -721,14 +725,16 @@ function OrderView() {
                 {effectiveOrdering && <Button
                   type="button"
                   className="mt-5 h-12 w-full rounded-xl text-sm"
-                  style={{ backgroundColor: primary }}
+                  style={dishDetail.is_available === false ? undefined : { backgroundColor: primary }}
+                  variant={dishDetail.is_available === false ? "secondary" : "default"}
+                  disabled={dishDetail.is_available === false}
                   onClick={() => {
                     const item = dishDetail;
                     setDishDetail(null);
                     onAddTap(item);
                   }}
                 >
-                  Add to my order
+                  {dishDetail.is_available === false ? "Currently unavailable" : "Add to my order"}
                 </Button>}
               </div>
             );
@@ -898,7 +904,13 @@ function ItemRow({
 }) {
   const notes = menuDishNotes(item.notes);
   const img = photo ?? item.image_url ?? null;
-  const stepper = (
+  const soldOut = item.is_available === false;
+  const stepper = soldOut && inCart === 0 ? (
+    <button type="button" disabled aria-label={`${item.name} is currently unavailable`}
+      className="h-9 whitespace-nowrap rounded-full border border-border bg-background px-3 text-[11px] font-semibold text-muted-foreground shadow-sm">
+      Currently unavailable
+    </button>
+  ) : (
     <div
       className={`flex h-11 items-center overflow-hidden rounded-full shadow-md transition-[width,background-color] duration-200 ease-out ${inCart > 0 ? "w-[7.5rem] bg-primary" : "w-11 bg-primary"}`}
       role="group"
@@ -913,7 +925,7 @@ function ItemRow({
       {inCart > 0 && (
         <span key={inCart} className="flex-1 text-center text-lg font-bold tabular-nums text-primary-foreground animate-in zoom-in-75 duration-150">{inCart}</span>
       )}
-      <button type="button" disabled={busy} onClick={(e) => { e.stopPropagation(); onAdd(); }} aria-label={`Add ${item.name}`}
+      <button type="button" disabled={busy || soldOut} onClick={(e) => { e.stopPropagation(); onAdd(); }} aria-label={soldOut ? `${item.name} is currently unavailable` : `Add ${item.name}`}
         className="grid size-11 shrink-0 place-items-center text-primary-foreground active:scale-90 transition-transform touch-manipulation disabled:opacity-50">
         <Plus className="size-5" strokeWidth={2.5} />
       </button>
@@ -922,17 +934,17 @@ function ItemRow({
   return (
     <div className={`grid ${img || ordering ? "grid-cols-[minmax(0,1fr)_auto]" : "grid-cols-1"} gap-4 border-b border-border py-4 last:border-b-0`}>
       <div className="flex min-w-0 flex-col gap-2">
-        <button type="button" onClick={onView} className="min-w-0 text-left" aria-label={`View ${item.name} details`}>
+        <button type="button" onClick={onView} className={`min-w-0 text-left ${soldOut ? "opacity-60" : ""}`} aria-label={`View ${item.name} details`}>
           <span className="block font-editorial text-lg leading-snug tracking-tight text-foreground">{item.name}</span>
           {notes && <span className="mt-1 line-clamp-2 block text-sm leading-5 text-muted-foreground">{notes}</span>}
         </button>
         <DishBadges item={item} />
         <span className="mt-auto pt-1 text-base font-semibold tabular-nums text-foreground">{priceLabel}</span>
       </div>
-      {(img || ordering) && <div className={`relative shrink-0 ${img ? "size-28" : "w-11 self-end"}`}>
+      {(img || ordering) && <div className={`relative shrink-0 ${img ? "size-28" : soldOut && inCart === 0 ? "self-end" : "w-11 self-end"}`}>
         {img && (
           <button type="button" onClick={onView} className="block size-full overflow-hidden rounded-2xl" aria-label={`View ${item.name} photo and details`}>
-            <DishPhoto src={img} name={item.name} className="size-full" />
+            <DishPhoto src={img} name={item.name} className={`size-full ${soldOut ? "opacity-60 grayscale" : ""}`} />
           </button>
         )}
         {ordering && <div className={img ? "absolute -bottom-2 right-1.5" : "flex justify-end"}>{stepper}</div>}

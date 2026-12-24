@@ -317,11 +317,11 @@ function Waiter() {
               <div key={item.id} className="flex items-center gap-3 rounded-lg border border-border px-3 py-2">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold">{item.name}</p>
-                  <p className="text-xs text-muted-foreground">{money(Number(item.base_price))}</p>
+                  <p className="text-xs text-muted-foreground">{money(Number(item.base_price))}{item.is_available === false ? " · Sold out" : ""}</p>
                 </div>
                 <Button size="icon" variant="outline" className="h-12 w-12 touch-manipulation select-none text-xl" aria-label={`Remove ${item.name}`} onClick={() => setLines({ ...lines, [item.id]: Math.max(0, (lines[item.id] ?? 0) - 1) })}>−</Button>
                 <span className="w-8 text-center text-base font-bold">{lines[item.id] ?? 0}</span>
-                <Button size="icon" className="h-12 w-12 touch-manipulation select-none" aria-label={`Add ${item.name}`} onClick={() => setLines({ ...lines, [item.id]: (lines[item.id] ?? 0) + 1 })}><Plus /></Button>
+                <Button size="icon" className="h-12 w-12 touch-manipulation select-none" aria-label={`Add ${item.name}`} disabled={item.is_available === false} onClick={() => setLines({ ...lines, [item.id]: (lines[item.id] ?? 0) + 1 })}><Plus /></Button>
               </div>
             ))}
           </div>

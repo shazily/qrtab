@@ -2,6 +2,7 @@ import { ALLERGENS, cleanAllergens } from "@/lib/allergens";
 import { listStaffAccounts, createStaffLogin, addStaffRole, removeStaffRole, ALL_ROLES, type StaffRole } from "@/lib/roles.functions";
 import { enrichDish } from "@/lib/dish-enrich.functions";
 import { mergeEnrichment } from "@/lib/dish-enrich";
+import { StockSwitch } from "@/components/StockAvailability";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -568,8 +569,8 @@ function MenuTab({
             const open = openItem === i.id;
             return (
               <div key={i.id} className="rounded-xl border border-slate-200">
-                <div className="flex items-center gap-3 px-3 py-2">
-                  <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
+                  <div className="min-w-0 flex-1 basis-40">
                     <p className="truncate text-sm font-medium">
                       {i.name} {!i.is_active && <span className="text-xs text-slate-400">(hidden)</span>}
                     </p>
@@ -579,6 +580,7 @@ function MenuTab({
                       {vs.length ? ` · ${vs.length} variants` : ""}
                     </p>
                   </div>
+                  {i.is_active && <StockSwitch restaurantId={restaurantId} item={i} />}
                   <button className="text-xs text-indigo-700" onClick={() => setOpenItem(open ? null : i.id)}>
                     Variants
                   </button>

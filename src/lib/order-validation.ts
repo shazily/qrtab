@@ -15,11 +15,12 @@ export const staffOrderSchema = z.object({
 
 export function validateOrderSelection(
   restaurantId: string,
-  item: { id: string; restaurant_id: string; is_active: boolean } | null | undefined,
+  item: { id: string; restaurant_id: string; is_active: boolean; is_available?: boolean | null } | null | undefined,
   variantId?: string | null,
   variant?: { id: string; restaurant_id: string; menu_item_id: string } | null,
 ) {
   if (!item || item.restaurant_id !== restaurantId || !item.is_active) throw new Error("Item not available");
+  if (item.is_available === false) throw new Error("This dish is currently unavailable");
   if (variantId && (!variant || variant.id !== variantId || variant.menu_item_id !== item.id || variant.restaurant_id !== restaurantId)) {
     throw new Error("This option is not available for this dish");
   }
