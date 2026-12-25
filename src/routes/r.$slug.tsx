@@ -1,43 +1,78 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { Button } from "@/components/ui/button";
 import { MenuSwipePanel } from "@/components/MenuSwipePanel";
 import { getRestaurantHome } from "@/lib/public.functions";
 import { RestaurantCredit } from "@/components/PublicChrome";
 import { SOCIAL_PLATFORMS } from "@/lib/customer-feedback";
 import { CategoryPhotos } from "@/components/CategoryPhotos";
-import { TransitionLoading } from "@/components/TransitionLoading";
 import { money } from "@/lib/money";
 import { MenuNavigator } from "@/components/MenuNavigator";
 import { matchesMenuSearch, populatedCategories, menuDishNotes, MENU_PRICE_NOTICE } from "@/lib/menu-browsing";
 import { recordPublicSocialClick } from "@/lib/menu-click.functions";
 import type { SocialPlatform } from "@/lib/menu-click";
 import { DishBadges } from "@/components/DishBadges";
+import { dishDescription, menuJsonLdScript, restaurantPageUrl } from "@/lib/menu-json-ld";
 
 export const Route = createFileRoute("/r/$slug")({
-  ssr: false,
-  head: ({ params }) => {
-    const name = String(params["slug"] ?? "")
-      .split("-")
-      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-      .join(" ");
-    const title = `${name} — menu, dishes and prices`;
-    const description = `Browse the full ${name} menu with prices before you visit. Scan the QR code at your table to order.`;
+  // Rendered on the server so search engines and AI assistants read the whole menu without running scripts.
+  loader: async ({ params }) => {
+    const home = await getRestaurantHome({ data: { slug: params.slug } });
+    if (!home) throw notFound();
+    return home;
+  },
+  head: ({ loaderData, params }) => {
+    if (!loaderData) return { meta: [{ title: "Restaurant menu · TableQR" }, { name: "robots", content: "noindex, nofollow" }] };
+    const { restaurant } = loaderData;
+    const title = `${restaurant.name} — menu, dishes and prices`;
+    const description = restaurant.description?.trim() || `Browse the full ${restaurant.name} menu with dishes, prices and what is in stock today.`;
+    const logo = restaurant.logo_url?.startsWith("https://") ? restaurant.logo_url : null;
     return {
       meta: [
         { title },
         { name: "description", content: description },
+        { name: "robots", content: restaurant.is_demo ? "noindex, nofollow" : "index, follow" },
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },
+        { property: "og:url", content: restaurantPageUrl(params.slug) },
         { name: "twitter:card", content: "summary_large_image" },
+        ...(logo ? [{ property: "og:image", content: logo }, { name: "twitter:image", content: logo }] : []),
       ],
+      links: [{ rel: "canonical", href: restaurantPageUrl(params.slug) }],
+      scripts: [{ type: "application/ld+json", children: menuJsonLdScript(loaderData) }],
     };
   },
   component: RestaurantHome,
+  notFoundComponent: RestaurantMissing,
+  errorComponent: RestaurantError,
 });
+
+function RestaurantMissing() {
+  return (
+    <div className="grid min-h-screen place-items-center bg-background px-6 text-center text-foreground">
+      <div>
+        <h1 className="font-editorial text-2xl">We couldn&apos;t find that restaurant</h1>
+        <p className="mt-2 text-sm opacity-70">Check the link, or scan the QR code on your table.</p>
+      </div>
+    </div>
+  );
+}
+
+function RestaurantError({ reset }: ErrorComponentProps) {
+  const router = useRouter();
+  return (
+    <div className="grid min-h-screen place-items-center bg-background px-6 text-center text-foreground">
+      <div>
+        <h1 className="font-editorial text-2xl">The menu didn&apos;t load</h1>
+        <p className="mt-2 text-sm opacity-70">Please try again in a moment.</p>
+        <Button className="mt-4" onClick={() => { void router.invalidate(); reset(); }}>Try again</Button>
+      </div>
+    </div>
+  );
+}
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Any = any;
@@ -51,9 +86,12 @@ function RestaurantHome() {
   const [search, setSearch] = useState("");
   const [detail, setDetail] = useState<Any>(null);
 
+  const initial = Route.useLoaderData();
   const q = useQuery({
     queryKey: ["restaurant-home", slug],
     queryFn: () => load({ data: { slug } }),
+    // The server already rendered this menu, so the page opens without a loading screen.
+    initialData: initial,
     retry: false,
     // Keeps sold-out badges current while a guest browses.
     refetchInterval: 30000,
@@ -62,10 +100,6 @@ function RestaurantHome() {
 
   const data = q.data as Any;
   const restaurant = data?.restaurant;
-  const restaurantName: string | undefined = restaurant?.name;
-  useEffect(() => {
-    if (restaurantName) document.title = `${restaurantName} — menu, dishes and prices`;
-  }, [restaurantName]);
   const categories: Any[] = data?.categories ?? [];
   const items: Any[] = data?.items ?? [];
   const variants: Any[] = data?.variants ?? [];
@@ -84,19 +118,7 @@ function RestaurantHome() {
     return `from ${money(min)}`;
   }
 
-  if (q.isLoading) {
-    return <TransitionLoading detail="Fetching the restaurant menu" />;
-  }
-  if (q.isError || !restaurant) {
-    return (
-      <div className="grid min-h-screen place-items-center bg-background px-6 text-center text-foreground">
-        <div>
-          <h1 className="font-editorial text-2xl">We couldn&apos;t find that restaurant</h1>
-          <p className="mt-2 text-sm opacity-70">Check the link, or scan the QR code on your table.</p>
-        </div>
-      </div>
-    );
-  }
+  if (!restaurant) return <RestaurantMissing />;
 
   return (
     <div className="guest-menu min-h-screen bg-background text-foreground" style={{ "--restaurant-primary": restaurant.primary_color, "--restaurant-accent": restaurant.accent_color } as CSSProperties}>
@@ -109,12 +131,14 @@ function RestaurantHome() {
       <main className="mx-auto max-w-5xl px-4 pb-12">
         <MenuNavigator categories={menuCategories} active={currentCategory} onCategory={(id) => { setActive(id); setSearch(""); }} search={search} onSearch={setSearch} count={listItems.length} />
         <MenuSwipePanel categories={menuCategories} active={currentCategory} onCategory={setActive} search={search}>
-          {sections.map((category) => (
-            <section key={category.id} aria-label={category.name} className="min-w-0 break-inside-avoid py-3">
+          {menuCategories.map((category) => (
+            <section key={category.id} aria-label={category.name} hidden={!sections.includes(category)} className="min-w-0 break-inside-avoid py-3">
               <div className="mb-1 flex min-h-16 items-center justify-between gap-3 border-b border-border pb-2"><div className="min-w-0"><p className="mb-2 text-xs text-muted-foreground">Browse · Order · Enjoy</p><h2 className="font-editorial text-3xl">{category.name}</h2><p className="mt-1 text-xs text-muted-foreground">{listItems.filter((i) => i.category_id === category.id).length} dishes</p></div><CategoryPhotos name={category.name} urls={category.image_urls} /></div>
-              <div className="grid gap-x-8 md:grid-cols-2">{listItems.filter((i) => i.category_id === category.id).map((i) => (
-                <div key={i.id} className={`flex items-start gap-3 border-b border-border py-2.5 last:border-0 ${i.is_available === false ? "opacity-60" : ""}`}>
+              <div className="grid gap-x-8 md:grid-cols-2">{items.filter((i) => i.category_id === category.id).map((i) => (
+                <div key={i.id} hidden={!listItems.includes(i)} className={`flex items-start gap-3 border-b border-border py-2.5 last:border-0 ${i.is_available === false ? "opacity-60" : ""}`}>
                   <Button variant="ghost" type="button" onClick={() => setDetail(i)} className="h-auto min-w-0 flex-1 justify-start whitespace-normal p-0 text-left hover:bg-transparent" aria-label={`View ${i.name} details`}>{i.image_url && <img src={i.image_url} alt={i.name} className="size-16 shrink-0 rounded-md object-cover" loading="lazy" />}<span className="min-w-0"><span className="block text-sm font-medium">{i.name}</span>{menuDishNotes(i.notes) && <span className="mt-1 line-clamp-2 block text-xs text-muted-foreground">{menuDishNotes(i.notes)}</span>}<DishBadges item={i} className="mt-1.5" /></span></Button>
+                  {/* Full dish text for search engines and screen readers; sighted guests open the dish for it. */}
+                  <span className="sr-only">{dishDescription({ ingredients: i.ingredients, preparation: i.preparation })} {i.is_available === false ? "" : "In stock"}</span>
                   <span className="shrink-0 text-sm font-semibold">{priceLabel(i)}</span>
                 </div>
               ))}</div>

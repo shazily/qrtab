@@ -75,7 +75,7 @@ export const Route = createFileRoute("/order/$slug/$branchId/$tableId")({
       { property: "og:description", content: "Scan, browse the menu and order together from your table." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
+      { name: "robots", content: "noindex, nofollow" },
     ],
   }),
   component: OrderView,

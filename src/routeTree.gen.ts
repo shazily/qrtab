@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DemoRouteImport } from './routes/demo'
 import { Route as SetupRouteImport } from './routes/setup'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
 import { Route as AuthenticatedPlatformAdminRouteImport } from './routes/_authenticated/platform-admin'
 import { Route as RSlugRouteImport } from './routes/r.$slug'
@@ -59,6 +60,11 @@ const DemoRoute = DemoRouteImport.update({
 const SetupRoute = SetupRouteImport.update({
   id: '/setup',
   path: '/setup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedHomeRoute = AuthenticatedHomeRouteImport.update({
@@ -196,6 +202,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/demo': typeof DemoRoute
   '/setup': typeof SetupRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/home': typeof AuthenticatedHomeRoute
   '/platform-admin': typeof AuthenticatedPlatformAdminRoute
   '/r/$slug': typeof RSlugRoute
@@ -224,6 +231,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/demo': typeof DemoRoute
   '/setup': typeof SetupRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/home': typeof AuthenticatedHomeRoute
   '/platform-admin': typeof AuthenticatedPlatformAdminRoute
   '/r/$slug': typeof RSlugRoute
@@ -253,6 +261,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/demo': typeof DemoRoute
   '/setup': typeof SetupRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/platform-admin': typeof AuthenticatedPlatformAdminRoute
   '/r/$slug': typeof RSlugRoute
@@ -283,6 +292,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/demo'
     | '/setup'
+    | '/sitemap.xml'
     | '/home'
     | '/platform-admin'
     | '/r/$slug'
@@ -311,6 +321,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/demo'
     | '/setup'
+    | '/sitemap.xml'
     | '/home'
     | '/platform-admin'
     | '/r/$slug'
@@ -339,6 +350,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/demo'
     | '/setup'
+    | '/sitemap.xml'
     | '/_authenticated/home'
     | '/_authenticated/platform-admin'
     | '/r/$slug'
@@ -369,6 +381,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   DemoRoute: typeof DemoRoute
   SetupRoute: typeof SetupRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   RSlugRoute: typeof RSlugRoute
   ApiPublicGoogleReviewsSyncRoute: typeof ApiPublicGoogleReviewsSyncRoute
   ApiPublicMenuImageSplatRoute: typeof ApiPublicMenuImageSplatRoute
@@ -411,6 +424,13 @@ declare module '@tanstack/react-router' {
       path: '/setup'
       fullPath: '/setup'
       preLoaderRoute: typeof SetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/home': {
@@ -646,6 +666,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   DemoRoute: DemoRoute,
   SetupRoute: SetupRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   RSlugRoute: RSlugRoute,
   ApiPublicGoogleReviewsSyncRoute: ApiPublicGoogleReviewsSyncRoute,
   ApiPublicMenuImageSplatRoute: ApiPublicMenuImageSplatRoute,

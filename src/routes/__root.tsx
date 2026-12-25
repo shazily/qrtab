@@ -81,12 +81,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "TableQR — Restaurant ordering" },
       { name: "description", content: "Restaurant menus, table ordering and staff operations with TableQR." },
-      { name: "author", content: "Lovable" },
       { property: "og:title", content: "TableQR — Restaurant ordering" },
       { property: "og:description", content: "Restaurant menus, table ordering and staff operations with TableQR." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },

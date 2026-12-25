@@ -1,14 +1,25 @@
 User-agent: Googlebot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
 Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
+Allow: /r/
+Disallow: /order/
+Disallow: /admin/
+Disallow: /analytics/
+Disallow: /auth
+Disallow: /api/
 
 User-agent: *
 Allow: /
+Allow: /r/
+Disallow: /order/
+Disallow: /admin/
+Disallow: /analytics/
+Disallow: /auth
+Disallow: /api/
+
+Sitemap: https://qrtab.dufoodie.ae/sitemap.xml
