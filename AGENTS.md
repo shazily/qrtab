@@ -9,7 +9,7 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Use `PublicChrome` for TableQR-owned public pages and `StaffShell` for authenticated workspaces; restaurant pages remain white-labelled with only a subtle TableQR credit, preserving tenant branding.
+- Use `PublicChrome` for QRtab by Dufoodie-owned public pages and `StaffShell` for authenticated workspaces; restaurant pages remain white-labelled with only a subtle "QRtab by Dufoodie" credit, preserving tenant branding.
 - The waiter floor may request recent closed sessions to show paid orders in grey; all other floor consumers default to active sessions only.
 - Demo behavior must require both `restaurants.is_demo = true` and a `@tableqr-demo.app` account so simulations can never run for real tenants.
 - Manager pages share a side menu via ManagerNavContext (admin layout) or StaffShell's managerRestaurantId prop; staff boards render chrome-less with ?embed=1 so the Live orders page can show them side by side.

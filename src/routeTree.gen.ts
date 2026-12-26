@@ -37,6 +37,9 @@ import { Route as AuthenticatedWaiterRestaurantIdBranchIdRouteImport } from './r
 import { Route as ApiPublicMenuImageSplatRouteImport } from './routes/api/public/menu-image.$'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as OrderSlugBranchIdTableIdRouteImport } from './routes/order.$slug.$branchId.$tableId'
+import { Route as ApiIntegrationV1WebhooksLinkRouteImport } from './routes/api/integration/v1/webhooks.link'
+import { Route as ApiIntegrationV1RestaurantsSlugMenuSummaryRouteImport } from './routes/api/integration/v1/restaurants.$slug.menu-summary'
+import { Route as ApiIntegrationV1RestaurantsSlugReadinessRouteImport } from './routes/api/integration/v1/restaurants.$slug.readiness'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -196,6 +199,24 @@ const OrderSlugBranchIdTableIdRoute =
     path: '/order/$slug/$branchId/$tableId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiIntegrationV1WebhooksLinkRoute =
+  ApiIntegrationV1WebhooksLinkRouteImport.update({
+    id: '/api/integration/v1/webhooks/link',
+    path: '/api/integration/v1/webhooks/link',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiIntegrationV1RestaurantsSlugMenuSummaryRoute =
+  ApiIntegrationV1RestaurantsSlugMenuSummaryRouteImport.update({
+    id: '/api/integration/v1/restaurants/$slug/menu-summary',
+    path: '/api/integration/v1/restaurants/$slug/menu-summary',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiIntegrationV1RestaurantsSlugReadinessRoute =
+  ApiIntegrationV1RestaurantsSlugReadinessRouteImport.update({
+    id: '/api/integration/v1/restaurants/$slug/readiness',
+    path: '/api/integration/v1/restaurants/$slug/readiness',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -225,6 +246,9 @@ export interface FileRoutesByFullPath {
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/order/$slug/$branchId/$tableId': typeof OrderSlugBranchIdTableIdRoute
   '/admin/$restaurantId/': typeof AuthenticatedAdminRestaurantIdIndexRoute
+  '/api/integration/v1/webhooks/link': typeof ApiIntegrationV1WebhooksLinkRoute
+  '/api/integration/v1/restaurants/$slug/menu-summary': typeof ApiIntegrationV1RestaurantsSlugMenuSummaryRoute
+  '/api/integration/v1/restaurants/$slug/readiness': typeof ApiIntegrationV1RestaurantsSlugReadinessRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -253,6 +277,9 @@ export interface FileRoutesByTo {
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/order/$slug/$branchId/$tableId': typeof OrderSlugBranchIdTableIdRoute
   '/admin/$restaurantId': typeof AuthenticatedAdminRestaurantIdIndexRoute
+  '/api/integration/v1/webhooks/link': typeof ApiIntegrationV1WebhooksLinkRoute
+  '/api/integration/v1/restaurants/$slug/menu-summary': typeof ApiIntegrationV1RestaurantsSlugMenuSummaryRoute
+  '/api/integration/v1/restaurants/$slug/readiness': typeof ApiIntegrationV1RestaurantsSlugReadinessRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -284,6 +311,9 @@ export interface FileRoutesById {
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/order/$slug/$branchId/$tableId': typeof OrderSlugBranchIdTableIdRoute
   '/_authenticated/admin/$restaurantId/': typeof AuthenticatedAdminRestaurantIdIndexRoute
+  '/api/integration/v1/webhooks/link': typeof ApiIntegrationV1WebhooksLinkRoute
+  '/api/integration/v1/restaurants/$slug/menu-summary': typeof ApiIntegrationV1RestaurantsSlugMenuSummaryRoute
+  '/api/integration/v1/restaurants/$slug/readiness': typeof ApiIntegrationV1RestaurantsSlugReadinessRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -315,6 +345,9 @@ export interface FileRouteTypes {
     | '/lovable/email/transactional/preview'
     | '/order/$slug/$branchId/$tableId'
     | '/admin/$restaurantId/'
+    | '/api/integration/v1/webhooks/link'
+    | '/api/integration/v1/restaurants/$slug/menu-summary'
+    | '/api/integration/v1/restaurants/$slug/readiness'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -343,6 +376,9 @@ export interface FileRouteTypes {
     | '/lovable/email/transactional/preview'
     | '/order/$slug/$branchId/$tableId'
     | '/admin/$restaurantId'
+    | '/api/integration/v1/webhooks/link'
+    | '/api/integration/v1/restaurants/$slug/menu-summary'
+    | '/api/integration/v1/restaurants/$slug/readiness'
   id:
     | '__root__'
     | '/'
@@ -373,6 +409,9 @@ export interface FileRouteTypes {
     | '/lovable/email/transactional/preview'
     | '/order/$slug/$branchId/$tableId'
     | '/_authenticated/admin/$restaurantId/'
+    | '/api/integration/v1/webhooks/link'
+    | '/api/integration/v1/restaurants/$slug/menu-summary'
+    | '/api/integration/v1/restaurants/$slug/readiness'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -387,6 +426,9 @@ export interface RootRouteChildren {
   ApiPublicMenuImageSplatRoute: typeof ApiPublicMenuImageSplatRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
   OrderSlugBranchIdTableIdRoute: typeof OrderSlugBranchIdTableIdRoute
+  ApiIntegrationV1WebhooksLinkRoute: typeof ApiIntegrationV1WebhooksLinkRoute
+  ApiIntegrationV1RestaurantsSlugMenuSummaryRoute: typeof ApiIntegrationV1RestaurantsSlugMenuSummaryRoute
+  ApiIntegrationV1RestaurantsSlugReadinessRoute: typeof ApiIntegrationV1RestaurantsSlugReadinessRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -587,6 +629,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrderSlugBranchIdTableIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/integration/v1/webhooks/link': {
+      id: '/api/integration/v1/webhooks/link'
+      path: '/api/integration/v1/webhooks/link'
+      fullPath: '/api/integration/v1/webhooks/link'
+      preLoaderRoute: typeof ApiIntegrationV1WebhooksLinkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/integration/v1/restaurants/$slug/menu-summary': {
+      id: '/api/integration/v1/restaurants/$slug/menu-summary'
+      path: '/api/integration/v1/restaurants/$slug/menu-summary'
+      fullPath: '/api/integration/v1/restaurants/$slug/menu-summary'
+      preLoaderRoute: typeof ApiIntegrationV1RestaurantsSlugMenuSummaryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/integration/v1/restaurants/$slug/readiness': {
+      id: '/api/integration/v1/restaurants/$slug/readiness'
+      path: '/api/integration/v1/restaurants/$slug/readiness'
+      fullPath: '/api/integration/v1/restaurants/$slug/readiness'
+      preLoaderRoute: typeof ApiIntegrationV1RestaurantsSlugReadinessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -672,6 +735,11 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMenuImageSplatRoute: ApiPublicMenuImageSplatRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
   OrderSlugBranchIdTableIdRoute: OrderSlugBranchIdTableIdRoute,
+  ApiIntegrationV1WebhooksLinkRoute: ApiIntegrationV1WebhooksLinkRoute,
+  ApiIntegrationV1RestaurantsSlugMenuSummaryRoute:
+    ApiIntegrationV1RestaurantsSlugMenuSummaryRoute,
+  ApiIntegrationV1RestaurantsSlugReadinessRoute:
+    ApiIntegrationV1RestaurantsSlugReadinessRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

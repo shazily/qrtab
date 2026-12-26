@@ -40,3 +40,29 @@ test("menu structured data omits empty fields and private data", () => {
   assert.equal(/CafeNet|secret-pass|qr_token/.test(script), false);
   assert.equal(script.includes("<"), false);
 });
+
+test("menu structured data includes Dufoodie sameAs when verified", () => {
+  const verified = { ...base, restaurant: { ...base.restaurant, dufoodie_slug: "ravi-restaurant", dufoodie_link_status: "verified" } };
+  const ld = buildMenuJsonLd(verified) as any;
+  assert.ok(Array.isArray(ld.sameAs));
+  assert.ok(ld.sameAs.includes("https://www.dufoodie.ae/r/ravi-restaurant"));
+  assert.ok(ld.sameAs.includes("https://instagram.com/ravi"));
+});
+
+test("menu structured data omits Dufoodie sameAs when not verified", () => {
+  const suggested = { ...base, restaurant: { ...base.restaurant, dufoodie_slug: "ravi-restaurant", dufoodie_link_status: "suggested" } };
+  const ld = buildMenuJsonLd(suggested) as any;
+  assert.ok(!ld.sameAs.some((url: string) => url.includes("dufoodie.ae")));
+});
+
+test("menu structured data omits Dufoodie sameAs when removed", () => {
+  const removed = { ...base, restaurant: { ...base.restaurant, dufoodie_slug: "ravi-restaurant", dufoodie_link_status: "removed" } };
+  const ld = buildMenuJsonLd(removed) as any;
+  assert.ok(!ld.sameAs.some((url: string) => url.includes("dufoodie.ae")));
+});
+
+test("menu structured data omits Dufoodie sameAs when slug is missing", () => {
+  const noSlug = { ...base, restaurant: { ...base.restaurant, dufoodie_slug: null, dufoodie_link_status: "verified" } };
+  const ld = buildMenuJsonLd(noSlug) as any;
+  assert.ok(!ld.sameAs.some((url: string) => url.includes("dufoodie.ae")));
+});

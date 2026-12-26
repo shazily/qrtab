@@ -2,13 +2,23 @@ import { cleanGoogleUrl } from "./google-listing";
 import { SOCIAL_PLATFORMS } from "./customer-feedback";
 import { menuDishNotes, populatedCategories } from "./menu-browsing";
 import { CURRENCY_CODE } from "./money";
+import { DUFOODIE_ORIGIN, hasVerifiedDufoodieLink } from "./dufoodie-utm";
 
 /** Canonical public address used in search metadata and the sitemap. */
 export const SITE_ORIGIN = "https://qrtab.dufoodie.ae";
 export const restaurantPageUrl = (slug: string) => `${SITE_ORIGIN}/r/${encodeURIComponent(slug)}`;
 
 export type MenuLdInput = {
-  restaurant: { slug: string; name: string; description?: string | null; logo_url?: string | null; google_listing_url?: string | null; social_links?: unknown };
+  restaurant: {
+    slug: string;
+    name: string;
+    description?: string | null;
+    logo_url?: string | null;
+    google_listing_url?: string | null;
+    social_links?: unknown;
+    dufoodie_slug?: string | null;
+    dufoodie_link_status?: string | null;
+  };
   branches: { address?: string | null }[];
   categories: { id: string; name: string }[];
   items: {
@@ -49,6 +59,9 @@ export function buildMenuJsonLd({ restaurant, branches, categories, items, varia
   if (map) ld["hasMap"] = map;
   const links = restaurant.social_links && typeof restaurant.social_links === "object" ? (restaurant.social_links as Record<string, unknown>) : {};
   const sameAs = SOCIAL_PLATFORMS.map((platform) => webUrl(links[platform])).filter((url): url is string => Boolean(url));
+  if (hasVerifiedDufoodieLink(restaurant) && restaurant.dufoodie_slug) {
+    sameAs.push(`${DUFOODIE_ORIGIN}/r/${encodeURIComponent(restaurant.dufoodie_slug)}`);
+  }
   if (sameAs.length) ld["sameAs"] = sameAs;
   const addresses = branches.map((b) => text(b.address)).filter(Boolean).map((streetAddress) => ({ "@type": "PostalAddress", streetAddress }));
   if (addresses.length) ld["address"] = addresses.length === 1 ? addresses[0] : addresses;
