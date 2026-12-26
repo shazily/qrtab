@@ -5,12 +5,12 @@ import { Button } from "@/components/ui/button";
 
 export function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-2.5" aria-label="TableQR">
+    <span className="inline-flex items-center gap-2.5" aria-label="QRtab by Dufoodie">
       <span className={`${compact ? "h-8 w-8 rounded-md" : "h-10 w-10 rounded-lg"} grid place-items-center bg-primary text-primary-foreground shadow-brand`}>
         <QrCode className={compact ? "h-4 w-4" : "h-5 w-5"} aria-hidden="true" />
       </span>
       <span className={`${compact ? "text-base" : "text-xl"} font-bold text-foreground`}>
-        Table<span className="text-primary">QR</span>
+        QR<span className="text-primary">tab</span>
       </span>
     </span>
   );
@@ -42,7 +42,7 @@ export function PublicFooter() {
     <footer className="border-t border-border/70 bg-card">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-6 text-center sm:flex-row sm:px-6 sm:text-left">
         <BrandMark compact />
-        <p className="text-xs text-muted-foreground">QR menus and table ordering for restaurants and cafés.</p>
+        <p className="text-xs text-muted-foreground">QR menus and table ordering, powered by Dufoodie.</p>
         <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
           <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
           Ready to serve
@@ -66,7 +66,7 @@ export function RestaurantCredit() {
   return (
     <footer className="px-4 py-8 text-center text-xs opacity-55">
       <Link to="/" className="inline-flex items-center gap-1.5 font-medium hover:opacity-100">
-        Powered by TableQR <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+        QRtab by Dufoodie <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
       </Link>
     </footer>
   );

@@ -15,6 +15,8 @@ import { recordPublicSocialClick } from "@/lib/menu-click.functions";
 import type { SocialPlatform } from "@/lib/menu-click";
 import { DishBadges } from "@/components/DishBadges";
 import { dishDescription, menuJsonLdScript, restaurantPageUrl } from "@/lib/menu-json-ld";
+import { buildDufoodieReviewUrl, hasVerifiedDufoodieLink } from "@/lib/dufoodie-utm";
+import { Star } from "lucide-react";
 
 export const Route = createFileRoute("/r/$slug")({
   // Rendered on the server so search engines and AI assistants read the whole menu without running scripts.
@@ -151,10 +153,18 @@ function RestaurantHome() {
           <summary className="cursor-pointer font-medium">Restaurant information</summary>
           {restaurant.description && <p className="mt-3 text-muted-foreground">{restaurant.description}</p>}
           {branches.map((b) => <p key={b.id} className="mt-2">{b.name}{b.address ? ` · ${b.address}` : ""}</p>)}
-          <div className="mt-3 flex flex-wrap gap-4">{SOCIAL_PLATFORMS.map((platform) => {
+          <div className="mt-3 flex flex-wrap gap-4">
+            {hasVerifiedDufoodieLink(restaurant) && restaurant.dufoodie_slug && (
+              <a href={buildDufoodieReviewUrl(restaurant.dufoodie_slug)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-primary underline hover:text-primary/80">
+                <Star className="h-3.5 w-3.5" aria-hidden="true" />
+                Reviewed on Dufoodie
+              </a>
+            )}
+            {SOCIAL_PLATFORMS.map((platform) => {
             const url = restaurant.social_links?.[platform];
             return typeof url === "string" && url.startsWith("https://") ? <a key={platform} onClick={() => click.mutate(platform)} href={url} target="_blank" rel="noopener noreferrer" className="underline">{platform}</a> : null;
-          })}</div>
+          })}
+          </div>
         </details>
         {offers.length > 0 && (
           <section className="mt-6">

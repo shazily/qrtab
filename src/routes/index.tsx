@@ -18,10 +18,10 @@ import enjoyPhoto from "@/assets/enjoy-editorial.jpg";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
-    { title: "TableQR — Browse. Order. Enjoy." },
-    { name: "description", content: "Beautiful restaurant menus, thoughtful table ordering and staff-approved service. Discover TableQR for your restaurant." },
-    { property: "og:title", content: "TableQR — Browse. Order. Enjoy." },
-    { property: "og:description", content: "From the first look to the last bite. QR menus and table ordering, made for hospitality." },
+    { title: "QRtab by Dufoodie — Browse. Order. Enjoy." },
+    { name: "description", content: "Beautiful restaurant menus, thoughtful table ordering and staff-approved service. Free digital menus connected to Dufoodie restaurant discovery." },
+    { property: "og:title", content: "QRtab by Dufoodie — Browse. Order. Enjoy." },
+    { property: "og:description", content: "From the first look to the last bite. QR menus and table ordering, connected to Dufoodie creator reviews." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
   ] }),
@@ -104,6 +104,24 @@ function Landing() {
               <h3 className="mt-3 font-editorial text-xl font-semibold leading-tight sm:text-2xl">{feature.title}</h3>
               <p className="mt-2 font-body text-base leading-6 text-editorial-ink/80">{feature.copy}</p>
             </div>)}
+          </div>
+        </div>
+      </section>
+      <section className="bg-editorial-paper">
+        <div className="mx-auto max-w-6xl px-5 py-12 sm:px-6">
+          <div className="rounded-2xl border border-primary/20 bg-primary/5 p-6 sm:p-8">
+            <p className="font-body text-sm font-semibold tracking-wide text-primary">CONNECTED TO DUFOODIE</p>
+            <h2 className="mt-2 font-editorial text-2xl sm:text-3xl">Your menu. Discovered by food lovers.</h2>
+            <p className="mt-3 max-w-2xl font-body text-base text-editorial-ink/80">
+              Host your free digital menu on QRtab by Dufoodie. When your restaurant is featured on
+              Dufoodie&apos;s creator-driven discovery platform, guests can browse your full menu, see real dishes
+              and prices, and find you through authentic reviews — all without leaving their feed.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-4 text-sm">
+              <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-success" />Free digital menu</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-success" />Connected to Dufoodie reviews</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-success" />Search-indexed for discovery</span>
+            </div>
           </div>
         </div>
       </section>
