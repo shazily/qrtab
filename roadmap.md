@@ -1,3 +1,10 @@
+# Search-readable public menus — current launch work
+- [x] Public `/r/$slug` server loader, seeded menu data, shared Restaurant/Menu JSON-LD, canonical and indexing tags are saved in commit `855a0ef`.
+- [x] Dynamic sitemap and requested robots rules are implemented; order URL/token/session/billing behavior remains unchanged.
+- [x] Continuation checks: 150 regression tests pass, typecheck passes, build reports OK; the running sign-in screen has `noindex, nofollow` and no browser page errors.
+- [ ] Verify a real restaurant's raw HTML, all category/dish text, private-field exclusion and hydration; then verify sitemap entries and demo exclusion. Blocked: Lovable Cloud is paused because the workspace has exhausted Cloud credits, and resume was refused until credits are added. Sitemap currently responds 503 rather than publishing a partial list.
+- [ ] Publish after the database-backed checks pass. Search and AI indexing are controlled by the respective providers, not guaranteed by these changes.
+
 # Forgiving Google listing connections
 - [x] Add one nullable Google URL column without changing existing Place IDs.
 - [x] Save safe Google Maps/Search/review/share links instantly, including pasted text and missing schemes; no external lookup required.
