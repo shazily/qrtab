@@ -1,3 +1,7 @@
+# Owner menu discovery section
+- [x] Add Get found on Google & AI within Setup & admin, with saved-field counts and tips, public link actions, demo notice and a closed developer drawer sharing the existing listing helper.
+- [ ] Check desktop/mobile presentation and copy actions; confirm regression tests and build before saving.
+
 # Search-readable public menus — current launch work
 - [x] Public `/r/$slug` server loader, seeded menu data, shared Restaurant/Menu JSON-LD, canonical and indexing tags are saved in commit `855a0ef`.
 - [x] Dynamic sitemap and requested robots rules are implemented; order URL/token/session/billing behavior remains unchanged.

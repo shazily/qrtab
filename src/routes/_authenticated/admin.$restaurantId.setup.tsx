@@ -3,6 +3,7 @@ import { listStaffAccounts, createStaffLogin, addStaffRole, removeStaffRole, ALL
 import { enrichDish } from "@/lib/dish-enrich.functions";
 import { mergeEnrichment } from "@/lib/dish-enrich";
 import { StockSwitch } from "@/components/StockAvailability";
+import { MenuDiscovery } from "@/components/MenuDiscovery";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -57,7 +58,7 @@ export const Route = createFileRoute("/_authenticated/admin/$restaurantId/setup"
 });
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-type Tab = "branding" | "tables" | "menu" | "specials" | "pairings" | "guest" | "staff" | "accounting" | "promotions" | "integrations";
+type Tab = "branding" | "tables" | "menu" | "discovery" | "specials" | "pairings" | "guest" | "staff" | "accounting" | "promotions" | "integrations";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -127,6 +128,7 @@ function AdminSetup() {
             ["branding", "Branding"],
             ["tables", "Branches & QR codes"],
             ["menu", "Menu builder"],
+            ["discovery", "Get found on Google & AI"],
             ["specials", "Daily specials"],
             ["pairings", "Pairing rules"],
             ["guest", "Guest experience"],
@@ -170,6 +172,13 @@ function AdminSetup() {
 
       {tab === "menu" && (
         <MenuTab restaurantId={restaurantId} categories={categories} items={items} variants={variants} run={run} />
+      )}
+
+      {tab === "discovery" && restaurant && menu.data && !setup.isError && !menu.isError && (
+        <MenuDiscovery input={{ restaurant, branches, categories, items, variants }} />
+      )}
+      {tab === "discovery" && (setup.isError || menu.isError) && (
+        <Card><p className="text-sm text-muted-foreground">We couldn't load your menu details.</p><Button variant="outline" className="mt-3" onClick={refetchAll}>Try again</Button></Card>
       )}
 
       {tab === "specials" && (
