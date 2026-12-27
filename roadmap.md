@@ -1,12 +1,14 @@
 # Owner menu discovery section
 - [x] Add Get found on Google & AI within Setup & admin, with saved-field counts and tips, public link actions, demo notice and a closed developer drawer sharing the existing listing helper.
-- [ ] Check desktop/mobile presentation and copy actions; confirm regression tests and build before saving.
+- [x] Checked phone (390px) and desktop (1280px): the section renders with the public link, three status cards and tips for missing details; "Copy link" toasts "Menu link copied"; the developer drawer stays closed until opened and then shows the read-only listing; neither size scrolls sideways. 173 regression tests pass and typecheck is clean.
 
 # Search-readable public menus — current launch work
 - [x] Public `/r/$slug` server loader, seeded menu data, shared Restaurant/Menu JSON-LD, canonical and indexing tags are saved in commit `855a0ef`.
 - [x] Dynamic sitemap and requested robots rules are implemented; order URL/token/session/billing behavior remains unchanged.
 - [x] Continuation checks: 150 regression tests pass, typecheck passes, build reports OK; the running sign-in screen has `noindex, nofollow` and no browser page errors.
-- [ ] Verify a real restaurant's raw HTML, all category/dish text, private-field exclusion and hydration; then verify sitemap entries and demo exclusion. Blocked: Lovable Cloud is paused because the workspace has exhausted Cloud credits, and resume was refused until credits are added. Sitemap currently responds 503 rather than publishing a partial list.
+- [x] Root cause of every public menu page answering "not found": the Dufoodie migration had never been applied, so the menu query asked for columns the database did not have. Applied as `0029_dufoodie_integration_pointers`; all three menu pages now return 200.
+- [x] Verified on the running app: a real restaurant's raw HTML carries its name, branch address, category heading and every dish with description, ingredients, preparation, prices (including AED 12.5) and in-stock status; the structured-data block carries the same without Wi-Fi, tokens or table data; canonical and `index, follow` are present and the demo restaurant gets `noindex, nofollow`. Hydration raises no page or console errors.
+- [x] Sitemap lists only real trading restaurants: the demo restaurant and both QA test tenants are excluded through a new `is_test_restaurant` flag.
 - [ ] Publish after the database-backed checks pass. Search and AI indexing are controlled by the respective providers, not guaranteed by these changes.
 
 # Forgiving Google listing connections

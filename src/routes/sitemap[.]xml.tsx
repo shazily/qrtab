@@ -9,7 +9,7 @@ export const Route = createFileRoute("/sitemap.xml")({
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const slugs: string[] = [];
     for (let from = 0; ; from += PAGE) {
-      const { data, error } = await supabaseAdmin.from("restaurants").select("slug").eq("is_demo", false).order("slug").range(from, from + PAGE - 1);
+      const { data, error } = await supabaseAdmin.from("restaurants").select("slug").eq("is_demo", false).eq("is_test_restaurant", false).order("slug").range(from, from + PAGE - 1);
       if (error) return new Response("Sitemap unavailable", { status: 503, headers: { "Retry-After": "600" } });
       slugs.push(...(data ?? []).map((row) => row.slug));
       if ((data?.length ?? 0) < PAGE) break;

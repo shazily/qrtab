@@ -1330,12 +1330,15 @@ export type Database = {
           default_prep_minutes: number
           description: string | null
           dessert_nudge_threshold: number
+          dufoodie_link_status: string | null
+          dufoodie_slug: string | null
           google_listing_url: string | null
           google_place_id: string | null
           guest_status_message: string | null
           guest_wizard: NonNullable<Json>
           id: string
           is_demo: boolean
+          is_test_restaurant: boolean
           logo_url: string | null
           loyalty_points_per_currency: number
           loyalty_redeem_points: number
@@ -1360,12 +1363,15 @@ export type Database = {
           default_prep_minutes?: number
           description?: string | null
           dessert_nudge_threshold?: number
+          dufoodie_link_status?: string | null
+          dufoodie_slug?: string | null
           google_listing_url?: string | null
           google_place_id?: string | null
           guest_status_message?: string | null
           guest_wizard?: NonNullable<Json>
           id?: string
           is_demo?: boolean
+          is_test_restaurant?: boolean
           logo_url?: string | null
           loyalty_points_per_currency?: number
           loyalty_redeem_points?: number
@@ -1389,12 +1395,15 @@ export type Database = {
           default_prep_minutes?: number
           description?: string | null
           dessert_nudge_threshold?: number
+          dufoodie_link_status?: string | null
+          dufoodie_slug?: string | null
           google_listing_url?: string | null
           google_place_id?: string | null
           guest_status_message?: string | null
           guest_wizard?: NonNullable<Json>
           id?: string
           is_demo?: boolean
+          is_test_restaurant?: boolean
           logo_url?: string | null
           loyalty_points_per_currency?: number
           loyalty_redeem_points?: number
