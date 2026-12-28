@@ -1,14 +1,20 @@
 import { Link } from "@tanstack/react-router";
 import { Check, ChevronDown, Copy, ExternalLink, Search } from "lucide-react";
 import { toast } from "sonner";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { getDiscoveryActivity } from "@/lib/ai-discovery.functions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/StaffShell";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { buildMenuJsonLd, restaurantPageUrl } from "@/lib/menu-json-ld";
 import { menuDiscoverySummary, type MenuDiscoveryInput } from "@/lib/menu-discovery";
 
-export function MenuDiscovery({ input }: { input: MenuDiscoveryInput }) {
+export function MenuDiscovery({ input, restaurantId }: { input: MenuDiscoveryInput; restaurantId: string }) {
   const summary = menuDiscoverySummary(input);
+  const loadActivity = useServerFn(getDiscoveryActivity);
+  const activity = useQuery({ queryKey: ["discovery-activity", restaurantId], queryFn: () => loadActivity({ data: { restaurantId } }) });
+  const seen = activity.data;
   const url = restaurantPageUrl(input.restaurant.slug);
   const listing = JSON.stringify(buildMenuJsonLd({ ...input, items: summary.items }), null, 2);
 
@@ -54,12 +60,46 @@ export function MenuDiscovery({ input }: { input: MenuDiscoveryInput }) {
         {summary.tips.length ? <ul className="mt-3 space-y-3 text-sm text-muted-foreground">{summary.tips.map((tip) => <li key={tip} className="flex gap-2"><span aria-hidden="true" className="text-primary">•</span><span>{tip}</span></li>)}</ul> : <p className="mt-3 flex items-center gap-2 text-sm"><Check className="size-4 text-primary" aria-hidden="true" />Your menu looks complete.</p>}
       </Card>
 
+      <Card>
+        <h3 className="font-semibold">AI discovery activity (last 30 days)</h3>
+        {activity.isPending && <p className="mt-3 text-sm text-muted-foreground">Loading activity…</p>}
+        {activity.isError && (
+          <div className="mt-3"><p className="text-sm text-muted-foreground">We couldn't load your activity.</p><Button variant="outline" className="mt-3 min-h-11" onClick={() => void activity.refetch()}>Try again</Button></div>
+        )}
+        {seen && seen.empty && <p className="mt-3 text-sm text-muted-foreground">No AI activity recorded yet. As Google, ChatGPT, Claude, and Perplexity read your public menu link, activity will appear here automatically.</p>}
+        {seen && !seen.empty && (
+          <>
+            <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2">
+              <div className="min-w-0 rounded-lg border border-border p-3">
+                <p className="text-sm text-muted-foreground">Menu reads by AI</p>
+                <p className="mt-1 text-2xl font-semibold tabular-nums">{seen.reads}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{seen.liveLookups} live diner questions · {seen.searchIndexing} search indexing</p>
+              </div>
+              <div className="min-w-0 rounded-lg border border-border p-3">
+                <p className="text-sm text-muted-foreground">Confirmed clicks from AI</p>
+                <p className="mt-1 text-2xl font-semibold tabular-nums">{seen.clicks}</p>
+                <p className="mt-1 text-xs text-muted-foreground">Some mobile AI apps hide where a click came from, so actual visits may be higher.</p>
+              </div>
+            </div>
+            <ul className="mt-4 divide-y divide-border text-sm">
+              {seen.platforms.map((p) => (
+                <li key={p.platform} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2">
+                  <span className="min-w-0 truncate font-medium">{p.label}</span>
+                  <span className="shrink-0 tabular-nums text-muted-foreground">{p.reads} reads · {p.clicks} clicks</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </Card>
+
       <Collapsible className="min-w-0 rounded-xl border border-border bg-card">
         <CollapsibleTrigger className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm font-medium [&[data-state=open]>svg]:rotate-180">
           For web developers & agencies<ChevronDown className="size-4 shrink-0 transition-transform" aria-hidden="true" />
         </CollapsibleTrigger>
         <CollapsibleContent className="min-w-0 space-y-3 border-t border-border p-4">
           <div className="flex items-center justify-between gap-3"><p className="text-sm text-muted-foreground">Read-only JSON listing</p><Button variant="outline" size="sm" onClick={() => void copy(listing, "Listing copied")}><Copy className="size-4" />Copy</Button></div>
+          {seen && seen.trainingReads > 0 && <p className="text-sm text-muted-foreground">AI training reads (last 30 days): <span className="tabular-nums text-foreground">{seen.trainingReads}</span>. These are not included in the activity figures above.</p>}
           <pre aria-label="Read-only JSON listing" className="max-h-96 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-muted p-3 text-xs">{listing}</pre>
         </CollapsibleContent>
       </Collapsible>

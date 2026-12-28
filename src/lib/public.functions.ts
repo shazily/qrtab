@@ -22,6 +22,11 @@ export const getRestaurantHome = createServerFn({ method: "POST" })
       .maybeSingle();
     // The page answers "not found" itself, so a missing restaurant is not a server failure.
     if (!restaurant) return null;
+    // Demo menus are never counted; the helper itself ignores everything except the public menu page.
+    if (!restaurant.is_demo) {
+      const { trackMenuDiscovery } = await import("./ai-discovery.server");
+      await trackMenuDiscovery(restaurant.id);
+    }
 
     const [{ data: branches }, { data: categories }, { data: items }, { data: variants }, { data: offers }] =
       await Promise.all([

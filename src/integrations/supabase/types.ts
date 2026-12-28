@@ -480,6 +480,39 @@ export type Database = {
           },
         ]
       }
+      menu_discovery_daily: {
+        Row: {
+          day: string
+          event_type: string
+          hit_count: number
+          platform: string
+          restaurant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day?: string
+          event_type: string
+          hit_count?: number
+          platform: string
+          restaurant_id: string
+        }
+        Update: {
+          day?: string
+          event_type?: string
+          hit_count?: number
+          platform?: string
+          restaurant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "menu_discovery_daily_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       menu_imports: {
         Row: {
           claim_token: string
@@ -1743,6 +1776,14 @@ export type Database = {
           _uid: string
         }
         Returns: boolean
+      }
+      increment_menu_discovery: {
+        Args: {
+          p_event_type: string
+          p_platform: string
+          p_restaurant_id: string
+        }
+        Returns: undefined
       }
       is_platform_admin: { Args: { _uid: string }; Returns: boolean }
       is_restaurant_staff: {
