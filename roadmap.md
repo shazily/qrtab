@@ -1,6 +1,6 @@
 # Smart feedback prompts
 - [x] Completed-visit feedback uses a recovery prompt for 1–3 stars and a warm thank-you for 4–5 stars, with optional private notes and retry-safe sending. Google reviews remain available for every rating (Google prohibits selectively soliciting positive reviews). No database or ordering changes.
-- [x] All five ratings, successful sends, failed-send retry and Google-link visibility checked at 390px and 1280px with mocked server responses; 183 regression tests pass and build OK. Actual feedback persistence was not re-tested this turn; existing save handler is unchanged. Preview only.
+- [x] All five rating prompts, failed-send retry and Google-link visibility checked with mocked responses. Actual two-star private feedback now verified through the QA restaurant guest screen, persisted in Lovable Cloud, and read back by the manager at 390px and 1280px after reload. Added a private-feedback list so notes outside recognized themes are not hidden. Test note and visit removed after checks. Preview only.
 
 # Dufoodie calls to action
 - [x] Homepage Dufoodie section has "Create your free menu" and "Explore Dufoodie" buttons; Setup & admin → Get found on Google & AI has a "Get featured on Dufoodie" card; a confirmed link shows "Reviewed on Dufoodie" at the top of the public menu. Verified on the QA restaurant at phone and desktop: wrong link refused gently, saved link waits for confirmation, a signed-in attempt to self-verify stays unconfirmed, confirmed link shows the button, removal clears it. 180 tests pass.
