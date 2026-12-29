@@ -44,49 +44,21 @@ const liveItems = [
 ];
 
 function LiveDiscoverable() {
-  const [inStock, setInStock] = useState(true);
-  const rows = [
-    { where: "Table QR menus", status: inStock ? "Available to order" : "Marked Sold out · button disabled" },
-    { where: "Public web menu", status: inStock ? "Listed as In stock" : "Listed as Sold out" },
-    { where: "Google, ChatGPT, Claude, Perplexity & Gemini", status: inStock ? "Live status synced: In stock" : "Live status synced: Out of stock" },
-  ];
-  return <section className="mx-auto max-w-6xl px-5 pb-12 pt-4 sm:px-6">
-    <div className="grid gap-8 md:grid-cols-2 md:items-center md:gap-12">
+  return <section className="border-y border-primary/20 bg-primary/5" aria-labelledby="every-menu-heading">
+    <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 sm:px-6 sm:py-16 md:grid-cols-[1.2fr_1fr] md:items-center md:gap-16">
       <div>
         <p className="font-body text-sm font-semibold tracking-wide text-primary">LIVE &amp; DISCOVERABLE</p>
-        <h2 className="mt-3 font-editorial text-3xl sm:text-4xl">One update. Every menu.</h2>
-        <p className="mt-3 max-w-xl font-body text-base leading-6 text-editorial-ink/80">Mark a dish sold out once—every table QR, Google, ChatGPT, Claude, Perplexity, and Gemini stays accurate.</p>
-        <div className="mt-8 grid gap-6 sm:grid-cols-2">
-          {liveItems.map((item) => <div key={item.title}>
-            <item.icon className="size-7 text-primary" strokeWidth={1.75} />
-            <h3 className="mt-3 font-editorial text-xl font-semibold leading-tight sm:text-2xl">{item.title}</h3>
-            <p className="mt-2 font-body text-base leading-6 text-editorial-ink/80">{item.copy}</p>
-          </div>)}
-        </div>
+        <h2 id="every-menu-heading" className="mt-4 max-w-xl font-editorial text-5xl leading-tight sm:text-6xl">One update.<br /><span className="text-primary">Every menu.</span></h2>
+        <p className="mt-5 max-w-xl font-body text-lg leading-7 text-editorial-ink/80">Mark a dish sold out once—every table QR, Google, ChatGPT, Claude, Perplexity, and Gemini stays accurate.</p>
       </div>
-      <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-        <div className="flex items-baseline justify-between gap-3">
-          <p className="font-body text-sm font-semibold tracking-wide text-primary">Try it live</p>
-          <p className="font-body text-xs text-muted-foreground">Interactive preview</p>
-        </div>
-        <label className="mt-4 grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border bg-editorial-paper p-4">
-          <span className="min-w-0">
-            <span className="block font-editorial text-xl font-semibold leading-tight">Charcoal Lamb Chops</span>
-            <span className={`mt-1 block font-body text-sm font-semibold ${inStock ? "text-success" : "text-destructive"}`}>{inStock ? "In stock" : "Sold out"}</span>
-          </span>
-          <button type="button" role="switch" aria-checked={inStock} aria-label="Charcoal Lamb Chops in stock" onClick={() => setInStock((v) => !v)} className={`inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${inStock ? "bg-primary" : "bg-input"}`}>
-            <span className={`pointer-events-none block size-6 rounded-full bg-background shadow-md transition-transform ${inStock ? "translate-x-5.5" : "translate-x-0.5"}`} />
-          </button>
-        </label>
-        <ul className="mt-4 divide-y divide-border" aria-live="polite">
-          {rows.map((row) => <li key={row.where} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 py-3">
-            <span className={`mt-1.5 size-2 rounded-full ${inStock ? "bg-success" : "bg-destructive"}`} />
-            <span className="min-w-0">
-              <span className="block font-body text-sm text-muted-foreground">{row.where}</span>
-              <span className="block font-body text-base font-semibold">{row.status}</span>
-            </span>
-          </li>)}
-        </ul>
+      <div className="grid gap-6">
+        {liveItems.map((item) => <div key={item.title} className="grid grid-cols-[auto_minmax(0,1fr)] gap-4 rounded-2xl border border-primary/15 bg-card p-5 sm:p-6">
+          <item.icon className="mt-1 size-7 text-primary" strokeWidth={1.75} />
+          <div className="min-w-0">
+            <h3 className="font-editorial text-2xl font-semibold leading-tight">{item.title}</h3>
+            <p className="mt-2 font-body text-base leading-6 text-editorial-ink/80">{item.copy}</p>
+          </div>
+        </div>)}
       </div>
     </div>
   </section>;
