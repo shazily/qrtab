@@ -101,7 +101,14 @@ function Landing() {
       <section className="mx-auto max-w-6xl px-5 pb-8 pt-8 sm:px-6 md:pt-12">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 border-b border-border pb-6">
           <h1 className="col-span-2 font-editorial text-4xl sm:text-5xl">A live QR menu for your tables.</h1>
-          <p className="col-span-2 flex items-start gap-2 font-body text-lg text-editorial-ink/80 sm:text-xl"><Sparkles aria-hidden="true" className="mt-1 size-5 shrink-0 text-primary sm:size-6" />Recommended when people ask AI where to eat.</p>
+          <div className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <p className="font-body text-lg text-editorial-ink/80 sm:text-xl">Recommended when people ask AI where to eat.</p>
+            <a href={buildAiVisibilityUrl("homepage")} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 font-body text-xs font-semibold text-primary transition-colors hover:bg-primary/20">
+              <Sparkles aria-hidden="true" className="size-3.5 shrink-0" />
+              Free AI Visibility Report
+              <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
+            </a>
+          </div>
         </div>
         <div className="flex snap-x snap-mandatory divide-x divide-border overflow-x-auto [scrollbar-width:none] md:grid md:grid-cols-3">
           {stories.map((story) => <section key={story.title} className="relative w-[88%] shrink-0 snap-start px-3 py-6 sm:px-6 md:w-auto">
