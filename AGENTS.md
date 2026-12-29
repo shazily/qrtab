@@ -45,4 +45,3 @@
 - PromotionsSettings owns manager deal editing; closed-session capabilities permit feedback only, and Google links never depend on rating, so ordering and reviews stay separate.
 - A shared dining capability never exposes member identity/balances or awards pending-order points; member access and earning require verified ownership and an idempotent settlement ledger.
 - Integrations are credential-free request rows; only service role activates them.
-- A signed-in user can only suggest a restaurant's Dufoodie page; a database trigger keeps "verified" for the service role, so the public badge cannot be self-awarded.
