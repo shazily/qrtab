@@ -1,3 +1,7 @@
+# Homepage AI icon and detailed-menu scan
+- [x] Added an AI sparkle icon beside “Recommended when people ask AI where to eat.” Phone/desktop placement and build pass; 17 existing scan/normalization tests pass. Preview only.
+- [x] Investigated scan limits and recent errors. December 22 Google 503 was followed by successful scans; December 26 logs show Lovable Cloud unreachable/paused errors. No size-related failure confirmed. Owner no longer has the failed file, so that exact failure cannot be reproduced. Recommended (not implemented): scan smaller batches, preserve successful batches and retry only failed parts, always within free-tier quota. Existing manual fallback and prior-draft preservation remain.
+
 # Public menu actions and navigation
 - [x] Public menus show saved Google Review, Instagram, Directions and verified Dufoodie pills, category-photo chips and always-visible search. Ordering remains unchanged; missing or unsafe links are omitted.
 - [x] Phone (390px) and desktop (1280px) checks pass: real Daily menu category photos, switching, cross-category search, clear and empty results; isolated browser fixtures verify all four destinations and hide unsafe links/unconfirmed Dufoodie. 187 regression tests pass; build OK. Preview only.
