@@ -17,6 +17,7 @@ import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
 import { Route as AuthenticatedPlatformAdminRouteImport } from './routes/_authenticated/platform-admin'
+import { Route as AuthConfirmedRouteImport } from './routes/auth_.confirmed'
 import { Route as RSlugRouteImport } from './routes/r.$slug'
 import { Route as AuthenticatedAdminRestaurantIdRouteImport } from './routes/_authenticated/admin.$restaurantId'
 import { Route as AuthenticatedAnalyticsRestaurantIdRouteImport } from './routes/_authenticated/analytics.$restaurantId'
@@ -81,6 +82,11 @@ const AuthenticatedPlatformAdminRoute =
     path: '/platform-admin',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthConfirmedRoute = AuthConfirmedRouteImport.update({
+  id: '/auth_/confirmed',
+  path: '/auth/confirmed',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RSlugRoute = RSlugRouteImport.update({
   id: '/r/$slug',
   path: '/r/$slug',
@@ -226,6 +232,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/home': typeof AuthenticatedHomeRoute
   '/platform-admin': typeof AuthenticatedPlatformAdminRoute
+  '/auth/confirmed': typeof AuthConfirmedRoute
   '/r/$slug': typeof RSlugRoute
   '/admin/$restaurantId': typeof AuthenticatedAdminRestaurantIdRouteWithChildren
   '/analytics/$restaurantId': typeof AuthenticatedAnalyticsRestaurantIdRoute
@@ -258,6 +265,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/home': typeof AuthenticatedHomeRoute
   '/platform-admin': typeof AuthenticatedPlatformAdminRoute
+  '/auth/confirmed': typeof AuthConfirmedRoute
   '/r/$slug': typeof RSlugRoute
   '/analytics/$restaurantId': typeof AuthenticatedAnalyticsRestaurantIdRoute
   '/api/public/google-reviews-sync': typeof ApiPublicGoogleReviewsSyncRoute
@@ -291,6 +299,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/platform-admin': typeof AuthenticatedPlatformAdminRoute
+  '/auth_/confirmed': typeof AuthConfirmedRoute
   '/r/$slug': typeof RSlugRoute
   '/_authenticated/admin/$restaurantId': typeof AuthenticatedAdminRestaurantIdRouteWithChildren
   '/_authenticated/analytics/$restaurantId': typeof AuthenticatedAnalyticsRestaurantIdRoute
@@ -325,6 +334,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/home'
     | '/platform-admin'
+    | '/auth/confirmed'
     | '/r/$slug'
     | '/admin/$restaurantId'
     | '/analytics/$restaurantId'
@@ -357,6 +367,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/home'
     | '/platform-admin'
+    | '/auth/confirmed'
     | '/r/$slug'
     | '/analytics/$restaurantId'
     | '/api/public/google-reviews-sync'
@@ -389,6 +400,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/_authenticated/home'
     | '/_authenticated/platform-admin'
+    | '/auth_/confirmed'
     | '/r/$slug'
     | '/_authenticated/admin/$restaurantId'
     | '/_authenticated/analytics/$restaurantId'
@@ -421,6 +433,7 @@ export interface RootRouteChildren {
   DemoRoute: typeof DemoRoute
   SetupRoute: typeof SetupRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  AuthConfirmedRoute: typeof AuthConfirmedRoute
   RSlugRoute: typeof RSlugRoute
   ApiPublicGoogleReviewsSyncRoute: typeof ApiPublicGoogleReviewsSyncRoute
   ApiPublicMenuImageSplatRoute: typeof ApiPublicMenuImageSplatRoute
@@ -488,6 +501,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/platform-admin'
       preLoaderRoute: typeof AuthenticatedPlatformAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/auth_/confirmed': {
+      id: '/auth_/confirmed'
+      path: '/auth/confirmed'
+      fullPath: '/auth/confirmed'
+      preLoaderRoute: typeof AuthConfirmedRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/r/$slug': {
       id: '/r/$slug'
@@ -730,6 +750,7 @@ const rootRouteChildren: RootRouteChildren = {
   DemoRoute: DemoRoute,
   SetupRoute: SetupRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  AuthConfirmedRoute: AuthConfirmedRoute,
   RSlugRoute: RSlugRoute,
   ApiPublicGoogleReviewsSyncRoute: ApiPublicGoogleReviewsSyncRoute,
   ApiPublicMenuImageSplatRoute: ApiPublicMenuImageSplatRoute,
