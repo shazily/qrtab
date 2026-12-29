@@ -1,3 +1,8 @@
+# Google Analytics
+- [x] Add public-only, canonical-path GA4 tracking using the saved Measurement ID; exclude preview, staff, auth and table-ordering pages.
+- [x] Saved ID format is valid; two privacy/ID tests pass, build OK, browser check confirms homepage/sign-in render without Analytics scripts in preview.
+- [ ] Activate after the owner confirms Enhanced measurement is disabled in the QRtab stream; publish and confirm receipt in GA4 Realtime.
+
 # Homepage AI icon and detailed-menu scan
 - [x] Added an AI sparkle icon beside “Recommended when people ask AI where to eat.” Phone/desktop placement and build pass; 17 existing scan/normalization tests pass. Preview only.
 - [x] Investigated scan limits and recent errors. December 22 Google 503 was followed by successful scans; December 26 logs show Lovable Cloud unreachable/paused errors. No size-related failure confirmed. Owner no longer has the failed file, so that exact failure cannot be reproduced. Recommended (not implemented): scan smaller batches, preserve successful batches and retry only failed parts, always within free-tier quota. Existing manual fallback and prior-draft preservation remain.
