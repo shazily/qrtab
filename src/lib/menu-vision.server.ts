@@ -67,7 +67,7 @@ export async function callMenuVision(files: MenuVisionFile[], key: string | unde
   if (result.promptFeedback?.blockReason || (candidate?.finishReason && !["STOP", "MAX_TOKENS"].includes(candidate.finishReason))) {
     throw new MenuScanError("files", "These files couldn't be read. Try another photo of the menu.");
   }
-  if (candidate?.finishReason === "MAX_TOKENS") throw new MenuScanError("files", "This menu is too long for one scan. Upload fewer pages at a time.");
+  if (candidate?.finishReason === "MAX_TOKENS") throw new MenuScanError("files", "This page has too much on it for one scan. Photograph it in two halves and upload both.");
   const text = (candidate?.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? "").join("");
   try { return JSON.parse(text); } catch { throw new MenuScanError("temporary", "The scan came back incomplete. Please try again."); }
 }

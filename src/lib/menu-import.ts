@@ -86,9 +86,47 @@ export function isSupportedMenuFile(file: { name: string; type: string }): boole
 }
 
 /** Why a scan did not produce a menu. Every kind leaves typing the menu by hand available. */
-export type MenuScanFailureKind = "busy" | "temporary" | "files" | "unavailable" | "limit";
+/** "empty" = the part was read but holds no dishes (a cover or photo page); it is not an error when other parts succeed. */
+export type MenuScanFailureKind = "busy" | "temporary" | "files" | "unavailable" | "limit" | "empty";
 export type MenuScanFailure = { kind: MenuScanFailureKind; message: string; retryAfterSeconds: number | null };
 /** Retrying the same upload can help only for these kinds; the others need different files, time or setup. */
 export function canRetryScan(kind: MenuScanFailureKind): boolean {
   return kind === "busy" || kind === "temporary";
+}
+
+/** A scan is sent in small parts so one bad page never loses the rest. */
+export const MAX_SCAN_BATCHES = 20;
+export const PDF_PAGES_PER_BATCH = 2;
+
+/** Split a PDF into 1-based inclusive page ranges, growing each part only when the PDF would exceed the part budget. */
+export function planPdfBatches(pageCount: number, maxBatches: number, perBatch = PDF_PAGES_PER_BATCH): [number, number][] {
+  if (!Number.isInteger(pageCount) || pageCount < 1) return [];
+  const size = Math.max(1, perBatch, Math.ceil(pageCount / Math.max(1, maxBatches)));
+  const ranges: [number, number][] = [];
+  for (let start = 1; start <= pageCount; start += size) ranges.push([start, Math.min(pageCount, start + size - 1)]);
+  return ranges;
+}
+
+/** After these failures every further part would fail the same way, so the rest wait for a retry instead of spending free scans. */
+export function stopsScanQueue(kind: MenuScanFailureKind): boolean {
+  return kind === "busy" || kind === "limit" || kind === "unavailable";
+}
+
+/** Join menus read from separate parts in order; a category continued on a later part joins the earlier one. Rows are never dropped or deduplicated. */
+export function mergeMenus(menus: ImportedMenu[]): ImportedMenu {
+  const categories: ImportedCategory[] = [];
+  const byKey = new Map<string, ImportedCategory>();
+  for (const m of menus) for (const c of m.categories) {
+    const k = key(c.name) || "menu";
+    const existing = byKey.get(k);
+    if (existing) existing.items.push(...c.items.map((i) => ({ ...i, variants: i.variants.map((v) => ({ ...v })) })));
+    else { const copy = { name: c.name, items: c.items.map((i) => ({ ...i, variants: i.variants.map((v) => ({ ...v })) })) }; byKey.set(k, copy); categories.push(copy); }
+  }
+  return {
+    restaurant_name: menus.find((m) => m.restaurant_name)?.restaurant_name ?? null,
+    cuisine: [...new Set(menus.flatMap((m) => m.cuisine))].slice(0, 3),
+    currency: menus[0]?.currency ?? "AED",
+    categories,
+    warnings: [...new Set(menus.flatMap((m) => m.warnings))].slice(0, 10),
+  };
 }

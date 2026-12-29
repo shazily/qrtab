@@ -57,3 +57,36 @@ describe("normalizeMenu", () => {
     assert.deepEqual(menu.categories.map((c) => c.items.length), [3, 3, 3]);
   });
 });
+
+import { canRetryScan, mergeMenus, planPdfBatches, stopsScanQueue } from "./menu-import";
+
+describe("smaller-batch scanning", () => {
+  it("cuts a long PDF into two-page parts covering every page once", () => {
+    assert.deepEqual(planPdfBatches(5, 20), [[1, 2], [3, 4], [5, 5]]);
+    assert.deepEqual(planPdfBatches(1, 20), [[1, 1]]);
+    assert.deepEqual(planPdfBatches(0, 20), []);
+  });
+  it("grows parts instead of dropping pages when a PDF exceeds the part budget", () => {
+    const parts = planPdfBatches(50, 10);
+    assert.equal(parts.length, 10);
+    assert.deepEqual(parts[0], [1, 5]);
+    assert.deepEqual(parts.at(-1), [46, 50]);
+  });
+  it("keeps every read part and joins a category continued on a later part", () => {
+    const a = normalizeMenu({ restaurant_name: null, currency: "AED", categories: [{ name: "Grills", items: [{ name: "Kebab", price_text: "30" }] }] });
+    const b = normalizeMenu({ restaurant_name: "Zaatar House", categories: [{ name: "GRILLS", items: [{ name: "Kebab", price_text: "30" }] }, { name: "Drinks", items: [{ name: "Tea", price_text: "5" }] }] });
+    const merged = mergeMenus([a, b]);
+    assert.deepEqual(merged.categories.map((c) => c.name), ["Grills", "Drinks"]);
+    assert.deepEqual(merged.categories[0]?.items.map((i) => i.name), ["Kebab", "Kebab"]);
+    assert.equal(merged.restaurant_name, "Zaatar House");
+    assert.equal(a.categories[0]?.items.length, 1);
+  });
+  it("pauses remaining parts only when they would fail the same way, and retries only what can succeed", () => {
+    assert.equal(stopsScanQueue("busy"), true);
+    assert.equal(stopsScanQueue("limit"), true);
+    assert.equal(stopsScanQueue("temporary"), false);
+    assert.equal(stopsScanQueue("files"), false);
+    assert.equal(canRetryScan("temporary"), true);
+    assert.equal(canRetryScan("empty"), false);
+  });
+});

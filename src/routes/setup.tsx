@@ -8,7 +8,7 @@ import { PublicShell } from "@/components/PublicChrome";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { claimMenuImport, extractMenu } from "@/lib/menu-import.functions";
-import { MENU_FILE_ACCEPT, isSupportedMenuFile, MAX_IMPORT_BYTES, MAX_IMPORT_FILES, canRetryScan, type ImportedMenu, type ImportedItem, type MenuScanFailure } from "@/lib/menu-import";
+import { MENU_FILE_ACCEPT, isSupportedMenuFile, MAX_IMPORT_BYTES, MAX_IMPORT_FILES, MAX_SCAN_BATCHES, canRetryScan, mergeMenus, planPdfBatches, stopsScanQueue, type ImportedMenu, type ImportedItem, type MenuScanFailure } from "@/lib/menu-import";
 
 export const Route = createFileRoute("/setup")({
   head: () => ({ meta: [
@@ -26,8 +26,13 @@ type Draft = { importId: string | null; claimToken: string | null; menu: Importe
 const blankDish = (): ImportedItem => ({ name: "", description: null, price: null, variants: [], is_veg: false, is_spicy: false, needs_review: true, review_reason: "price missing" });
 const FAILURE_TITLE: Record<MenuScanFailure["kind"], string> = {
   busy: "The free scanner is busy", temporary: "The scan didn't finish", files: "We couldn't read these pages",
-  unavailable: "Scanning is unavailable", limit: "Scan limit reached",
+  unavailable: "Scanning is unavailable", limit: "Scan limit reached", empty: "We couldn't read these pages",
 };
+type Payload = { name: string; type: string; data: string };
+/** One small part of the upload (a photo, or a couple of PDF pages) that is scanned and saved on its own. */
+type Batch = { label: string; payload: Payload; status: "pending" | "reading" | "done" | "empty" | "failed"; failure: MenuScanFailure | null };
+const OFFLINE: MenuScanFailure = { kind: "temporary", message: "We couldn't reach the menu scanner. Check your connection and try again.", retryAfterSeconds: null };
+const TOO_LARGE: MenuScanFailure = { kind: "files", message: "This part is too large to scan. Try a smaller PDF or a photo.", retryAfterSeconds: null };
 const waitLabel = (s: number) => (s >= 90 ? `${Math.ceil(s / 60)} min` : `${s}s`);
 const DRAFT_KEY = "tableqr:menu-draft";
 
@@ -43,7 +48,34 @@ async function decodeImage(file: File): Promise<{ src: CanvasImageSource; w: num
   } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
 }
 
-async function toPayload(file: File) {
+function b64(buf: Uint8Array) {
+  let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+/** A photo is one part; a PDF is cut into parts of a few pages so a long menu is never one all-or-nothing scan. */
+async function toParts(file: File, slots: number): Promise<{ label: string; payload: Payload }[]> {
+  if (!isPdf(file)) return [{ label: file.name, payload: await toPayload(file) }];
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  try {
+    const { PDFDocument } = await import("pdf-lib");
+    const src = await PDFDocument.load(bytes);
+    const ranges = planPdfBatches(src.getPageCount(), slots);
+    if (ranges.length > 1) {
+      const parts: { label: string; payload: Payload }[] = [];
+      for (const [a, b] of ranges) {
+        const out = await PDFDocument.create();
+        const pages = await out.copyPages(src, Array.from({ length: b - a + 1 }, (_, i) => a - 1 + i));
+        pages.forEach((p) => out.addPage(p));
+        parts.push({ label: `${file.name} · ${a === b ? `page ${a}` : `pages ${a}–${b}`}`, payload: { name: file.name, type: "application/pdf", data: b64(await out.save()) } });
+      }
+      return parts;
+    }
+  } catch { /* protected or unusual PDF: scan it whole */ }
+  return [{ label: file.name, payload: { name: file.name, type: "application/pdf", data: b64(bytes) } }];
+}
+
+async function toPayload(file: File): Promise<Payload> {
   let blob: Blob = file;
   if (!isPdf(file)) {
     const { src, w, h } = await decodeImage(file);
@@ -56,9 +88,7 @@ async function toPayload(file: File) {
     if (src instanceof ImageBitmap) src.close();
     blob = await new Promise<Blob>((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error(`Could not process "${file.name}".`))), "image/jpeg", 0.92));
   }
-  const buf = new Uint8Array(await blob.arrayBuffer());
-  let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-  return { name: file.name, type: isPdf(file) ? "application/pdf" : "image/jpeg", data: btoa(bin) };
+  return { name: file.name, type: isPdf(file) ? "application/pdf" : "image/jpeg", data: b64(new Uint8Array(await blob.arrayBuffer())) };
 }
 
 type Stage = "menu" | "details" | "account";
@@ -87,6 +117,9 @@ function SetupPage() {
   const [failure, setFailure] = useState<MenuScanFailure | null>(null);
   const [retryAt, setRetryAt] = useState<number | null>(null);
   const [now, setNow] = useState(0);
+  const [batches, setBatches] = useState<Batch[]>([]);
+  // True when the menu on screen was built from the current parts, so retried parts are added to it.
+  const [partial, setPartial] = useState(false);
 
   const adopt = (d: Draft) => { setDraft(d); setName(d.menu.restaurant_name ?? ""); setCuisine(d.menu.cuisine ?? []); setStage("menu"); };
 
@@ -122,7 +155,7 @@ function SetupPage() {
     const ok = all.filter(isSupportedMenuFile);
     if (all.length && !ok.length) { setError("Please choose a menu photo (JPG, PNG, WebP, HEIC) or a PDF."); return; }
     if (!ok.length) return;
-    setError(""); setFailure(null); setRetryAt(null);
+    setError(""); setFailure(null); setRetryAt(null); setBatches([]); setPartial(false);
     if (draft) {
       const next = ok.slice(0, MAX_IMPORT_FILES);
       setFiles(next); void read(next); return;
@@ -136,28 +169,93 @@ function SetupPage() {
     if (!list.length) return;
     // Keep the menu being reviewed: a failed rescan must never wipe earlier work.
     const previous = draft;
-    setError(""); setFailure(null); setRetryAt(null); setDraft(null); setStage("menu"); setBusy("reading");
+    setError(""); setFailure(null); setRetryAt(null); setDraft(null); setBatches([]); setPartial(false); setStage("menu"); setBusy("reading");
     const restore = () => { if (previous) adopt(previous); };
-    let payload: Awaited<ReturnType<typeof toPayload>>[];
+    const planned: Batch[] = [];
     try {
-      payload = await Promise.all(list.map(toPayload));
-      if (payload.some((p) => p.data.length * 0.75 > MAX_IMPORT_BYTES)) throw new Error("A page is too large to scan. Try a smaller PDF or a photo.");
+      for (const [i, file] of list.entries()) {
+        const slots = Math.max(1, MAX_SCAN_BATCHES - planned.length - (list.length - i - 1));
+        for (const part of await toParts(file, slots)) {
+          const tooLarge = part.payload.data.length * 0.75 > MAX_IMPORT_BYTES;
+          planned.push({ ...part, status: tooLarge ? "failed" : "pending", failure: tooLarge ? TOO_LARGE : null });
+        }
+      }
     } catch (e) {
       fail({ kind: "files", message: e instanceof Error ? e.message : "These files couldn't be read.", retryAfterSeconds: null });
       restore(); setBusy(""); return;
     }
     try {
-      const res = await extract({ data: { files: payload } });
-      if (res.ok) { localStorage.removeItem(DRAFT_KEY); adopt({ importId: res.importId, claimToken: res.claimToken, menu: res.menu }); }
-      else { fail(res.failure); restore(); }
-    } catch {
-      fail({ kind: "temporary", message: "We couldn't reach the menu scanner. Check your connection and try again.", retryAfterSeconds: null });
-      restore();
+      const { work, read: done } = await runBatches(planned, planned.flatMap((b, i) => (b.status === "pending" ? [i] : [])));
+      const first = done[0];
+      if (first) {
+        localStorage.removeItem(DRAFT_KEY);
+        adopt({ importId: first.importId, claimToken: first.claimToken, menu: mergeMenus(done.map((d) => d.menu)) });
+        setPartial(true); waitFor(work);
+      } else { fail(overallFailure(work)); restore(); }
+    } finally { setBusy(""); }
+  }
+
+  /** Scan the given parts two at a time; every part keeps its own result, so one failure never discards the others. */
+  async function runBatches(all: Batch[], indexes: number[]) {
+    const work = all.map((b) => ({ ...b }));
+    const results: ({ importId: string; claimToken: string; menu: ImportedMenu } | undefined)[] = [];
+    let cursor = 0;
+    let stop: MenuScanFailure | null = null;
+    const publish = () => setBatches(work.map((b) => ({ ...b })));
+    const worker = async () => {
+      for (;;) {
+        const i = indexes[cursor++];
+        if (i === undefined) return;
+        const b = work[i];
+        if (!b) continue;
+        if (stop) { b.status = "failed"; b.failure = stop; continue; }
+        b.status = "reading"; publish();
+        let res: Awaited<ReturnType<typeof extract>> | { ok: false; failure: MenuScanFailure };
+        const scan = async (): Promise<typeof res> => { try { return await extract({ data: { files: [b.payload] } }); } catch { return { ok: false, failure: OFFLINE }; } };
+        res = await scan();
+        // A brief scanner hiccup usually clears within seconds: try this part once more before reporting it.
+        if (!res.ok && res.failure.kind === "temporary") { await new Promise((r) => setTimeout(r, 2500)); res = await scan(); }
+        if (res.ok) { b.status = "done"; b.failure = null; results[i] = { importId: res.importId, claimToken: res.claimToken, menu: res.menu }; }
+        else if (res.failure.kind === "empty") { b.status = "empty"; b.failure = res.failure; }
+        else { b.status = "failed"; b.failure = res.failure; if (stopsScanQueue(res.failure.kind)) stop = res.failure; }
+        publish();
+      }
+    };
+    publish();
+    await Promise.all([worker(), worker()]);
+    publish();
+    return { work, read: results.filter((r) => r !== undefined) };
+  }
+
+  const overallFailure = (work: Batch[]): MenuScanFailure =>
+    work.find((b) => b.status === "failed")?.failure ?? work.find((b) => b.failure)?.failure
+      ?? { kind: "empty", message: "No dishes could be read. Try clearer, straight-on photos.", retryAfterSeconds: null };
+  const waitFor = (work: Batch[]) => {
+    const secs = Math.max(0, ...work.filter((b) => b.status === "failed").map((b) => b.failure?.retryAfterSeconds ?? 0));
+    setRetryAt(secs ? Date.now() + secs * 1000 : null);
+  };
+
+  /** Re-scan only the parts that failed; parts already read are untouched and edits to the menu are kept. */
+  async function retryFailed() {
+    const indexes = batches.flatMap((b, i) => (b.status === "failed" && b.failure && canRetryScan(b.failure.kind) ? [i] : []));
+    if (!indexes.length || busy) return;
+    setError(""); setRetryAt(null); setBusy("reading");
+    try {
+      const { work, read: done } = await runBatches(batches, indexes);
+      const first = done[0];
+      const added = done.map((d) => d.menu);
+      if (first && partial) { setDraft((d) => (d ? { ...d, menu: mergeMenus([d.menu, ...added]) } : d)); waitFor(work); }
+      else if (first) {
+        localStorage.removeItem(DRAFT_KEY); setFailure(null);
+        adopt({ importId: first.importId, claimToken: first.claimToken, menu: mergeMenus(added) });
+        setPartial(true); waitFor(work);
+      } else if (partial) waitFor(work);
+      else fail(overallFailure(work));
     } finally { setBusy(""); }
   }
 
   const startManual = () => {
-    setFailure(null); setRetryAt(null); setError(""); setFiles([]);
+    setFailure(null); setRetryAt(null); setError(""); setFiles([]); setBatches([]); setPartial(false);
     adopt({ importId: null, claimToken: null, menu: { restaurant_name: null, cuisine: [], currency: "AED", warnings: [], categories: [{ name: "Menu", items: [blankDish()] }] } });
   };
 
@@ -185,14 +283,33 @@ function SetupPage() {
 
   const dishes = draft?.menu.categories.reduce((n, c) => n + c.items.filter((i) => i.name.trim()).length, 0) ?? 0;
   const manual = !!draft && !draft.importId;
+  const failedParts = batches.filter((b) => b.status === "failed");
+  const retryable = failedParts.filter((b) => b.failure && canRetryScan(b.failure.kind)).length;
+  const settled = batches.filter((b) => b.status !== "pending" && b.status !== "reading").length;
+  const retrying = busy === "reading" && settled < batches.length;
+  const partialCard = partial && draft && (failedParts.length > 0 || retrying) && (
+    <section role="alert" className="mt-4 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+      <p className="flex items-center gap-2 font-semibold">{retrying ? <Loader2 className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none text-primary" /> : <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />}{retrying ? "Reading the missing parts…" : `${failedParts.length} of ${batches.length} parts weren't read`}</p>
+      <p className="mt-1 text-sm text-muted-foreground">Everything that was read is saved below. No paid scan was used.</p>
+      <ul className="mt-2 space-y-1 text-sm">
+        {failedParts.map((b) => <li key={b.label} className="min-w-0 break-words"><span className="font-medium">{b.label}</span><span className="text-muted-foreground"> — {b.failure?.message}</span></li>)}
+      </ul>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {retryable > 0 && <Button onClick={() => void retryFailed()} disabled={waitSecs > 0 || !!busy}>
+          {busy === "reading" ? <Loader2 className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" /> : <RotateCcw className="mr-2 h-4 w-4" />}
+          {busy === "reading" ? "Reading…" : waitSecs > 0 ? `Retry in ${waitLabel(waitSecs)}` : `Retry ${retryable === 1 ? "failed part" : `${retryable} failed parts`}`}</Button>}
+        <Button variant="ghost" disabled={!!busy} onClick={() => { setBatches([]); setRetryAt(null); }}>Continue without {failedParts.length === 1 ? "it" : "them"}</Button>
+      </div>
+    </section>
+  );
   const failureCard = failure && (
     <section role="alert" className="mt-4 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
       <p className="flex items-center gap-2 font-semibold"><AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />{FAILURE_TITLE[failure.kind]}</p>
       <p className="mt-1 text-sm text-muted-foreground">{failure.message}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        {canRetryScan(failure.kind) && files.length > 0 && <Button onClick={() => void read()} disabled={waitSecs > 0}>
-          <RotateCcw className="mr-2 h-4 w-4" />{waitSecs > 0 ? `Try again in ${waitLabel(waitSecs)}` : "Try again"}</Button>}
-        {failure.kind === "files" && <>
+        {canRetryScan(failure.kind) && retryable > 0 && <Button onClick={() => void retryFailed()} disabled={waitSecs > 0 || !!busy}>
+          {busy === "reading" ? <Loader2 className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" /> : <RotateCcw className="mr-2 h-4 w-4" />}{busy === "reading" ? "Reading…" : waitSecs > 0 ? `Try again in ${waitLabel(waitSecs)}` : "Try again"}</Button>}
+        {(failure.kind === "files" || failure.kind === "empty") && <>
           <Button onClick={() => camera.current?.click()}><Camera className="mr-2 h-4 w-4" /> Retake photo</Button>
           <Button variant="outline" onClick={() => input.current?.click()}><FileUp className="mr-2 h-4 w-4" /> Choose other files</Button>
         </>}
@@ -215,7 +332,7 @@ function SetupPage() {
           <section className="flex min-h-[40vh] flex-col items-center justify-center gap-4 text-center" aria-live="polite">
             <Loader2 className="h-8 w-8 animate-spin motion-reduce:animate-none text-primary" />
             <h1 className="font-serif text-2xl font-semibold">Reading your menu…</h1>
-            <p className="text-sm text-muted-foreground">{files.length} file{files.length === 1 ? "" : "s"}</p>
+            <p className="text-sm text-muted-foreground">{batches.length > 1 ? `${settled} of ${batches.length} parts read` : `${files.length} file${files.length === 1 ? "" : "s"}`}</p>
             <div className="flex flex-wrap justify-center gap-2">{previews.map((p) => <img key={p.url} src={p.url} alt={p.name} className="h-28 w-20 rounded border border-border object-contain" />)}</div>
           </section>
         ) : !draft ? (
@@ -267,10 +384,11 @@ function SetupPage() {
                   <div className="flex shrink-0 gap-1">
                     <Button variant="outline" size="icon" title="Scan another menu" aria-label="Scan another menu" onClick={() => camera.current?.click()}><Camera className="h-4 w-4" /></Button>
                     <Button variant="outline" size="icon" title="Upload another menu" aria-label="Upload another menu" onClick={() => input.current?.click()}><FileUp className="h-4 w-4" /></Button>
-                    <Button variant="ghost" size="icon" title="Start over" aria-label="Start over" onClick={() => { localStorage.removeItem(DRAFT_KEY); setDraft(null); setFiles([]); }}><RotateCcw className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" title="Start over" aria-label="Start over" onClick={() => { localStorage.removeItem(DRAFT_KEY); setDraft(null); setFiles([]); setBatches([]); setPartial(false); }}><RotateCcw className="h-4 w-4" /></Button>
                   </div>
                 </div>
                 {failureCard}
+                {partialCard}
                 {!manual && (draft.menu.warnings.length > 0 || flagged > 0) && <details className="text-xs text-muted-foreground">
                   <summary className="flex cursor-pointer items-center gap-1 py-1"><AlertTriangle className="h-3.5 w-3.5 text-destructive" />{flagged > 0 ? `${flagged} dishes to check` : `${draft.menu.warnings.length} scan notes`}</summary>
                   <ul className="mt-1 list-disc space-y-1 pl-5">{draft.menu.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>

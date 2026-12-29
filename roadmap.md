@@ -196,3 +196,7 @@
 - [x] New sign-ups are created with ordering off (explicit at sign-up, database default and insert guard); existing and demo restaurants untouched.
 - [x] Owner card "You're on Digital Menu." with "Request table ordering" on Setup & admin and Live orders; hidden for demo accounts and once ordering is on. Reuses upgrade_requests (no migration).
 - [x] Verified as a menu-only owner: card, request, confirmed state after reload, card on Live orders; test request and owner assignment removed.
+
+# Smaller-batch menu scanning
+- [x] Scan each photo and every two PDF pages as its own part; keep parts that were read, list the ones that failed and retry only those (edits kept). Free tier only. Verified with a real 5-page PDF and one part forced to fail, on a phone-size screen.
+- [ ] A single very dense page that is too long for one scan is still reported with advice to photograph it in two halves; it is not split automatically.
