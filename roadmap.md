@@ -1,3 +1,7 @@
+# Dufoodie calls to action
+- [x] Homepage Dufoodie section has "Create your free menu" and "Explore Dufoodie" buttons; Setup & admin → Get found on Google & AI has a "Get featured on Dufoodie" card; a confirmed link shows "Reviewed on Dufoodie" at the top of the public menu. Verified on the QA restaurant at phone and desktop: wrong link refused gently, saved link waits for confirmation, a signed-in attempt to self-verify stays unconfirmed, confirmed link shows the button, removal clears it. 180 tests pass.
+- [ ] Dufoodie's confirmation call needs the shared secret INTEGRATION_WEBHOOK_SECRET, which is not set; until it is, linked pages stay "waiting" and no menu shows the button.
+
 # AI discovery tracking
 - [x] Public menu page counts search and AI visits; verified end to end on the QA restaurant in preview and on the live site: Google, ChatGPT, Claude and Perplexity visits counted once each, ordinary visitors, demo menus, missing pages and in-page refreshes not counted, and the owner card shows matching totals.
 

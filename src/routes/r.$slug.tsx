@@ -125,9 +125,15 @@ function RestaurantHome() {
   return (
     <div className="guest-menu min-h-screen bg-background text-foreground" style={{ "--restaurant-primary": restaurant.primary_color, "--restaurant-accent": restaurant.accent_color } as CSSProperties}>
       <header className="border-b border-border bg-card px-4 py-4">
-        <div className="mx-auto flex max-w-5xl items-center gap-3">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3">
           {restaurant.logo_url && <img src={restaurant.logo_url} alt={`${restaurant.name} logo`} className="h-12 w-12 rounded-md object-contain" />}
           <div className="min-w-0"><h1 className="font-editorial text-2xl">{restaurant.name}</h1><p className="text-xs text-muted-foreground">{branches.map((b) => b.name).join(" · ")} · Menu</p></div>
+          {hasVerifiedDufoodieLink(restaurant) && restaurant.dufoodie_slug && (
+            <a href={buildDufoodieReviewUrl(restaurant.dufoodie_slug)} target="_blank" rel="noopener noreferrer" className="ml-auto inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-border bg-background px-4 text-sm font-medium hover:bg-muted">
+              <Star className="size-4 text-primary" aria-hidden="true" />
+              Reviewed on Dufoodie
+            </a>
+          )}
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 pb-12">
@@ -154,12 +160,6 @@ function RestaurantHome() {
           {restaurant.description && <p className="mt-3 text-muted-foreground">{restaurant.description}</p>}
           {branches.map((b) => <p key={b.id} className="mt-2">{b.name}{b.address ? ` · ${b.address}` : ""}</p>)}
           <div className="mt-3 flex flex-wrap gap-4">
-            {hasVerifiedDufoodieLink(restaurant) && restaurant.dufoodie_slug && (
-              <a href={buildDufoodieReviewUrl(restaurant.dufoodie_slug)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-primary underline hover:text-primary/80">
-                <Star className="h-3.5 w-3.5" aria-hidden="true" />
-                Reviewed on Dufoodie
-              </a>
-            )}
             {SOCIAL_PLATFORMS.map((platform) => {
             const url = restaurant.social_links?.[platform];
             return typeof url === "string" && url.startsWith("https://") ? <a key={platform} onClick={() => click.mutate(platform)} href={url} target="_blank" rel="noopener noreferrer" className="underline">{platform}</a> : null;

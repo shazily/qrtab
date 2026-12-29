@@ -225,6 +225,13 @@
       "when": 1798448073411,
       "tag": "0031_menu_discovery_daily",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798530240789,
+      "tag": "0032_guard_dufoodie_link",
+      "breakpoints": true
     }
   ]
 }

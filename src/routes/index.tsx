@@ -6,9 +6,10 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { QRCodeSVG } from "qrcode.react";
-import { ArrowRight, ChartNoAxesColumn, CircleCheck, Search, ChefHat, ClipboardList, QrCode, ShieldCheck, Star, Upload, Camera, FileText, ImageIcon, UtensilsCrossed } from "lucide-react";
+import { ArrowRight, ExternalLink, ChartNoAxesColumn, CircleCheck, Search, ChefHat, ClipboardList, QrCode, ShieldCheck, Star, Upload, Camera, FileText, ImageIcon, UtensilsCrossed } from "lucide-react";
 import { getDemoTable } from "@/lib/customer.functions";
 import { PublicShell } from "@/components/PublicChrome";
+import { DUFOODIE_ORIGIN } from "@/lib/dufoodie-utm";
 import { Button } from "@/components/ui/button";
 import { TransitionLoading } from "@/components/TransitionLoading";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -177,6 +178,10 @@ function Landing() {
               <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-success" />Free digital menu</span>
               <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-success" />Connected to Dufoodie reviews</span>
               <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-success" />Search-indexed for discovery</span>
+            </div>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Button asChild className="h-12 bg-editorial-ink px-5 text-editorial-paper hover:bg-editorial-ink/90"><Link to="/setup">Create your free menu <ArrowRight /></Link></Button>
+              <Button asChild variant="outline" className="h-12 px-5"><a href={`${DUFOODIE_ORIGIN}/?utm_source=qrtab&utm_medium=homepage`} target="_blank" rel="noopener noreferrer">Explore Dufoodie <ExternalLink /></a></Button>
             </div>
           </div>
         </div>

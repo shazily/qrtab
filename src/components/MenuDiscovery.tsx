@@ -1,10 +1,14 @@
 import { Link } from "@tanstack/react-router";
-import { Check, ChevronDown, Copy, ExternalLink, Search } from "lucide-react";
+import { useState } from "react";
+import { Check, ChevronDown, Copy, ExternalLink, Search, Star } from "lucide-react";
 import { toast } from "sonner";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getDiscoveryActivity } from "@/lib/ai-discovery.functions";
+import { saveDufoodieLink } from "@/lib/dufoodie.functions";
+import { DUFOODIE_ORIGIN, buildDufoodieReviewUrl } from "@/lib/dufoodie-utm";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Card } from "@/components/StaffShell";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { buildMenuJsonLd, restaurantPageUrl } from "@/lib/menu-json-ld";
@@ -93,6 +97,8 @@ export function MenuDiscovery({ input, restaurantId }: { input: MenuDiscoveryInp
         )}
       </Card>
 
+      <DufoodieCard restaurantId={restaurantId} slug={input.restaurant.dufoodie_slug ?? null} status={input.restaurant.dufoodie_link_status ?? null} />
+
       <Collapsible className="min-w-0 rounded-xl border border-border bg-card">
         <CollapsibleTrigger className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm font-medium [&[data-state=open]>svg]:rotate-180">
           For web developers & agencies<ChevronDown className="size-4 shrink-0 transition-transform" aria-hidden="true" />
@@ -104,5 +110,58 @@ export function MenuDiscovery({ input, restaurantId }: { input: MenuDiscoveryInp
         </CollapsibleContent>
       </Collapsible>
     </section>
+  );
+}
+function DufoodieCard({ restaurantId, slug, status }: { restaurantId: string; slug: string | null; status: string | null }) {
+  const qc = useQueryClient();
+  const save = useServerFn(saveDufoodieLink);
+  const [link, setLink] = useState("");
+  const [invalid, setInvalid] = useState(false);
+  const linked = slug && status !== "removed" ? slug : null;
+  const mutation = useMutation({
+    mutationFn: (value: string | null) => save({ data: { restaurantId, link: value } }),
+    onSuccess: async (result, value) => {
+      if (!result.ok) { setInvalid(true); return; }
+      setInvalid(false);
+      setLink("");
+      await qc.invalidateQueries({ queryKey: ["setup", restaurantId] });
+      toast.success(value === null ? "Dufoodie page removed" : "Dufoodie page saved");
+    },
+    onError: () => toast.error("Couldn't save your Dufoodie page. Please try again."),
+  });
+
+  return (
+    <Card>
+      <div className="flex items-center gap-2">
+        <Star className="size-5 text-primary" aria-hidden="true" />
+        <h3 className="font-semibold">Get featured on Dufoodie</h3>
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">Dufoodie is where UAE diners pick restaurants from reviews by the food bloggers they follow. Link your Dufoodie page and your menu shows a “Reviewed on Dufoodie” button.</p>
+      {linked ? (
+        <>
+          <p className="mt-4 break-all rounded-lg border border-border bg-muted/40 p-3 text-sm">{DUFOODIE_ORIGIN.replace("https://", "")}/r/{linked}</p>
+          <p role="status" className="mt-3 flex items-start gap-2 text-sm">
+            {status === "verified"
+              ? <><Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" /><span>Connected. Diners see “Reviewed on Dufoodie” at the top of your menu.</span></>
+              : <span className="text-muted-foreground">Waiting for Dufoodie to confirm this page is yours. The button appears on your menu once it is confirmed.</span>}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button asChild variant="outline" className="min-h-11"><a href={buildDufoodieReviewUrl(linked)} target="_blank" rel="noopener noreferrer"><ExternalLink className="size-4" />Open Dufoodie page</a></Button>
+            <Button variant="ghost" className="min-h-11" disabled={mutation.isPending} onClick={() => mutation.mutate(null)}>Remove</Button>
+          </div>
+        </>
+      ) : (
+        <form className="mt-4" onSubmit={(e) => { e.preventDefault(); mutation.mutate(link); }}>
+          <label htmlFor="dufoodie-link" className="text-sm font-medium">Your Dufoodie page link</label>
+          <div className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+            <Input id="dufoodie-link" value={link} maxLength={300} placeholder="dufoodie.ae/r/your-restaurant" className="min-h-11" aria-describedby="dufoodie-link-help" onChange={(e) => { setLink(e.target.value); setInvalid(false); }} />
+            <Button type="submit" className="min-h-11" disabled={mutation.isPending || !link.trim()}>Link my page</Button>
+          </div>
+          <p id="dufoodie-link-help" className="mt-2 text-sm text-muted-foreground">{invalid ? "That doesn't look like a Dufoodie page. Paste the link from your restaurant's page on dufoodie.ae." : "Paste the link to your restaurant's page on dufoodie.ae."}</p>
+          <p className="mt-4 text-sm text-muted-foreground">Not on Dufoodie yet?</p>
+          <Button asChild variant="outline" className="mt-2 min-h-11"><a href={`${DUFOODIE_ORIGIN}/?utm_source=qrtab&utm_medium=setup`} target="_blank" rel="noopener noreferrer"><ExternalLink className="size-4" />Explore Dufoodie</a></Button>
+        </form>
+      )}
+    </Card>
   );
 }

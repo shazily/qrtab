@@ -57,3 +57,33 @@ export function hasVerifiedDufoodieLink(restaurant: {
     restaurant.dufoodie_link_status === "verified"
   );
 }
+
+/**
+ * Reads a restaurant's Dufoodie page name from whatever the owner pastes: a full
+ * Dufoodie link (with or without https://) or the page name itself. Links to any
+ * other site, and text that cannot be a page name, return null.
+ */
+export function parseDufoodieSlug(input: string): string | null {
+  const text = input.trim();
+  if (!text) return null;
+  let candidate = text;
+  if (/[/.]/.test(text)) {
+    let url: URL;
+    try {
+      url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
+    } catch {
+      return null;
+    }
+    if (!/^(www\.)?dufoodie\.ae$/i.test(url.hostname)) return null;
+    const parts = url.pathname.split("/").filter(Boolean);
+    const last = parts[parts.length - 1];
+    if (!last || (parts.length === 1 && last === "r")) return null;
+    try {
+      candidate = decodeURIComponent(last);
+    } catch {
+      return null;
+    }
+  }
+  const slug = candidate.toLowerCase();
+  return /^[a-z0-9][a-z0-9-]{1,79}$/.test(slug) ? slug : null;
+}

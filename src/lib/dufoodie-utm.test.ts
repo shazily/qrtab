@@ -4,6 +4,7 @@ import {
   buildDufoodieReviewUrl,
   parseDufoodieReferral,
   hasVerifiedDufoodieLink,
+  parseDufoodieSlug,
   DUFOODIE_ORIGIN,
   QRTAB_TO_DUFOODIE_UTM,
 } from "./dufoodie-utm";
@@ -60,4 +61,20 @@ test("hasVerifiedDufoodieLink returns true only for verified status with slug", 
   assert.equal(hasVerifiedDufoodieLink({ dufoodie_slug: null, dufoodie_link_status: "verified" }), false);
   assert.equal(hasVerifiedDufoodieLink({ dufoodie_slug: "", dufoodie_link_status: "verified" }), false);
   assert.equal(hasVerifiedDufoodieLink({}), false);
+});
+
+test("parseDufoodieSlug reads the page name from Dufoodie links and plain names", () => {
+  assert.equal(parseDufoodieSlug("https://www.dufoodie.ae/r/ravi-restaurant"), "ravi-restaurant");
+  assert.equal(parseDufoodieSlug("  dufoodie.ae/r/Ravi-Restaurant/?utm_source=x "), "ravi-restaurant");
+  assert.equal(parseDufoodieSlug("ravi-restaurant"), "ravi-restaurant");
+});
+
+test("parseDufoodieSlug refuses other sites and text that is not a page name", () => {
+  assert.equal(parseDufoodieSlug("https://evil.example/r/ravi"), null);
+  assert.equal(parseDufoodieSlug("https://dufoodie.ae.evil.example/r/ravi"), null);
+  assert.equal(parseDufoodieSlug("javascript:alert(1)"), null);
+  assert.equal(parseDufoodieSlug("https://www.dufoodie.ae/"), null);
+  assert.equal(parseDufoodieSlug("https://www.dufoodie.ae/r"), null);
+  assert.equal(parseDufoodieSlug("my restaurant!"), null);
+  assert.equal(parseDufoodieSlug(""), null);
 });
