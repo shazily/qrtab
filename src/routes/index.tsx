@@ -6,7 +6,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { QRCodeSVG } from "qrcode.react";
-import { ArrowRight, ChartNoAxesColumn, ChefHat, ClipboardList, QrCode, ShieldCheck, Star, Upload, Camera, FileText, ImageIcon, UtensilsCrossed } from "lucide-react";
+import { ArrowRight, ChartNoAxesColumn, CircleCheck, Search, ChefHat, ClipboardList, QrCode, ShieldCheck, Star, Upload, Camera, FileText, ImageIcon, UtensilsCrossed } from "lucide-react";
 import { getDemoTable } from "@/lib/customer.functions";
 import { PublicShell } from "@/components/PublicChrome";
 import { Button } from "@/components/ui/button";
@@ -37,6 +37,60 @@ const features = [
   { icon: Star, title: "Guest loyalty", copy: "Rewards, promotions and feedback that bring diners back." },
 ];
 
+const liveItems = [
+  { icon: CircleCheck, title: "Live availability", copy: "No crossed-out paper, no awkward apologies when a dish runs out." },
+  { icon: Search, title: "Found on Google & AI", copy: "Real dishes, prices, and stock stay readable instead of locked inside static PDFs." },
+];
+
+function LiveDiscoverable() {
+  const [inStock, setInStock] = useState(true);
+  const rows = [
+    { where: "Table QR menus", status: inStock ? "Available to order" : "Marked Sold out · button disabled" },
+    { where: "Public web menu", status: inStock ? "Listed as In stock" : "Listed as Sold out" },
+    { where: "Google, ChatGPT, Claude, Perplexity & Gemini", status: inStock ? "Live status synced: In stock" : "Live status synced: Out of stock" },
+  ];
+  return <section className="mx-auto max-w-6xl px-5 pb-12 pt-4 sm:px-6">
+    <div className="grid gap-8 md:grid-cols-2 md:items-center md:gap-12">
+      <div>
+        <p className="font-body text-sm font-semibold tracking-wide text-primary">LIVE &amp; DISCOVERABLE</p>
+        <h2 className="mt-3 font-editorial text-3xl sm:text-4xl">One update. Every menu.</h2>
+        <p className="mt-3 max-w-xl font-body text-base leading-6 text-editorial-ink/80">Mark a dish sold out once—every table QR, Google, ChatGPT, Claude, Perplexity, and Gemini stays accurate.</p>
+        <div className="mt-8 grid gap-6 sm:grid-cols-2">
+          {liveItems.map((item) => <div key={item.title}>
+            <item.icon className="size-7 text-primary" strokeWidth={1.75} />
+            <h3 className="mt-3 font-editorial text-xl font-semibold leading-tight sm:text-2xl">{item.title}</h3>
+            <p className="mt-2 font-body text-base leading-6 text-editorial-ink/80">{item.copy}</p>
+          </div>)}
+        </div>
+      </div>
+      <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="font-body text-sm font-semibold tracking-wide text-primary">Try it live</p>
+          <p className="font-body text-xs text-muted-foreground">Interactive preview</p>
+        </div>
+        <label className="mt-4 grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border bg-editorial-paper p-4">
+          <span className="min-w-0">
+            <span className="block font-editorial text-xl font-semibold leading-tight">Charcoal Lamb Chops</span>
+            <span className={`mt-1 block font-body text-sm font-semibold ${inStock ? "text-success" : "text-destructive"}`}>{inStock ? "In stock" : "Sold out"}</span>
+          </span>
+          <button type="button" role="switch" aria-checked={inStock} aria-label="Charcoal Lamb Chops in stock" onClick={() => setInStock((v) => !v)} className={`inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${inStock ? "bg-primary" : "bg-input"}`}>
+            <span className={`pointer-events-none block size-6 rounded-full bg-background shadow-md transition-transform ${inStock ? "translate-x-5.5" : "translate-x-0.5"}`} />
+          </button>
+        </label>
+        <ul className="mt-4 divide-y divide-border" aria-live="polite">
+          {rows.map((row) => <li key={row.where} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 py-3">
+            <span className={`mt-1.5 size-2 rounded-full ${inStock ? "bg-success" : "bg-destructive"}`} />
+            <span className="min-w-0">
+              <span className="block font-body text-sm text-muted-foreground">{row.where}</span>
+              <span className="block font-body text-base font-semibold">{row.status}</span>
+            </span>
+          </li>)}
+        </ul>
+      </div>
+    </div>
+  </section>;
+}
+
 function Landing() {
   const fetchDemo = useServerFn(getDemoTable);
   const { data: demo, isError: demoError, refetch: retryDemo } = useQuery({ queryKey: ["demo-table"], queryFn: () => fetchDemo() });
@@ -64,6 +118,7 @@ function Landing() {
       <section className="mx-auto max-w-6xl px-5 pb-8 pt-8 sm:px-6 md:pt-12">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 border-b border-border pb-6">
           <h1 className="col-span-2 font-editorial text-4xl sm:text-5xl">Stop serving like it’s the 90s. Get QR.</h1>
+          <p className="col-span-2 font-body text-lg text-editorial-ink/80 sm:text-xl">Be ready when diners ask AI where to eat.</p>
         </div>
         <div className="flex snap-x snap-mandatory divide-x divide-border overflow-x-auto [scrollbar-width:none] md:grid md:grid-cols-3">
           {stories.map((story) => <section key={story.title} className="relative w-[88%] shrink-0 snap-start px-3 py-6 sm:px-6 md:w-auto">
@@ -77,7 +132,7 @@ function Landing() {
           <div>
             <p className="font-body text-sm font-semibold tracking-wide text-primary">AI MENU SETUP</p>
             <h2 className="mt-2 font-editorial text-3xl sm:text-4xl">Create your restaurant in 30 seconds.</h2>
-            <p className="mt-2 max-w-xl font-body text-base text-muted-foreground">Scan your menu. Review it. Then save.</p>
+            <p className="mt-2 max-w-xl font-body text-base text-muted-foreground">Scan your menu. Review it. Go live for tables, Google, and AI.</p>
           </div>
           <div role="button" tabIndex={0} aria-label="Upload your menu" onClick={() => pickRef.current?.click()} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickRef.current?.click(); } }}
             onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={(e) => { e.preventDefault(); setDragging(false); sendFiles(e.dataTransfer.files); }}
@@ -94,6 +149,7 @@ function Landing() {
           </div>
         </div>
       </section>
+      <LiveDiscoverable />
       <section className="border-y border-border bg-card">
         <div className="mx-auto max-w-6xl px-5 py-12 sm:px-6">
           <p className="font-body text-sm font-semibold tracking-wide text-primary">MADE FOR HOSPITALITY</p>
