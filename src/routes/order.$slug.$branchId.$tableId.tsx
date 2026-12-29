@@ -39,7 +39,7 @@ import { GuestOrders } from "@/components/GuestOrders";
 import { TransitionLoading } from "@/components/TransitionLoading";
 import { MenuSwipePanel } from "@/components/MenuSwipePanel";
 import { money } from "@/lib/money";
-import { googleReviewUrl } from "@/lib/visit-feedback";
+import { googleReviewUrl, visitFeedbackMessage } from "@/lib/visit-feedback";
 import { calculateBill, defaultBilling, promoBlocker, type Offer, type Promo } from "@/lib/billing";
 import { GuestPromos, bestCartOffer, offerHeadline, type LoyaltyRule } from "@/components/GuestPromos";
 import { GuestReward, useMenuReach } from "@/components/GuestReward";
@@ -1379,19 +1379,21 @@ function RateVisit({ context, placeId, listingUrl, onGoogle, language }: { onGoo
   const [stars, setStars] = useState(0);
   const [comment, setComment] = useState("");
   const [sent, setSent] = useState(false);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const labels = ["Choose a rating", "Poor", "Fair", "Good", "Great", "Exceptional"];
-  return <section className="mt-8 border-t border-border pt-6">
-    {sent ? <p role="status" className="text-lg font-semibold">Thank you for your feedback.</p> : <>
-      <h2 className="font-editorial text-2xl">How was your visit?</h2>
+  const ar = language === "ar";
+  const feedback = useMutation({
+    mutationFn: rate,
+    onSuccess: () => setSent(true),
+  });
+  return <section dir={ar ? "rtl" : "ltr"} className="mt-8 border-t border-border pt-6">
+    {sent ? <p role="status" className="text-lg font-semibold">{visitFeedbackMessage(stars, true, language)}</p> : <>
+      <h2 className="font-editorial text-2xl">{ar ? "كيف كانت زيارتك؟" : "How was your visit?"}</h2>
       <div className="mt-4 flex justify-between gap-2" role="group" aria-label="Visit rating">
-        {[1, 2, 3, 4, 5].map(n => <Button key={n} variant="outline" size="icon" aria-label={`${n} stars`} aria-pressed={stars === n} onClick={() => setStars(n)} className={`size-12 shrink-0 ${n <= stars ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground"}`}><Star className={`size-7 ${n <= stars ? "fill-current" : ""}`} /></Button>)}
+        {[1, 2, 3, 4, 5].map(n => <Button key={n} variant="outline" size="icon" disabled={feedback.isPending} aria-label={ar ? `${n} نجوم` : `${n} stars`} aria-pressed={stars === n} onClick={() => setStars(n)} className={`size-12 shrink-0 ${n <= stars ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground"}`}><Star className={`size-7 ${n <= stars ? "fill-current" : ""}`} /></Button>)}
       </div>
-      <p className="mt-3 min-h-6 text-center text-sm font-semibold">{labels[stars]}</p>
-      <label className="mt-4 block text-sm">Anything to add? (optional)<textarea className="mt-2 min-h-24 w-full rounded-md border border-input bg-background p-3 text-sm" maxLength={500} value={comment} onChange={e => setComment(e.target.value)} /></label>
-      {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
-      <Button className="mt-4 h-12 w-full" disabled={!stars || busy} onClick={async () => { setBusy(true); setError(""); try { await rate({ data: { ...context, rating: stars, ...(comment ? { comment } : {}) } }); setSent(true); } catch(e) { setError((e as Error).message); } finally { setBusy(false); } }}>{busy ? "Sending…" : "Send feedback"}</Button>
+      <p role="status" className="mt-3 min-h-6 text-center text-sm font-semibold">{visitFeedbackMessage(stars, false, language)}</p>
+      <label className="mt-4 block text-sm">{ar ? "ملاحظات لفريق المطعم (اختياري)" : "Private note to the restaurant team (optional)"}<textarea disabled={feedback.isPending} className="mt-2 min-h-24 w-full rounded-md border border-input bg-background p-3 text-sm" maxLength={500} value={comment} onChange={e => setComment(e.target.value)} /></label>
+      {feedback.error && <p role="alert" className="mt-2 text-sm text-destructive">{ar ? "تعذر إرسال ملاحظاتك. حاول مرة أخرى." : "Couldn't send your feedback. Please try again."}</p>}
+      <Button className="mt-4 h-12 w-full" disabled={!stars || feedback.isPending} onClick={() => feedback.mutate({ data: { ...context, rating: stars, ...(comment ? { comment } : {}) } })}>{feedback.isPending ? (ar ? "جارٍ الإرسال…" : "Sending…") : (ar ? "إرسال الملاحظات" : "Send feedback")}</Button>
     </>}
     <GoogleReviewLink placeId={placeId} listingUrl={listingUrl} onGoogle={onGoogle} language={language} />
   </section>;
