@@ -10,3 +10,4 @@
 - Allergen labels share manager-declared values across browsing and ordering; guest waiter calls bind to active dining capabilities and acknowledgement requires a restaurant staff role, avoiding unverified guest identity.
 - A signed-in user can only suggest a restaurant's Dufoodie page; a database trigger keeps "verified" for the service role, so the public badge cannot be self-awarded.
 - Menu scans are sent one small part at a time (a photo, or a few PDF pages) and the hourly limit counts parts; the setup screen merges successful parts and retries only failed ones, so one bad page never discards the rest and no paid fallback is needed.
+- A page the scanner reports as too dense is cut client-side into regions along the emptiest line near the middle and each region is scanned as its own free part; retryable failed parts are kept in IndexedDB with their page data, so retry survives a reload without server-side file storage.

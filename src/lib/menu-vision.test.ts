@@ -42,7 +42,7 @@ describe("free-tier menu scanning", () => {
 
   it("rejects truncated output instead of accepting an incomplete menu", async () => {
     const request: typeof fetch = async () => Response.json({ candidates: [{ finishReason: "MAX_TOKENS", content: { parts: [{ text: '{"categories":[]}' }] } }] });
-    await assert.rejects(callMenuVision(files, "test-key", request), (e: unknown) => failsWith("files")(e) && /two halves/.test((e as Error).message));
+    await assert.rejects(callMenuVision(files, "test-key", request), (e: unknown) => failsWith("dense")(e) && /two halves/.test((e as Error).message));
   });
 
   it("handles blocked, malformed and unavailable responses without a fallback", async () => {

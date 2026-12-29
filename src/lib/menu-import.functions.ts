@@ -3,7 +3,7 @@ import { getRequestHeader } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { IMPORT_MIME, MAX_IMPORT_BYTES, MAX_IMPORT_FILES, normalizeMenu, type ImportedMenu, type MenuScanFailure } from "./menu-import";
 
-type InFile = { name: string; type: string; data: string }; // data = base64 (no prefix)
+type InFile = { name: string; type: string; data: string; region?: boolean }; // data = base64 (no prefix)
 // Counted per part: a detailed menu is scanned as several small parts, each saved on its own.
 const HOURLY_LIMIT = 60;
 
@@ -34,7 +34,7 @@ export const extractMenu = createServerFn({ method: "POST" })
     }
     const { callMenuVision, MenuScanError } = await import("./menu-vision.server");
     try {
-      const menu = normalizeMenu((await callMenuVision(data.files, process.env["GEMINI_API_KEY"])) as Parameters<typeof normalizeMenu>[0]);
+      const menu = normalizeMenu((await callMenuVision(data.files.map((f) => ({ name: f.name, type: f.type, data: f.data, ...(f.region === true ? { region: true } : {}) })), process.env["GEMINI_API_KEY"])) as Parameters<typeof normalizeMenu>[0]);
       if (!menu.categories.length) throw new MenuScanError("empty", "No dishes could be read. Try clearer, straight-on photos.");
       const { data: row, error } = await supabaseAdmin.from("menu_imports").insert({ client_hash: clientHash, file_count: data.files.length, menu: JSON.parse(JSON.stringify(menu)) }).select("id,claim_token").single();
       if (error) throw error;

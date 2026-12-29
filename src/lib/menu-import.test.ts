@@ -90,3 +90,36 @@ describe("smaller-batch scanning", () => {
     assert.equal(canRetryScan("empty"), false);
   });
 });
+
+import { lineEnergy, quietestCut } from "./menu-import";
+describe("dense page regions", () => {
+  it("cuts at the blank gap nearest the middle, not through a printed row", () => {
+    const energy = Array.from({ length: 100 }, (_, i) => (i >= 56 && i <= 60 ? 0 : 50));
+    const cut = quietestCut(energy);
+    assert.ok(cut >= 57 && cut <= 59, `cut ${cut}`);
+    assert.equal(quietestCut(Array.from({ length: 100 }, () => 5)), 50);
+    // A gap far from the middle is ignored so regions stay similar in size.
+    assert.equal(quietestCut(Array.from({ length: 100 }, (_, i) => (i < 10 ? 0 : 5))), 50);
+  });
+  it("measures print per row and per column", () => {
+    // 4x2 image: top row alternates black/white, bottom row is blank white.
+    const px = (v: number) => [v, v, v, 255];
+    const rgba = [...px(0), ...px(255), ...px(0), ...px(255), ...px(255), ...px(255), ...px(255), ...px(255)];
+    const rows = lineEnergy(rgba, 4, 2, true);
+    assert.ok((rows[0] ?? 0) > 500);
+    assert.equal(rows[1], 0);
+    assert.equal(lineEnergy(rgba, 4, 2, false).length, 4);
+  });
+  it("heading-less rows from a region join the category before them and are never dropped", () => {
+    const item = (name: string) => ({ name, description: null, price: 10, variants: [], is_veg: false, is_spicy: false, needs_review: false, review_reason: null });
+    const menu = (cats: [string, string[]][]) => ({ restaurant_name: null, cuisine: [], currency: "AED", warnings: [], categories: cats.map(([name, items]) => ({ name, items: items.map(item) })) });
+    const merged = mergeMenus([menu([["Starters", ["Soup"]], ["Grills", ["Kebab"]]]), menu([["Continued", ["Tikka"]], ["Desserts", ["Kulfi"]]])]);
+    assert.deepEqual(merged.categories.map((c) => [c.name, c.items.map((i) => i.name)]), [["Starters", ["Soup"]], ["Grills", ["Kebab", "Tikka"]], ["Desserts", ["Kulfi"]]]);
+    const alone = mergeMenus([menu([["Continued", ["Tikka"]]])]);
+    assert.deepEqual(alone.categories.map((c) => [c.name, c.items.length]), [["More dishes", 1]]);
+  });
+  it("a dense page is split, not retried as-is", () => {
+    assert.equal(canRetryScan("dense"), false);
+    assert.equal(stopsScanQueue("dense"), false);
+  });
+});

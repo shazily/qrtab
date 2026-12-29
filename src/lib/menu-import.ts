@@ -87,7 +87,8 @@ export function isSupportedMenuFile(file: { name: string; type: string }): boole
 
 /** Why a scan did not produce a menu. Every kind leaves typing the menu by hand available. */
 /** "empty" = the part was read but holds no dishes (a cover or photo page); it is not an error when other parts succeed. */
-export type MenuScanFailureKind = "busy" | "temporary" | "files" | "unavailable" | "limit" | "empty";
+/** "dense" = one page holds more than a single scan can return; the setup screen cuts it into smaller regions and scans each. */
+export type MenuScanFailureKind = "busy" | "temporary" | "files" | "unavailable" | "limit" | "empty" | "dense";
 export type MenuScanFailure = { kind: MenuScanFailureKind; message: string; retryAfterSeconds: number | null };
 /** Retrying the same upload can help only for these kinds; the others need different files, time or setup. */
 export function canRetryScan(kind: MenuScanFailureKind): boolean {
@@ -112,15 +113,57 @@ export function stopsScanQueue(kind: MenuScanFailureKind): boolean {
   return kind === "busy" || kind === "limit" || kind === "unavailable";
 }
 
+/** Upper bound on parts after dense pages are cut into regions; keeps one upload well inside the hourly free-scan limit. */
+export const MAX_SCAN_PARTS = 40;
+/** A page region is halved at most this many times (up to four regions per page). */
+export const MAX_REGION_DEPTH = 2;
+/** The scanner files rows that start a region without a heading under this name; merging joins them to the category before. */
+export const CONTINUED_CATEGORY = "Continued";
+
+/** How much print crosses each line of an RGBA image: one value per row (byRow) or per column. Blank gaps score near zero. */
+export function lineEnergy(rgba: ArrayLike<number>, width: number, height: number, byRow: boolean): number[] {
+  const lum = (x: number, y: number) => { const o = (y * width + x) * 4; return (rgba[o] ?? 0) * 0.3 + (rgba[o + 1] ?? 0) * 0.59 + (rgba[o + 2] ?? 0) * 0.11; };
+  const lines = byRow ? height : width, span = byRow ? width : height;
+  const out: number[] = [];
+  for (let l = 0; l < lines; l++) {
+    let e = 0;
+    for (let i = 1; i < span; i++) e += byRow ? Math.abs(lum(i, l) - lum(i - 1, l)) : Math.abs(lum(l, i) - lum(l, i - 1));
+    out.push(e);
+  }
+  return out;
+}
+
+/** Where to cut a dense page in two: the emptiest line near the middle, so the cut falls between rows instead of through one. */
+export function quietestCut(energy: number[], window = 0.15): number {
+  const n = energy.length, mid = Math.floor(n / 2);
+  if (n < 8) return mid;
+  const lo = Math.max(1, Math.floor(n * (0.5 - window))), hi = Math.min(n - 2, Math.ceil(n * (0.5 + window)));
+  let best = mid, bestScore = Infinity;
+  for (let i = lo; i <= hi; i++) {
+    const score = (energy[i - 1] ?? 0) + (energy[i] ?? 0) + (energy[i + 1] ?? 0);
+    if (score < bestScore || (score === bestScore && Math.abs(i - mid) < Math.abs(best - mid))) { best = i; bestScore = score; }
+  }
+  return best;
+}
+
 /** Join menus read from separate parts in order; a category continued on a later part joins the earlier one. Rows are never dropped or deduplicated. */
 export function mergeMenus(menus: ImportedMenu[]): ImportedMenu {
   const categories: ImportedCategory[] = [];
   const byKey = new Map<string, ImportedCategory>();
-  for (const m of menus) for (const c of m.categories) {
-    const k = key(c.name) || "menu";
-    const existing = byKey.get(k);
-    if (existing) existing.items.push(...c.items.map((i) => ({ ...i, variants: i.variants.map((v) => ({ ...v })) })));
-    else { const copy = { name: c.name, items: c.items.map((i) => ({ ...i, variants: i.variants.map((v) => ({ ...v })) })) }; byKey.set(k, copy); categories.push(copy); }
+  const continuedKey = key(CONTINUED_CATEGORY);
+  let previousLast: ImportedCategory | null = null;
+  for (const m of menus) {
+    let last: ImportedCategory | null = null;
+    for (const c of m.categories) {
+      const items = c.items.map((i) => ({ ...i, variants: i.variants.map((v) => ({ ...v })) }));
+      const k = key(c.name) || "menu";
+      // Heading-less rows at the start of a region belong to the category the previous part ended with.
+      let target: ImportedCategory | null | undefined = k === continuedKey ? previousLast ?? byKey.get(k) : byKey.get(k);
+      if (target) target.items.push(...items);
+      else { target = { name: k === continuedKey ? "More dishes" : c.name, items }; byKey.set(k, target); categories.push(target); }
+      last = target;
+    }
+    if (last) previousLast = last;
   }
   return {
     restaurant_name: menus.find((m) => m.restaurant_name)?.restaurant_name ?? null,

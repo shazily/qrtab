@@ -199,4 +199,5 @@
 
 # Smaller-batch menu scanning
 - [x] Scan each photo and every two PDF pages as its own part; keep parts that were read, list the ones that failed and retry only those (edits kept). Free tier only. Verified with a real 5-page PDF and one part forced to fail, on a phone-size screen.
-- [ ] A single very dense page that is too long for one scan is still reported with advice to photograph it in two halves; it is not split automatically.
+- [x] A page too dense for one scan is cut into smaller regions automatically (photo or single PDF page, up to four regions) and each region is scanned with the free scanner. Verified with a forced "too dense" answer on a photo and a PDF.
+- [x] Failed parts stay retryable after a reload (kept on the device with their page data). Verified: reload, retry, only the failed region rescanned.
