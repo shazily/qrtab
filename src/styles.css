@@ -286,3 +286,16 @@
 .fulfillment-dine_in { background: var(--status-ready); color: var(--status-ready-foreground); }
 .fulfillment-takeaway { background: var(--status-pending); color: var(--status-pending-foreground); }
 .fulfillment-delivery { background: var(--status-preparing); color: var(--status-preparing-foreground); }
+
+/* Draws the manager's eye to the newest setup section: three pulses, then still. */
+@keyframes discovery-tab-blink {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; }
+  50% { box-shadow: 0 0 0 5px color-mix(in oklab, var(--primary) 45%, transparent); }
+}
+.discovery-tab-blink {
+  border-color: var(--primary);
+  animation: discovery-tab-blink 0.9s ease-in-out 0.8s 3;
+}
+@media (prefers-reduced-motion: reduce) {
+  .discovery-tab-blink { animation: none; }
+}

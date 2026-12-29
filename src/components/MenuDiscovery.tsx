@@ -36,9 +36,9 @@ export function MenuDiscovery({ input, restaurantId }: { input: MenuDiscoveryInp
       <Card>
         <div className="flex items-center gap-2">
           <Search className="size-5 text-primary" aria-hidden="true" />
-          <h2 id="menu-discovery-title" className="text-lg font-semibold">Get found on Google & AI</h2>
+          <h2 id="menu-discovery-title" className="text-lg font-semibold">Get found on AI & Google</h2>
         </div>
-        <p className="mt-1 text-sm text-muted-foreground">Help diners discover your restaurant and your menu.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Be recommended when people ask AI where to eat — and show up on Google.</p>
         {input.restaurant.is_demo && <p className="mt-3 text-sm text-muted-foreground">Demo menus are excluded from search engines.</p>}
         <h3 className="mt-5 text-sm font-semibold">Your public menu link</h3>
         <p className="mt-2 break-all rounded-lg border border-border bg-muted/40 p-3 text-sm select-all">{url}</p>

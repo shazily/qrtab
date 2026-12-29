@@ -128,7 +128,7 @@ function AdminSetup() {
             ["branding", "Branding"],
             ["tables", "Branches & QR codes"],
             ["menu", "Menu builder"],
-            ["discovery", "Get found on Google & AI"],
+            ["discovery", "Get found on AI & Google"],
             ["specials", "Daily specials"],
             ["pairings", "Pairing rules"],
             ["guest", "Guest experience"],
@@ -143,9 +143,12 @@ function AdminSetup() {
             onClick={() => setTab(key)}
             role="tab" aria-selected={tab === key}
             variant={tab === key ? "default" : "outline"}
-            className="min-h-11 max-w-full whitespace-normal"
+            className={`min-h-11 max-w-full whitespace-normal ${key === "discovery" ? "discovery-tab-blink" : ""}`}
           >
             {label}
+            {key === "discovery" && (
+              <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${tab === key ? "bg-primary-foreground text-primary" : "bg-primary text-primary-foreground"}`}>NEW</span>
+            )}
           </Button>
         ))}
       </div>

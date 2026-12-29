@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { BarChart3, LayoutGrid, Menu, MonitorPlay, Plug, Printer, Settings2, ShieldCheck, Sparkles } from "lucide-react";
+import { BarChart3, LayoutGrid, Menu, MonitorPlay, Plug, Printer, Search, Settings2, ShieldCheck, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
-const KEY = "tableqr-manager-tour-v1";
+const KEY = "tableqr-manager-tour-v2";
 const STEPS = [
+  { icon: Search, title: "New: get found on AI & Google", body: "Your menu can now be recommended when people ask AI where to eat. See how often AI reads it under Setup & admin → Get found on AI & Google." },
   { icon: Sparkles, title: "Welcome to your manager workspace", body: "A two-minute tour of everything you can run from here. You can reopen it any time with the Tour button at the top." },
   { icon: Menu, title: "The manager menu", body: "Every manager screen lives in the menu on the left. Use the panel button at the top-left to open or close it; on phones it opens as a drawer." },
   { icon: MonitorPlay, title: "Live order boards", body: "Live orders shows the waiter and kitchen boards side by side. Colours and pulsing icons show each status — waiting, preparing, ready, served — and update every few seconds." },
