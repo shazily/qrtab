@@ -6,16 +6,18 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { QRCodeSVG } from "qrcode.react";
-import { ArrowRight, ExternalLink, ChartNoAxesColumn, CircleCheck, Search, ChefHat, ClipboardList, QrCode, ShieldCheck, Star, Upload, Camera, FileText, ImageIcon, UtensilsCrossed } from "lucide-react";
+import { ArrowRight, ExternalLink, ChartNoAxesColumn, Radio, Sparkles, FileSearch, ChefHat, ClipboardList, QrCode, ShieldCheck, Star, Upload, Camera, FileText, ImageIcon, UtensilsCrossed } from "lucide-react";
 import { getDemoTable } from "@/lib/customer.functions";
 import { PublicShell } from "@/components/PublicChrome";
-import { DUFOODIE_ORIGIN } from "@/lib/dufoodie-utm";
+import { DUFOODIE_ORIGIN, buildAiVisibilityUrl } from "@/lib/dufoodie-utm";
 import { Button } from "@/components/ui/button";
 import { TransitionLoading } from "@/components/TransitionLoading";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import browsePhoto from "@/assets/browse-editorial.jpg";
 import orderPhoto from "@/assets/order-editorial.jpg";
 import enjoyPhoto from "@/assets/enjoy-editorial.jpg";
+import dufoodieFeed from "@/assets/dufoodie-feed.jpg.asset.json";
+import dufoodieProfile from "@/assets/dufoodie-profile.jpg.asset.json";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -39,8 +41,8 @@ const features = [
 ];
 
 const liveItems = [
-  { icon: CircleCheck, title: "Live availability", copy: "No crossed-out paper, no awkward apologies when a dish runs out." },
-  { icon: Search, title: "Found on Google & AI", copy: "Real dishes, prices, and stock stay readable instead of locked inside static PDFs." },
+  { icon: Radio, title: "Live availability", copy: "No crossed-out paper or awkward apologies when a dish runs out." },
+  { icon: Sparkles, title: "Found when diners ask AI", copy: "Real dishes and prices stay readable instead of locked inside static PDFs." },
 ];
 
 function LiveDiscoverable() {
@@ -49,7 +51,7 @@ function LiveDiscoverable() {
       <div>
         <p className="font-body text-sm font-semibold tracking-wide text-primary">LIVE &amp; DISCOVERABLE</p>
         <h2 id="every-menu-heading" className="mt-4 max-w-xl font-editorial text-5xl leading-tight sm:text-6xl">One update.<br /><span className="text-primary">Every menu.</span></h2>
-        <p className="mt-5 max-w-xl font-body text-lg leading-7 text-editorial-ink/80">Mark a dish sold out once—every table QR, Google, ChatGPT, Claude, Perplexity, and Gemini stays accurate.</p>
+        <p className="mt-5 max-w-xl font-body text-lg leading-7 text-editorial-ink/80">Mark a dish sold out once — your table QRs and AI search stay accurate.</p>
       </div>
       <div className="grid gap-6">
         {liveItems.map((item) => <div key={item.title} className="grid grid-cols-[auto_minmax(0,1fr)] gap-4 rounded-2xl border border-primary/15 bg-card p-5 sm:p-6">
@@ -59,6 +61,14 @@ function LiveDiscoverable() {
             <p className="mt-2 font-body text-base leading-6 text-editorial-ink/80">{item.copy}</p>
           </div>
         </div>)}
+      </div>
+      <div className="grid gap-5 rounded-2xl bg-editorial-ink p-6 text-editorial-paper sm:p-8 md:col-span-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-10">
+        <div className="min-w-0">
+          <p className="flex items-center gap-2 font-body text-sm font-semibold tracking-wide text-editorial-paper/70"><FileSearch className="size-4 shrink-0" aria-hidden="true" />AI VISIBILITY REPORT BY DUFOODIE</p>
+          <h3 className="mt-3 font-editorial text-3xl leading-tight sm:text-4xl">Who does AI recommend in your area — you or your rivals?</h3>
+          <p className="mt-3 max-w-2xl font-body text-base leading-6 text-editorial-paper/80">Find out where you rank, who gets recommended ahead of you, and what AI is getting wrong about your restaurant.</p>
+        </div>
+        <Button asChild className="h-12 bg-primary px-5 text-base font-semibold text-primary-foreground hover:bg-primary/90"><a href={buildAiVisibilityUrl("homepage")} target="_blank" rel="noopener noreferrer">See Your AI Visibility Report <ArrowRight /></a></Button>
       </div>
     </div>
   </section>;
@@ -82,16 +92,16 @@ function Landing() {
   };
   const demoUrl = demo && typeof window !== "undefined" ? `${window.location.origin}/order/${demo.slug}/${demo.branchId}/${demo.tableId}?token=${demo.token}` : "";
   const stories = [
-    { title: "Browse", number: "01", photo: browsePhoto, alt: "French toast with pear on a porcelain plate", copy: "A menu worth lingering over." },
-    { title: "Order", number: "02", photo: orderPhoto, alt: "Fresh garlic, rosemary and olive oil on white linen", copy: "Let everyone on the table choose. The order appears as one." },
+    { title: "Browse", number: "01", photo: browsePhoto, alt: "French toast with pear on a porcelain plate", copy: "Diners scan with no app. AI finds your dishes when people ask where to eat." },
+    { title: "Order", number: "02", photo: orderPhoto, alt: "Fresh garlic, rosemary and olive oil on white linen", copy: "Everyone adds from their phone. Staff approves before the kitchen cooks." },
     { title: "Enjoy", number: "03", photo: enjoyPhoto, alt: "Golden waffles with berries and maple syrup", copy: "Good food. Great company. Everything else, simplified." },
   ];
   return <PublicShell current="home">
     <main className="flex-1 bg-editorial-paper text-editorial-ink">
       <section className="mx-auto max-w-6xl px-5 pb-8 pt-8 sm:px-6 md:pt-12">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 border-b border-border pb-6">
-          <h1 className="col-span-2 font-editorial text-4xl sm:text-5xl">Stop serving like it’s the 90s. Get QR.</h1>
-          <p className="col-span-2 font-body text-lg text-editorial-ink/80 sm:text-xl">Be ready when diners ask AI where to eat.</p>
+          <h1 className="col-span-2 font-editorial text-4xl sm:text-5xl">A live QR menu for your tables.</h1>
+          <p className="col-span-2 font-body text-lg text-editorial-ink/80 sm:text-xl">Recommended when people ask AI where to eat.</p>
         </div>
         <div className="flex snap-x snap-mandatory divide-x divide-border overflow-x-auto [scrollbar-width:none] md:grid md:grid-cols-3">
           {stories.map((story) => <section key={story.title} className="relative w-[88%] shrink-0 snap-start px-3 py-6 sm:px-6 md:w-auto">
@@ -138,7 +148,8 @@ function Landing() {
       </section>
       <section className="bg-editorial-paper">
         <div className="mx-auto max-w-6xl px-5 py-12 sm:px-6">
-          <div className="rounded-2xl border border-primary/20 bg-primary/5 p-6 sm:p-8">
+          <div className="grid gap-8 rounded-2xl border border-primary/20 bg-primary/5 p-6 sm:p-8 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-12">
+            <div className="min-w-0">
             <p className="font-body text-sm font-semibold tracking-wide text-primary">CONNECTED TO DUFOODIE</p>
             <h2 className="mt-2 font-editorial text-2xl sm:text-3xl">Your menu. Discovered by food lovers.</h2>
             <p className="mt-3 max-w-2xl font-body text-base text-editorial-ink/80">
@@ -154,6 +165,15 @@ function Landing() {
             <div className="mt-6 flex flex-wrap gap-3">
               <Button asChild className="h-12 bg-editorial-ink px-5 text-editorial-paper hover:bg-editorial-ink/90"><Link to="/setup">Create your free menu <ArrowRight /></Link></Button>
               <Button asChild variant="outline" className="h-12 px-5"><a href={`${DUFOODIE_ORIGIN}/?utm_source=qrtab&utm_medium=homepage`} target="_blank" rel="noopener noreferrer">Explore Dufoodie <ExternalLink /></a></Button>
+            </div>
+            </div>
+            <div className="flex justify-center gap-4 md:justify-end">
+              {[
+                { shot: dufoodieFeed, alt: "Dufoodie on a phone: food creators and fresh restaurant picks", tilt: "md:-rotate-2" },
+                { shot: dufoodieProfile, alt: "A restaurant page on Dufoodie with its rating, directions and creator review", tilt: "mt-8 md:rotate-2" },
+              ].map((phone) => <div key={phone.shot.url} className={`aspect-[9/19] w-36 shrink-0 overflow-hidden rounded-[1.75rem] border-[5px] border-editorial-ink bg-card shadow-brand sm:w-44 ${phone.tilt}`}>
+                <img src={phone.shot.url} alt={phone.alt} width={780} height={1688} loading="lazy" className="size-full object-cover object-top" />
+              </div>)}
             </div>
           </div>
         </div>

@@ -11,6 +11,15 @@ export const QRTAB_TO_DUFOODIE_UTM = {
 /** Dufoodie → QRtab recognized UTM source values. */
 export const DUFOODIE_UTM_SOURCES = ["dufoodie"] as const;
 
+/** Builds the Dufoodie AI Visibility Report request link, tagged with where in QRtab it was opened. */
+export function buildAiVisibilityUrl(medium: "homepage" | "admin_discovery"): string {
+  const url = new URL("/ai-visibility", DUFOODIE_ORIGIN);
+  url.searchParams.set("utm_source", "qrtab");
+  url.searchParams.set("utm_medium", medium);
+  url.searchParams.set("utm_campaign", "ai_visibility_report");
+  return url.href;
+}
+
 /** Builds a Dufoodie restaurant URL with QRtab attribution UTM parameters. */
 export function buildDufoodieReviewUrl(dufoodieSlug: string): string {
   const url = new URL(`/r/${encodeURIComponent(dufoodieSlug)}`, DUFOODIE_ORIGIN);

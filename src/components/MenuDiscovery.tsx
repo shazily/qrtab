@@ -1,12 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Check, ChevronDown, Copy, ExternalLink, Search, Star } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Copy, ExternalLink, FileSearch, Search, Star } from "lucide-react";
 import { toast } from "sonner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getDiscoveryActivity } from "@/lib/ai-discovery.functions";
 import { saveDufoodieLink } from "@/lib/dufoodie.functions";
-import { DUFOODIE_ORIGIN, buildDufoodieReviewUrl } from "@/lib/dufoodie-utm";
+import { DUFOODIE_ORIGIN, buildAiVisibilityUrl, buildDufoodieReviewUrl } from "@/lib/dufoodie-utm";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/StaffShell";
@@ -95,6 +95,13 @@ export function MenuDiscovery({ input, restaurantId }: { input: MenuDiscoveryInp
             </ul>
           </>
         )}
+      </Card>
+
+      <Card>
+        <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-primary"><FileSearch className="size-4 shrink-0" aria-hidden="true" />AI VISIBILITY REPORT BY DUFOODIE</p>
+        <h3 className="mt-2 text-lg font-semibold">Who does AI recommend in your area — you or your rivals?</h3>
+        <p className="mt-1 text-sm text-muted-foreground">Find out where you rank, who gets recommended ahead of you, and what AI is getting wrong about your restaurant.</p>
+        <Button asChild className="mt-4 min-h-11"><a href={buildAiVisibilityUrl("admin_discovery")} target="_blank" rel="noopener noreferrer">See Your AI Visibility Report<ArrowRight className="size-4" /></a></Button>
       </Card>
 
       <DufoodieCard restaurantId={restaurantId} slug={input.restaurant.dufoodie_slug ?? null} status={input.restaurant.dufoodie_link_status ?? null} />
