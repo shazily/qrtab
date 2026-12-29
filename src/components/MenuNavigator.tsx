@@ -13,15 +13,31 @@ type Props = {
   count: number;
   filters?: ReactNode;
   filterCount?: number;
+  visual?: boolean;
 };
 
-export function MenuNavigator({ categories, active, onCategory, search, onSearch, count, filters, filterCount = 0 }: Props) {
+export function MenuNavigator({ categories, active, onCategory, search, onSearch, count, filters, filterCount = 0, visual = false }: Props) {
   const [searchOpen, setSearchOpen] = useState(false);
   const rail = useRef<HTMLDivElement>(null);
   useEffect(() => {
     rail.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }, [active]);
   const index = categories.findIndex((c) => c.id === active);
+  if (visual) return (
+    <nav aria-label="Menu navigation" className="sticky top-0 z-20 border-b border-border bg-background/95 py-3 backdrop-blur">
+      <div className="relative mb-2">
+        <Search className="absolute left-3 top-3.5 size-4 text-muted-foreground" aria-hidden="true" />
+        <input type="search" aria-label="Search dishes" placeholder="Find a dish" value={search} onChange={(e) => onSearch(e.target.value)} className="h-11 w-full appearance-none rounded-xl border border-input bg-card pl-9 pr-11 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring [&::-webkit-search-cancel-button]:hidden" />
+        {search && <Button variant="ghost" size="icon" aria-label="Clear dish search" onClick={() => onSearch("")} className="absolute right-1 top-1 size-9"><X /></Button>}
+      </div>
+      <div ref={rail} role="tablist" aria-label="Menu categories" className="flex min-w-0 gap-2 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" onKeyDown={(e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const next = categories[index + (e.key === "ArrowRight" ? 1 : -1)]; if (next) { e.preventDefault(); onCategory(next.id); } } }}>
+        {categories.map((c) => <Button key={c.id} role="tab" aria-selected={active === c.id} variant="ghost" onClick={() => onCategory(c.id)} className={`h-12 shrink-0 gap-2 rounded-full border px-3 text-sm ${active === c.id ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground"}`}>
+          {c.image_urls?.[0] && <img src={c.image_urls[0]} alt="" width={36} height={36} className="size-9 rounded-full object-cover" loading="lazy" />}{c.name}
+        </Button>)}
+      </div>
+      {search && <p className="mt-1 text-xs text-muted-foreground">{count} dishes matching “{search}”</p>}
+    </nav>
+  );
   return (
     <nav aria-label="Menu navigation" className="sticky top-0 z-20 border-b border-border bg-background/95 py-2 backdrop-blur">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">

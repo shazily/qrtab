@@ -1,3 +1,7 @@
+# Public menu actions and navigation
+- [x] Public menus show saved Google Review, Instagram, Directions and verified Dufoodie pills, category-photo chips and always-visible search. Ordering remains unchanged; missing or unsafe links are omitted.
+- [x] Phone (390px) and desktop (1280px) checks pass: real Daily menu category photos, switching, cross-category search, clear and empty results; isolated browser fixtures verify all four destinations and hide unsafe links/unconfirmed Dufoodie. 187 regression tests pass; build OK. Preview only.
+
 # Mobile feedback, photos and typography
 - [x] Actual mobile guest note saved on the non-demo QA tenant, appeared for its manager after reload, and was absent from the other restaurant dashboard. Removed the test note and visit after checks.
 - [x] Private feedback appears first within Voice of customer; the manager menu now says Sales & feedback. Confirmed prominent placement at 390px and 1280px.

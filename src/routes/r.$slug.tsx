@@ -12,11 +12,12 @@ import { money } from "@/lib/money";
 import { MenuNavigator } from "@/components/MenuNavigator";
 import { demoCategoryPhotos, matchesMenuSearch, populatedCategories, menuDishNotes, MENU_PRICE_NOTICE } from "@/lib/menu-browsing";
 import { recordPublicSocialClick } from "@/lib/menu-click.functions";
-import type { SocialPlatform } from "@/lib/menu-click";
+import { hasSocialLink, type SocialPlatform } from "@/lib/menu-click";
 import { DishBadges } from "@/components/DishBadges";
 import { dishDescription, menuJsonLdScript, restaurantPageUrl } from "@/lib/menu-json-ld";
 import { buildDufoodieReviewUrl, hasVerifiedDufoodieLink } from "@/lib/dufoodie-utm";
-import { Star } from "lucide-react";
+import { Instagram, Navigation, Star } from "lucide-react";
+import { googleListingDestination, googleDirectionsDestination } from "@/lib/google-listing";
 
 export const Route = createFileRoute("/r/$slug")({
   // Rendered on the server so search engines and AI assistants read the whole menu without running scripts.
@@ -121,6 +122,9 @@ function RestaurantHome() {
   }
 
   if (!restaurant) return <RestaurantMissing />;
+  const reviewUrl = googleListingDestination(restaurant.google_place_id, restaurant.google_listing_url);
+  const directionsUrl = googleDirectionsDestination(restaurant.google_place_id, restaurant.name, branches[0]?.address);
+  const pillClass = "inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-background px-4 text-sm font-medium transition-colors hover:border-primary hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-ring";
 
   return (
     <div className="guest-menu min-h-screen bg-background text-foreground" style={{ "--restaurant-primary": restaurant.primary_color, "--restaurant-accent": restaurant.accent_color } as CSSProperties}>
@@ -128,16 +132,21 @@ function RestaurantHome() {
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3">
           {restaurant.logo_url && <img src={restaurant.logo_url} alt={`${restaurant.name} logo`} className="h-12 w-12 rounded-md object-contain" />}
           <div className="min-w-0"><h1 className="font-editorial text-2xl">{restaurant.name}</h1><p className="text-xs text-muted-foreground">{branches.map((b) => b.name).join(" · ")} · Menu</p></div>
+        </div>
+        <nav aria-label="Restaurant actions" className="mx-auto mt-4 flex max-w-5xl flex-wrap gap-2">
+          {reviewUrl && <a href={reviewUrl} target="_blank" rel="noopener noreferrer" className={pillClass}><Star className="size-4 text-primary" aria-hidden="true" />Google Review</a>}
+          {hasSocialLink(restaurant.social_links, "Instagram") && <a href={restaurant.social_links.Instagram} onClick={() => click.mutate("Instagram")} target="_blank" rel="noopener noreferrer" className={pillClass}><Instagram className="size-4 text-primary" aria-hidden="true" />Instagram</a>}
+          {directionsUrl && <a href={directionsUrl} target="_blank" rel="noopener noreferrer" className={pillClass}><Navigation className="size-4 text-primary" aria-hidden="true" />Directions</a>}
           {hasVerifiedDufoodieLink(restaurant) && restaurant.dufoodie_slug && (
-            <a href={buildDufoodieReviewUrl(restaurant.dufoodie_slug)} target="_blank" rel="noopener noreferrer" className="ml-auto inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-border bg-background px-4 text-sm font-medium hover:bg-muted">
+            <a href={buildDufoodieReviewUrl(restaurant.dufoodie_slug)} target="_blank" rel="noopener noreferrer" className={pillClass}>
               <Star className="size-4 text-primary" aria-hidden="true" />
               Reviewed on Dufoodie
             </a>
           )}
-        </div>
+        </nav>
       </header>
       <main className="mx-auto max-w-5xl px-4 pb-12">
-        <MenuNavigator categories={menuCategories} active={currentCategory} onCategory={(id) => { setActive(id); setSearch(""); }} search={search} onSearch={setSearch} count={listItems.length} />
+        <MenuNavigator visual categories={menuCategories} active={currentCategory} onCategory={(id) => { setActive(id); setSearch(""); }} search={search} onSearch={setSearch} count={listItems.length} />
         <MenuSwipePanel categories={menuCategories} active={currentCategory} onCategory={setActive} search={search}>
           {menuCategories.map((category) => (
             <section key={category.id} aria-label={category.name} hidden={!sections.includes(category)} className="min-w-0 break-inside-avoid py-3">

@@ -39,6 +39,16 @@ export function googleListingDestination(placeId: unknown, listingUrl?: unknown)
   if (typeof placeId === "string" && validGooglePlaceId(placeId)) return `https://search.google.com/local/writereview?placeid=${encodeURIComponent(placeId.trim())}`;
   return cleanGoogleUrl(listingUrl);
 }
+/** Directions use saved restaurant identity, never a review URL as a place ID. */
+export function googleDirectionsDestination(placeId: unknown, name: string, address?: string | null): string | null {
+  const validId = typeof placeId === "string" && validGooglePlaceId(placeId);
+  if (!validId && !address?.trim()) return null;
+  const url = new URL("https://www.google.com/maps/dir/");
+  url.searchParams.set("api", "1");
+  url.searchParams.set("destination", [name, address?.trim()].filter(Boolean).join(", "));
+  if (validId) url.searchParams.set("destination_place_id", placeId.trim());
+  return url.href;
+}
 /** Invalid input leaves a saved listing untouched. A new URL without an ID clears stale identity. */
 export function googleListingPatch(input: unknown) {
   const listing = normalizeGoogleListing(input);
