@@ -106,9 +106,9 @@ function Landing() {
         <div className="flex snap-x snap-mandatory divide-x divide-border overflow-x-auto [scrollbar-width:none] md:grid md:grid-cols-3">
           {stories.map((story) => <section key={story.title} className="relative w-[88%] shrink-0 snap-start px-3 py-6 sm:px-6 md:w-auto">
                         <img src={story.photo} alt={story.alt} width={1024} height={1024} loading={story.number === "01" ? "eager" : "lazy"} className="mx-auto my-3 aspect-square w-full max-w-72 object-contain mix-blend-multiply" />
-            {story.number === "01" && <div className="mb-4 text-center"><Button type="button" onClick={() => setQrOpen(true)} className="h-12 w-full max-w-72 gap-2 rounded-lg px-4 text-sm font-semibold shadow-brand">Browse the demo menu <ArrowRight className="size-4 shrink-0" /></Button></div>}
             <h2 className="text-center font-editorial text-4xl">{story.title}</h2>
             <p className="mx-auto mt-3 max-w-64 text-center font-body text-lg leading-7 text-editorial-ink">{story.copy}</p>
+            {story.number === "01" && <div className="mt-5 text-center"><Button type="button" onClick={() => setQrOpen(true)} className="h-12 w-full max-w-72 gap-2 rounded-lg px-4 text-sm font-semibold shadow-brand">Browse the demo menu <ArrowRight className="size-4 shrink-0" /></Button></div>}
           </section>)}
         </div>
         <div className="mt-2 grid items-center gap-6 rounded-2xl border border-border bg-card p-6 sm:p-8 md:grid-cols-[1fr_auto]">
