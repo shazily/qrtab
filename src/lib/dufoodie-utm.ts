@@ -12,6 +12,15 @@ export const QRTAB_TO_DUFOODIE_UTM = {
 export const DUFOODIE_UTM_SOURCES = ["dufoodie"] as const;
 
 /** Builds the Dufoodie AI Visibility Report request link, tagged with where in QRtab it was opened. */
+/** Builds the Dufoodie homepage link used by QRtab's powered-by branding. */
+export function buildDufoodieHomeUrl(medium: "homepage_header" | "public_footer"): string {
+  const url = new URL("/", DUFOODIE_ORIGIN);
+  url.searchParams.set("utm_source", "qrtab");
+  url.searchParams.set("utm_medium", medium);
+  url.searchParams.set("utm_campaign", "powered_by_dufoodie");
+  return url.href;
+}
+
 export function buildAiVisibilityUrl(medium: "homepage" | "admin_discovery"): string {
   const url = new URL("/ai-visibility", DUFOODIE_ORIGIN);
   url.searchParams.set("utm_source", "qrtab");

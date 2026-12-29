@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  buildDufoodieHomeUrl,
   buildDufoodieReviewUrl,
   parseDufoodieReferral,
   hasVerifiedDufoodieLink,
@@ -8,6 +9,17 @@ import {
   DUFOODIE_ORIGIN,
   QRTAB_TO_DUFOODIE_UTM,
 } from "./dufoodie-utm";
+
+test("buildDufoodieHomeUrl tracks the header and footer placements", () => {
+  assert.equal(
+    buildDufoodieHomeUrl("homepage_header"),
+    `${DUFOODIE_ORIGIN}/?utm_source=qrtab&utm_medium=homepage_header&utm_campaign=powered_by_dufoodie`,
+  );
+  assert.equal(
+    buildDufoodieHomeUrl("public_footer"),
+    `${DUFOODIE_ORIGIN}/?utm_source=qrtab&utm_medium=public_footer&utm_campaign=powered_by_dufoodie`,
+  );
+});
 
 test("buildDufoodieReviewUrl generates correct URL with UTM params", () => {
   const url = buildDufoodieReviewUrl("ravi-restaurant");

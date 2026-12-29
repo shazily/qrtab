@@ -2,6 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, QrCode } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { buildDufoodieHomeUrl } from "@/lib/dufoodie-utm";
+import dufoodieLogo from "@/assets/dufoodie-logo.png.asset.json";
 
 export function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
@@ -16,11 +18,43 @@ export function BrandMark({ compact = false }: { compact?: boolean }) {
   );
 }
 
+function DufoodieLogoLink({ placement }: { placement: "homepage_header" | "public_footer" }) {
+  const header = placement === "homepage_header";
+  return (
+    <a
+      href={buildDufoodieHomeUrl(placement)}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Visit Dufoodie"
+      className="inline-flex shrink-0 items-center rounded-sm transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      <img
+        src={dufoodieLogo.url}
+        alt="Dufoodie"
+        width={890}
+        height={353}
+        loading={header ? "eager" : "lazy"}
+        decoding="async"
+        className={header ? "h-6 w-auto sm:h-7" : "h-8 w-auto"}
+      />
+    </a>
+  );
+}
+
 export function PublicHeader({ current }: { current?: "home" | "demo" | "auth" | undefined }) {
+  const showDufoodie = current === "home";
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/90 backdrop-blur-md">
-      <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link to="/" aria-label="TableQR home"><BrandMark /></Link>
+      <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <Link to="/" aria-label="TableQR home" className="shrink-0"><BrandMark compact={showDufoodie} /></Link>
+          {showDufoodie && (
+            <>
+              <span className="h-5 w-px shrink-0 bg-border" aria-hidden="true" />
+              <DufoodieLogoLink placement="homepage_header" />
+            </>
+          )}
+        </div>
         <nav aria-label="Main navigation" className="flex items-center gap-1 sm:gap-3">
           <Button asChild variant="ghost" size="sm" className={`hidden sm:inline-flex ${current === "home" ? "bg-accent text-accent-foreground" : ""}`}>
             <Link to="/">Home</Link>
@@ -29,7 +63,11 @@ export function PublicHeader({ current }: { current?: "home" | "demo" | "auth" |
             <Link to="/demo">Staff demo <ArrowRight /></Link>
           </Button>
           {current !== "auth" && (
-            <Button asChild size="sm"><Link to="/auth">Staff sign in</Link></Button>
+            <Button asChild size="sm">
+              <Link to="/auth" aria-label={showDufoodie ? "Staff sign in" : undefined}>
+                {showDufoodie ? <><span className="sm:hidden">Sign in</span><span className="hidden sm:inline">Staff sign in</span></> : "Staff sign in"}
+              </Link>
+            </Button>
           )}
         </nav>
       </div>
@@ -42,7 +80,10 @@ export function PublicFooter() {
     <footer className="border-t border-border/70 bg-card">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-6 text-center sm:flex-row sm:px-6 sm:text-left">
         <BrandMark compact />
-        <p className="text-xs text-muted-foreground">QR menus and table ordering, powered by Dufoodie.</p>
+        <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
+          <span>Powered by</span>
+          <DufoodieLogoLink placement="public_footer" />
+        </div>
         <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
           <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
           Ready to serve
