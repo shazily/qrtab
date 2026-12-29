@@ -1,7 +1,8 @@
 # Google Analytics
 - [x] Add public-only, canonical-path GA4 tracking using the saved Measurement ID; exclude preview, staff, auth and table-ordering pages.
 - [x] Saved ID format is valid; two privacy/ID tests pass, build OK, browser check confirms homepage/sign-in render without Analytics scripts in preview.
-- [ ] Activate after the owner confirms Enhanced measurement is disabled in the QRtab stream; publish and confirm receipt in GA4 Realtime.
+- [x] Owner confirmed Enhanced measurement is off for QRtab; enabled the safe-tracking configuration.
+- [ ] Publish activation and confirm public-only events; GA4 Realtime receipt needs confirmation in the owner's Analytics account.
 
 # Homepage AI icon and detailed-menu scan
 - [x] Added an AI sparkle icon beside “Recommended when people ask AI where to eat.” Phone/desktop placement and build pass; 17 existing scan/normalization tests pass. Preview only.
