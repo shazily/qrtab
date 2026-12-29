@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { getOrderingAccess, listOrderingUpgradeRequests, setOrderingAccess, updateOrderingUpgradeStatus } from "@/lib/platform-ordering.functions";
+import { listOrderingAccess, listOrderingUpgradeRequests, revokeOrderingAccess, setPaidOrderingAccess, startOrderingTrial, updateOrderingUpgradeStatus } from "@/lib/platform-ordering.functions";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -32,7 +32,6 @@ type Restaurant = {
   max_branches: number;
   max_tables: number;
   created_at: string;
-  ordering_enabled: boolean;
   is_demo: boolean;
 };
 
@@ -94,9 +93,6 @@ function PlatformAdmin() {
                       <span className="font-medium">{r.name}</span>
                       <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
                         {r.plan.replace("_", " ")}
-                      </span>
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
-                        {r.ordering_enabled ? "Full ordering" : "Menu only"}
                       </span>
                     </div>
                     <p className="text-xs text-slate-500">
@@ -293,42 +289,82 @@ function PlanLimits({ restaurants }: { restaurants: Restaurant[] }) {
   );
 }
 
-type AccessChange = { id: string; name: string; ordering_enabled: boolean; openOrders: number; requestId?: string };
+type OrderingGrant = {
+  id: string;
+  restaurant_id: string;
+  feature_key: string;
+  source: string;
+  starts_at: string;
+  ends_at: string | null;
+  revoked_at: string | null;
+};
+
+type AccessSummary = {
+  status: "Trial" | "Paid" | "Comp" | "Off";
+  endsAt: string | null;
+  trialUsed: boolean;
+  active: boolean;
+};
+
 const requestStatus: Record<string, string> = { new: "New", contacted: "Contacted", activated: "Activated", declined: "Declined" };
+const dubaiDate = new Intl.DateTimeFormat("en", { timeZone: "Asia/Dubai", day: "numeric", month: "short", year: "numeric" });
+
+function summarizeAccess(grants: OrderingGrant[], restaurantId: string): AccessSummary {
+  const rows = grants.filter((grant) => grant.restaurant_id === restaurantId && grant.feature_key === "table_ordering");
+  const now = Date.now();
+  const active = rows.filter((grant) =>
+    Date.parse(grant.starts_at) <= now
+    && (grant.ends_at === null || Date.parse(grant.ends_at) > now)
+    && (grant.revoked_at === null || Date.parse(grant.revoked_at) > now));
+  const rank = (source: string) => source === "paid" ? 3 : source === "comp" ? 2 : source === "trial" ? 1 : 0;
+  let current: OrderingGrant | undefined;
+  for (const grant of active) {
+    if (!current || rank(grant.source) > rank(current.source)
+      || (rank(grant.source) === rank(current.source) && Date.parse(grant.starts_at) > Date.parse(current.starts_at))) {
+      current = grant;
+    }
+  }
+  const status = current?.source === "paid" ? "Paid" : current?.source === "comp" ? "Comp" : current?.source === "trial" ? "Trial" : "Off";
+  return { status, endsAt: current?.ends_at ?? null, trialUsed: rows.some((grant) => grant.source === "trial"), active: current !== undefined };
+}
 
 function OrderingAccess({ restaurants }: { restaurants: Restaurant[] }) {
   const list = useServerFn(listOrderingUpgradeRequests);
-  const check = useServerFn(getOrderingAccess);
-  const setAccess = useServerFn(setOrderingAccess);
+  const listAccess = useServerFn(listOrderingAccess);
+  const startTrial = useServerFn(startOrderingTrial);
+  const setPaid = useServerFn(setPaidOrderingAccess);
+  const turnOff = useServerFn(revokeOrderingAccess);
   const setStatus = useServerFn(updateOrderingUpgradeStatus);
   const queryClient = useQueryClient();
   const requests = useQuery({ queryKey: ["upgrade-requests"], queryFn: () => list() });
-  const [target, setTarget] = useState<AccessChange | null>(null);
+  const access = useQuery({ queryKey: ["ordering-access"], queryFn: () => listAccess() });
+  const [target, setTarget] = useState<Restaurant | null>(null);
+  const [paidDates, setPaidDates] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ["tenants"] });
+    void queryClient.invalidateQueries({ queryKey: ["ordering-access"] });
     void queryClient.invalidateQueries({ queryKey: ["upgrade-requests"] });
   };
-  const openRequestFor = (restaurantId: string) =>
-    (requests.data ?? []).find((r) => r.restaurant_id === restaurantId && (r.status === "new" || r.status === "contacted"))?.id;
-  const prepare = useMutation({
-    mutationFn: (restaurantId: string) => check({ data: { restaurantId } }),
-    onSuccess: (access) => {
-      const requestId = openRequestFor(access.id);
-      setNotice(null);
-      setTarget({ ...access, ...(requestId ? { requestId } : {}) });
+  const restaurantName = (id: string) => restaurants.find((restaurant) => restaurant.id === id)?.name ?? "Restaurant";
+  const trial = useMutation({
+    mutationFn: (restaurantId: string) => startTrial({ data: { restaurantId } }),
+    onSuccess: (_, restaurantId) => {
+      setNotice(`${restaurantName(restaurantId)}: 14-day trial started.`);
+      refresh();
     },
   });
-  const change = useMutation({
-    mutationFn: async (t: AccessChange) => {
-      const enabled = !t.ordering_enabled;
-      await setAccess({ data: { restaurantId: t.id, enabled, expectedEnabled: t.ordering_enabled, expectedOpenOrders: t.openOrders } });
-      if (enabled && t.requestId) await setStatus({ data: { requestId: t.requestId, status: "activated" } });
-      return enabled;
+  const paid = useMutation({
+    mutationFn: (value: { restaurantId: string; paidUntil: string }) => setPaid({ data: value }),
+    onSuccess: (_, value) => {
+      setNotice(`${restaurantName(value.restaurantId)}: paid access saved.`);
+      refresh();
     },
-    onSuccess: (enabled, t) => {
+  });
+  const revoke = useMutation({
+    mutationFn: (restaurantId: string) => turnOff({ data: { restaurantId } }),
+    onSuccess: (_, restaurantId) => {
       setTarget(null);
-      setNotice(`${t.name}: full ordering ${enabled ? "enabled" : "disabled"}.`);
+      setNotice(`${restaurantName(restaurantId)}: table ordering turned off.`);
       refresh();
     },
   });
@@ -336,9 +372,10 @@ function OrderingAccess({ restaurants }: { restaurants: Restaurant[] }) {
     mutationFn: (v: { requestId: string; status: "contacted" | "declined" }) => setStatus({ data: v }),
     onSuccess: refresh,
   });
-  const failure = requests.error ?? prepare.error ?? mark.error;
+  const failure = requests.error ?? access.error ?? trial.error ?? paid.error ?? revoke.error ?? mark.error;
   const open = (requests.data ?? []).filter((r) => r.status === "new" || r.status === "contacted");
   const closed = (requests.data ?? []).filter((r) => r.status !== "new" && r.status !== "contacted");
+  const grants = (access.data ?? []) as OrderingGrant[];
 
   return (
     <div className="space-y-4">
@@ -346,7 +383,7 @@ function OrderingAccess({ restaurants }: { restaurants: Restaurant[] }) {
       {failure && <Card className="text-sm text-red-600"><p role="alert">{(failure as Error).message}</p></Card>}
       <Card>
         <h2 className="text-base font-semibold">Upgrade requests</h2>
-        <p className="mt-1 text-sm text-slate-500">Restaurants asking for full-service ordering. Contact them, then activate.</p>
+        <p className="mt-1 text-sm text-slate-500">Restaurants asking for full-service ordering. Contact them, then set their access below.</p>
         <div className="mt-4 space-y-2">
           {requests.isLoading && <p className="text-sm text-slate-500">Loading…</p>}
           {!requests.isLoading && open.length === 0 && <p className="text-sm text-slate-500">No open requests.</p>}
@@ -377,9 +414,6 @@ function OrderingAccess({ restaurants }: { restaurants: Restaurant[] }) {
                     <Button variant="outline" size="sm" disabled={mark.isPending} onClick={() => mark.mutate({ requestId: r.id, status: "declined" })}>
                       Decline
                     </Button>
-                    <Button size="sm" className="bg-indigo-700 hover:bg-indigo-800" disabled={prepare.isPending} onClick={() => prepare.mutate(r.restaurant_id)}>
-                      Activate ordering
-                    </Button>
                   </div>
                 )}
               </div>
@@ -389,36 +423,72 @@ function OrderingAccess({ restaurants }: { restaurants: Restaurant[] }) {
       </Card>
       <Card>
         <h2 className="text-base font-semibold">Restaurants</h2>
-        <p className="mt-1 text-sm text-slate-500">Menu only is free. Full ordering adds guest orders, waiter approval, kitchen and billing.</p>
+        <p className="mt-1 text-sm text-slate-500">Menu only is free. Table ordering access is controlled by trials, paid grants and complimentary grants.</p>
         <div className="mt-4 space-y-2">
-          {restaurants.map((r) => (
-            <div key={r.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-100 px-4 py-3">
-              <div className="min-w-0 flex-1 basis-40">
-                <span className="font-medium">{r.name}</span>
-                <p className="text-xs text-slate-500">{r.ordering_enabled ? "Full ordering" : "Menu only"}{r.is_demo ? " · demo" : ""}</p>
+          {access.isLoading && <p className="text-sm text-slate-500">Loading access…</p>}
+          {restaurants.map((r) => {
+            const summary = summarizeAccess(grants, r.id);
+            const paidUntil = paidDates[r.id] ?? "";
+            const endDate = summary.status === "Off" ? "—" : summary.endsAt ? dubaiDate.format(new Date(summary.endsAt)) : "No end date";
+            return (
+              <div key={r.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-100 px-4 py-3">
+                <div className="min-w-0 flex-1 basis-40">
+                  <span className="font-medium">{r.name}</span>
+                  <p className="text-xs text-slate-500">
+                    {summary.status}{r.is_demo ? " · demo" : ""} · End date: {endDate}
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={trial.isPending || summary.trialUsed}
+                  title={summary.trialUsed ? "Trial already used" : "Start a 14-day trial"}
+                  onClick={() => { setNotice(null); trial.mutate(r.id); }}
+                >
+                  Start 14-day trial
+                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Label className="text-xs text-slate-500" htmlFor={`paid-until-${r.id}`}>Paid until</Label>
+                  <Input
+                    id={`paid-until-${r.id}`}
+                    type="date"
+                    className="w-40"
+                    value={paidUntil}
+                    onChange={(event) => setPaidDates((current) => ({ ...current, [r.id]: event.target.value }))}
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={paid.isPending || !paidUntil}
+                    onClick={() => { setNotice(null); paid.mutate({ restaurantId: r.id, paidUntil }); }}
+                  >
+                    Set paid access
+                  </Button>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={revoke.isPending || !summary.active}
+                  onClick={() => { setNotice(null); setTarget(r); }}
+                >
+                  Turn off
+                </Button>
               </div>
-              <Button variant="outline" size="sm" disabled={prepare.isPending} aria-label={`${r.ordering_enabled ? "Disable" : "Enable"} ordering for ${r.name}`} onClick={() => prepare.mutate(r.id)}>
-                {r.ordering_enabled ? "Disable ordering" : "Enable ordering"}
-              </Button>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </Card>
-      <Dialog open={!!target} onOpenChange={(next) => { if (!next && !change.isPending) { setTarget(null); change.reset(); } }}>
+      <Dialog open={!!target} onOpenChange={(next) => { if (!next && !revoke.isPending) { setTarget(null); revoke.reset(); } }}>
         <DialogContent className="max-w-[calc(100%-2rem)] rounded-lg sm:max-w-md">
-          <DialogTitle className="pe-5">
-            {target?.ordering_enabled ? "Disable" : "Enable"} full ordering for {target?.name}?
-          </DialogTitle>
+          <DialogTitle className="pe-5">Turn off table ordering for {target?.name}?</DialogTitle>
           <DialogDescription>
-            {target?.ordering_enabled
-              ? `Guests will only be able to browse the menu. ${plural(target.openOrders, "open order", "open orders")} can still be completed and billed.`
-              : "Guests will be able to order from their table, and the waiter, kitchen and billing screens become active."}
+            This revokes all current table-ordering grants. The public menu stays available.
           </DialogDescription>
-          {change.error && <p role="alert" className="text-sm text-red-600">{(change.error as Error).message}</p>}
+          {revoke.error && <p role="alert" className="text-sm text-red-600">{(revoke.error as Error).message}</p>}
           <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="outline" disabled={change.isPending} onClick={() => { setTarget(null); change.reset(); }}>Cancel</Button>
-            <Button className="bg-indigo-700 hover:bg-indigo-800" disabled={change.isPending} onClick={() => target && change.mutate(target)}>
-              {change.isPending ? "Saving…" : target?.ordering_enabled ? "Disable ordering" : "Enable ordering"}
+            <Button variant="outline" disabled={revoke.isPending} onClick={() => { setTarget(null); revoke.reset(); }}>Cancel</Button>
+            <Button className="bg-indigo-700 hover:bg-indigo-800" disabled={revoke.isPending} onClick={() => target && revoke.mutate(target.id)}>
+              {revoke.isPending ? "Turning off…" : "Turn off"}
             </Button>
           </div>
         </DialogContent>
