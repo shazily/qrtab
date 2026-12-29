@@ -408,9 +408,8 @@ function TablesTab({
               <div className="mt-3 flex justify-center">
                 <QRCodeSVG value={urlFor(t)} size={148} level="M" />
               </div>
-              <p className="mt-3 break-all text-[10px] text-slate-400">{urlFor(t)}</p>
               <button
-                className="mt-2 text-xs font-medium text-indigo-700 hover:underline print:hidden"
+                className="mt-3 text-xs font-medium text-indigo-700 hover:underline print:hidden"
                 onClick={() => run(() => regen({ data: { restaurantId, tableId: t.id } }))(null)}
               >
                 Regenerate code
