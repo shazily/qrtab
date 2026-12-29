@@ -1,3 +1,6 @@
+# AI discovery tracking
+- [x] Public menu page counts search and AI visits; verified end to end on the QA restaurant in preview and on the live site: Google, ChatGPT, Claude and Perplexity visits counted once each, ordinary visitors, demo menus, missing pages and in-page refreshes not counted, and the owner card shows matching totals.
+
 # Owner menu discovery section
 - [x] Add Get found on Google & AI within Setup & admin, with saved-field counts and tips, public link actions, demo notice and a closed developer drawer sharing the existing listing helper.
 - [x] Checked phone (390px) and desktop (1280px): the section renders with the public link, three status cards and tips for missing details; "Copy link" toasts "Menu link copied"; the developer drawer stays closed until opened and then shows the read-only listing; neither size scrolls sideways. 173 regression tests pass and typecheck is clean.
