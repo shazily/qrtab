@@ -103,16 +103,18 @@ export const onboardRestaurant = createServerFn({ method: "POST" })
     }
 
     let managerUserId: string | null = null;
+    let existingAccount = false;
     const { data: created, error: uErr } = await supabaseAdmin.auth.admin.createUser({
       email: data.managerEmail,
       password: data.managerPassword,
       email_confirm: true,
     });
     if (uErr) {
-      const { data: list } = await supabaseAdmin.auth.admin.listUsers();
+      const { data: list } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 });
       const found = list?.users?.find((u) => u.email?.toLowerCase() === data.managerEmail.toLowerCase());
       if (!found) throw uErr;
       managerUserId = found.id;
+      existingAccount = true;
     } else {
       managerUserId = created.user?.id ?? null;
     }
@@ -128,7 +130,7 @@ export const onboardRestaurant = createServerFn({ method: "POST" })
       if (error) throw error;
     }
 
-    return { restaurantId: restaurant.id as string, branchId: branch.id as string };
+    return { restaurantId: restaurant.id as string, branchId: branch.id as string, existingAccount };
   });
 
 export const updatePlanLimits = createServerFn({ method: "POST" })

@@ -8,6 +8,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { BrandMark } from "@/components/PublicChrome";
 import { ManagerTour } from "@/components/ManagerTour";
 import { ManagerNav, useManagerRestaurant } from "@/components/ManagerNav";
+import { SupportBanner } from "@/components/SupportBanner";
 
 export function StaffShell({
   title,
@@ -82,6 +83,7 @@ export function StaffShell({
           {actions && <div className="col-span-3 flex min-w-0 flex-wrap items-center gap-2 [&>*]:max-w-full lg:hidden">{actions}</div>}
         </div>
       </header>
+      <SupportBanner fallbackId={navRestaurant ?? undefined} />
       {navRestaurant && <ManagerTour openSignal={tourSignal} />}
       {navRestaurant ? (
         <div className="mx-auto flex w-full max-w-[1600px] flex-1">

@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { listTenants, onboardRestaurant, updatePlanLimits } from "@/lib/platform.functions";
 import { StaffShell, Card } from "@/components/StaffShell";
+import { PlatformTenantDialog } from "@/components/PlatformTenantDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -43,6 +44,11 @@ function PlatformAdmin() {
 
   const { data, isLoading, error } = useQuery({ queryKey: ["tenants"], queryFn: () => fetchTenants() });
   const restaurants = (data?.restaurants ?? []) as unknown as Restaurant[];
+  const listAccess = useServerFn(listOrderingAccess);
+  const access = useQuery({ queryKey: ["ordering-access"], queryFn: () => listAccess() });
+  const statusOf = (id: string) =>
+    access.data ? summarizeAccess(access.data as OrderingGrant[], id).status : "…";
+  const [selected, setSelected] = useState<Restaurant | null>(null);
 
   const countBy = (rows: { restaurant_id: string }[] | undefined, id: string) =>
     (rows ?? []).filter((r) => r.restaurant_id === id).length;
@@ -92,7 +98,7 @@ function PlatformAdmin() {
                     <div className="flex items-center gap-2">
                       <span className="font-medium">{r.name}</span>
                       <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
-                        {r.plan.replace("_", " ")}
+                        {statusOf(r.id)}
                       </span>
                     </div>
                     <p className="text-xs text-slate-500">
@@ -103,6 +109,9 @@ function PlatformAdmin() {
                     {plural(countBy(data?.branches, r.id), "branch", "branches")} · {plural(countBy(data?.tables, r.id), "table", "tables")} ·{" "}
                     {plural(countBy(data?.orders, r.id), "order", "orders")}
                   </div>
+                  <Button variant="outline" size="sm" onClick={() => setSelected(r)}>
+                    Details
+                  </Button>
                   <Link
                     to="/admin/$restaurantId/live"
                     params={{ restaurantId: r.id }}
@@ -116,6 +125,10 @@ function PlatformAdmin() {
             </div>
           </Card>
         </>
+      )}
+
+      {selected && (
+        <PlatformTenantDialog tenant={selected} status={statusOf(selected.id)} onClose={() => setSelected(null)} />
       )}
 
       {tab === "onboard" && <OnboardForm onDone={() => queryClient.invalidateQueries({ queryKey: ["tenants"] })} />}
@@ -154,8 +167,12 @@ function OnboardForm({ onDone }: { onDone: () => void }) {
 
   const mutation = useMutation({
     mutationFn: () => onboard({ data: form }),
-    onSuccess: () => {
-      setDone("Restaurant created. The manager can sign in with the email and password you set.");
+    onSuccess: ({ existingAccount }) => {
+      setDone(
+        existingAccount
+          ? "Restaurant created. The owner signs in with their existing password."
+          : "Restaurant created. The owner can sign in with the email and password you set.",
+      );
       onDone();
     },
   });
@@ -206,7 +223,7 @@ function OnboardForm({ onDone }: { onDone: () => void }) {
         <Field label="Owner email">
           <Input type="email" value={form.managerEmail} onChange={(e) => set("managerEmail", e.target.value)} />
         </Field>
-        <Field label="Owner password">
+        <Field label="Owner password (new accounts only)">
           <Input
             type="text"
             value={form.managerPassword}
