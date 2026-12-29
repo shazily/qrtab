@@ -239,6 +239,13 @@
       "when": 1798539991773,
       "tag": "0033_feature_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798543317395,
+      "tag": "0034_staff_owner_guard_and_revoke_platform_claim",
+      "breakpoints": true
     }
   ]
 }

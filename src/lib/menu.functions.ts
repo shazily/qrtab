@@ -273,11 +273,15 @@ export const inviteStaff = createServerFn({ method: "POST" })
       password: string;
       role: "manager" | "waiter" | "kitchen" | "cashier";
       branchId: string | null;
-    }) => {
-      if (!d.email?.trim()) throw new Error("Email is required");
-      if (!d.password || d.password.length < 8) throw new Error("Password must be at least 8 characters");
-      return d;
-    },
+    }) =>
+      // Checked at runtime: an owner role can never be handed out through an invite.
+      z.object({
+        restaurantId: z.string().uuid(),
+        email: z.string().trim().email("Email is required").max(255),
+        password: z.string().min(8, "Password must be at least 8 characters").max(72),
+        role: z.enum(["manager", "waiter", "kitchen", "cashier"]),
+        branchId: z.string().uuid().nullable(),
+      }).parse(d),
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -296,6 +300,7 @@ export const inviteStaff = createServerFn({ method: "POST" })
     });
     if (created?.user) newUserId = created.user.id;
     if (!newUserId) {
+      // Existing account: only the staff row below is added. Its password, email and metadata are never touched.
       const { data: list } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 });
       const found = list?.users?.find((u) => u.email?.toLowerCase() === email);
       if (!found) throw createError ?? new Error("Could not create this staff login");
@@ -315,10 +320,31 @@ export const inviteStaff = createServerFn({ method: "POST" })
 
 export const removeStaff = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { restaurantId: string; id: string }) => d)
+  .inputValidator((d: { restaurantId: string; id: string }) =>
+    z.object({ restaurantId: z.string().uuid(), id: z.string().uuid() }).parse(d),
+  )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireManager(supabase, userId, data.restaurantId);
+    const { data: row } = await supabase
+      .from("staff_users")
+      .select("id, role")
+      .eq("id", data.id)
+      .eq("restaurant_id", data.restaurantId)
+      .maybeSingle();
+    if (!row) throw new Error("This staff member was not found");
+    // Managers may only remove waiter, kitchen and cashier roles; owners and managers need an owner.
+    const { data: canRemove } = await supabase.rpc("can_assign_role", { _uid: userId, _restaurant_id: data.restaurantId, _role: row.role });
+    if (!canRemove) throw new Error("Only the restaurant owner can remove an owner or manager");
+    if (row.role === "owner") {
+      const { count } = await supabase
+        .from("staff_users")
+        .select("id", { count: "exact", head: true })
+        .eq("restaurant_id", data.restaurantId)
+        .eq("role", "owner");
+      // The database refuses this too; checking here gives a clear message.
+      if ((count ?? 0) <= 1) throw new Error("A restaurant must keep at least one owner");
+    }
     const { error } = await supabase
       .from("staff_users")
       .delete()
