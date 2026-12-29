@@ -1,10 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { DISH_ENRICH_SCHEMA, type DishText } from "./dish-enrich";
+import { assertNotDemo } from "./demo-guard";
 
 /** Manager-only: drafts guest-facing copy for one dish from its name and category. */
 export const enrichDish = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; name: string; category?: string }) => {
     const name = String(d?.name ?? "").trim().slice(0, 120);
     if (!name || !d?.restaurantId) throw new Error("Dish name is required");

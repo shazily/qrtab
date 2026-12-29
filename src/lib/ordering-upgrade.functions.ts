@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { upgradeRequestSchema } from "./ordering-upgrade";
+import { assertNotDemo } from "./demo-guard";
 
 export const getOrderingMode = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -18,7 +19,7 @@ export const getOrderingMode = createServerFn({ method: "POST" })
   });
 
 export const requestOrderingUpgrade = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((data: { restaurantId: string; contactName: string; phone: string; tableCount: number; notes?: string }) => upgradeRequestSchema.parse(data))
   .handler(async ({ data, context }) => {
     const { data: manager, error: roleError } = await context.supabase.rpc("has_restaurant_role", { _uid: context.userId, _restaurant_id: data.restaurantId, _role: "manager" });

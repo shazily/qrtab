@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { assertNotDemo } from "./demo-guard";
 
 export const ALL_ROLES = ["owner", "manager", "waiter", "kitchen", "cashier"] as const;
 export type StaffRole = (typeof ALL_ROLES)[number];
@@ -47,7 +48,7 @@ async function assertCanAssign(me: Awaited<ReturnType<typeof access>>, role: Sta
 }
 
 export const createStaffLogin = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; email: string; password: string; roles: StaffRole[]; branchId: string | null }) =>
     z.object({
       restaurantId: z.string().uuid(),
@@ -80,7 +81,7 @@ export const createStaffLogin = createServerFn({ method: "POST" })
   });
 
 export const addStaffRole = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; userId: string; role: StaffRole }) =>
     z.object({ restaurantId: z.string().uuid(), userId: z.string().uuid(), role: roleEnum }).parse(d),
   )
@@ -99,7 +100,7 @@ export const addStaffRole = createServerFn({ method: "POST" })
   });
 
 export const removeStaffRole = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; id: string }) => z.object({ restaurantId: z.string().uuid(), id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const me = await access(context.supabase, context.userId, data.restaurantId);

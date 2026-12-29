@@ -48,7 +48,7 @@ export const getRestaurantSetup = createServerFn({ method: "POST" })
   });
 
 export const createBranch = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; name: string; address?: string }) => {
     if (!d.name?.trim()) throw new Error("Branch name is required");
     return d;
@@ -72,7 +72,7 @@ export const createBranch = createServerFn({ method: "POST" })
   });
 
 export const addTables = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; branchId: string; count: number }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -106,7 +106,7 @@ export const addTables = createServerFn({ method: "POST" })
   });
 
 export const regenerateTableCode = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; tableId: string }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -121,7 +121,7 @@ export const regenerateTableCode = createServerFn({ method: "POST" })
   });
 
 export const updateBranding = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator(
     (d: {
       restaurantId: string;
@@ -158,6 +158,7 @@ export const updateBranding = createServerFn({ method: "POST" })
   });
 
 import { normalizeWizard } from "@/lib/guest-wizard";
+import { assertNotDemo } from "./demo-guard";
 
 export const getGuestExperience = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -189,7 +190,7 @@ export const getGuestExperience = createServerFn({ method: "POST" })
   });
 
 export const saveGuestExperience = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator(
     (d: {
       restaurantId: string;
@@ -218,7 +219,7 @@ export const saveGuestExperience = createServerFn({ method: "POST" })
   });
 
 export const saveOffer = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; id?: string; kind: string; title: string; body: string }) => {
     if (!d.title?.trim()) throw new Error("Give the offer a title");
     return d;
@@ -241,7 +242,7 @@ export const saveOffer = createServerFn({ method: "POST" })
   });
 
 export const deleteOffer = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; id: string }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -282,7 +283,7 @@ export const getLoyaltyMembers = createServerFn({ method: "POST" })
 
 /** Step 1 of an in-person loyalty signup: issue a one-time code for the guest's phone. */
 export const startLoyaltySignup = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; phone: string }) => {
     if (!d.phone || d.phone.replace(/\D/g, "").length < 7) throw new Error("Enter a valid phone number");
     return d;
@@ -306,7 +307,7 @@ export const startLoyaltySignup = createServerFn({ method: "POST" })
 
 /** Step 2: confirm the code and enrol the guest. */
 export const confirmLoyaltySignup = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; phone: string; code: string; fullName?: string }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -350,7 +351,7 @@ export const confirmLoyaltySignup = createServerFn({ method: "POST" })
   });
 
 export const saveLoyaltyRate = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; pointsPerCurrency: number }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;

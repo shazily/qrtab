@@ -241,6 +241,33 @@ export type Database = {
           },
         ]
       }
+      demo_accounts: {
+        Row: {
+          created_at: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "demo_accounts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       feature_grants: {
         Row: {
           ends_at: string | null
@@ -1828,6 +1855,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      is_demo_account: { Args: { _uid: string }; Returns: boolean }
       is_platform_admin: { Args: { _uid: string }; Returns: boolean }
       is_restaurant_staff: {
         Args: { _restaurant_id: string; _uid: string }

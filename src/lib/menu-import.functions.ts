@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { IMPORT_MIME, MAX_IMPORT_BYTES, MAX_IMPORT_FILES, normalizeMenu, type ImportedMenu, type MenuScanFailure } from "./menu-import";
+import { assertNotDemo } from "./demo-guard";
 
 type InFile = { name: string; type: string; data: string; region?: boolean }; // data = base64 (no prefix)
 // Counted per part: a detailed menu is scanned as several small parts, each saved on its own.
@@ -23,6 +24,7 @@ export const extractMenu = createServerFn({ method: "POST" })
     return d;
   })
   .handler(async ({ data }) => {
+    await (await import("./demo-guard.server")).assertCallerNotDemo();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const ip = getRequestHeader("cf-connecting-ip") ?? getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
     const clientHash = await sha(`menu-import:${ip}`);
@@ -51,7 +53,7 @@ export const extractMenu = createServerFn({ method: "POST" })
 const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "restaurant";
 
 export const claimMenuImport = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   // A null importId means the menu was typed by hand (or skipped) after a scan was unavailable.
   .inputValidator((d: { importId: string | null; claimToken: string | null; restaurantName: string; menu: ImportedMenu; tableCount?: number; cuisine?: string[] }) => {
     if (!d || !!d.importId !== !!d.claimToken) throw new Error("This menu draft has expired. Please upload again.");

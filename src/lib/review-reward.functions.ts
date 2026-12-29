@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { reviewRewardInput, readReviewReward, usableChannels, rewardBlocker, issueBlocker, newRewardCode, uaeDayStart, REWARD_CHANNELS, menuEventInput, guestCtxInput, channelUrl, issuedRewardInput, claimedRewardInput, rewardReceiptInput } from "./review-reward";
+import { assertNotDemo } from "./demo-guard";
 
 const rid = z.object({ restaurantId: z.string().uuid() });
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -42,7 +43,7 @@ export const getReviewReward = createServerFn({ method: "POST" }).middleware([re
   return { config: reward.config, links: reward.links, blocker: reward.blocker, items: (items.data ?? []) as { id: string; name: string }[] };
 });
 
-export const saveReviewReward = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((v) => rid.extend({ config: reviewRewardInput }).parse(v)).handler(async ({ data, context }) => {
+export const saveReviewReward = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth, assertNotDemo]).inputValidator((v) => rid.extend({ config: reviewRewardInput }).parse(v)).handler(async ({ data, context }) => {
   await requireManager(context.supabase, context.userId, data.restaurantId);
   if (data.config.channels.includes("google")) throw new Error("Google reviews must stay separate from rewards.");
   const config = { ...data.config, channels: [...new Set(data.config.channels)] };
@@ -78,7 +79,7 @@ export const getRewardDesk = createServerFn({ method: "POST" }).middleware([requ
   };
 });
 
-export const issueRewardCode = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((v) => rid.extend({ tableId: z.string().uuid(), channel: z.enum(REWARD_CHANNELS) }).parse(v)).handler(async ({ data, context }) => {
+export const issueRewardCode = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth, assertNotDemo]).inputValidator((v) => rid.extend({ tableId: z.string().uuid(), channel: z.enum(REWARD_CHANNELS) }).parse(v)).handler(async ({ data, context }) => {
   const db = context.supabase;
   await requireStaff(db, context.userId, data.restaurantId);
   const [reward, table, today] = await Promise.all([

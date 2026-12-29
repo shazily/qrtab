@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { parseDufoodieSlug } from "./dufoodie-utm";
+import { assertNotDemo } from "./demo-guard";
 
 const input = z.object({ restaurantId: z.string().uuid(), link: z.string().max(300).nullable() });
 
@@ -10,7 +11,7 @@ const input = z.object({ restaurantId: z.string().uuid(), link: z.string().max(3
  * for Dufoodie's confirmation; the database refuses a signed-in caller marking it verified.
  */
 export const saveDufoodieLink = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((v) => input.parse(v))
   .handler(async ({ data, context }) => {
     const db = context.supabase;

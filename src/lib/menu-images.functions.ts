@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { dishArticleMatches, photoSearchOffset, PHOTO_PAGE_SIZE } from "./dish-photo-search";
+import { assertNotDemo } from "./demo-guard";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function assertManager(supabase: any, userId: string, restaurantId: string) {
@@ -99,7 +100,7 @@ const TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png",
 
 /** Uploads a manager-supplied dish photo (base64) and returns its public URL. */
 export const uploadDishPhoto = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; contentType: string; base64: string }) => {
     if (!TYPES[d.contentType]) throw new Error("Use a JPG, PNG or WebP photo");
     if (typeof d.base64 !== "string" || d.base64.length > 7_000_000) throw new Error("Photo must be under 5 MB");

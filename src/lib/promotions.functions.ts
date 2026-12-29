@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { offerInput, loyaltyInput } from "./promotion-schema";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { assertNotDemo } from "./demo-guard";
 
 const rid = z.object({ restaurantId: z.string().uuid() });
 async function manager(db: any, userId: string, restaurantId: string) {
@@ -24,7 +25,7 @@ export const getPromotions = createServerFn({ method: "POST" }).middleware([requ
   };
 });
 
-export const saveOfferFn = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((v) => rid.extend({ offer: offerInput }).parse(v)).handler(async ({ data, context }) => {
+export const saveOfferFn = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth, assertNotDemo]).inputValidator((v) => rid.extend({ offer: offerInput }).parse(v)).handler(async ({ data, context }) => {
   await manager(context.supabase, context.userId, data.restaurantId);
   const o = data.offer;
   if (o.target_item_id) {
@@ -46,21 +47,21 @@ export const saveOfferFn = createServerFn({ method: "POST" }).middleware([requir
   return { ok: true };
 });
 
-export const toggleOfferFn = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((v) => rid.extend({ id: z.string().uuid(), active: z.boolean() }).parse(v)).handler(async ({ data, context }) => {
+export const toggleOfferFn = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth, assertNotDemo]).inputValidator((v) => rid.extend({ id: z.string().uuid(), active: z.boolean() }).parse(v)).handler(async ({ data, context }) => {
   await manager(context.supabase, context.userId, data.restaurantId);
   const { error } = await context.supabase.from("restaurant_promos").update({ active: data.active }).eq("id", data.id).eq("restaurant_id", data.restaurantId);
   if (error) throw new Error(error.message);
   return { ok: true };
 });
 
-export const deleteOfferFn = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((v) => rid.extend({ id: z.string().uuid() }).parse(v)).handler(async ({ data, context }) => {
+export const deleteOfferFn = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth, assertNotDemo]).inputValidator((v) => rid.extend({ id: z.string().uuid() }).parse(v)).handler(async ({ data, context }) => {
   await manager(context.supabase, context.userId, data.restaurantId);
   const { error } = await context.supabase.from("restaurant_promos").delete().eq("id", data.id).eq("restaurant_id", data.restaurantId);
   if (error) throw new Error(error.message);
   return { ok: true };
 });
 
-export const saveLoyaltyRules = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((v) => rid.extend({ loyalty: loyaltyInput }).parse(v)).handler(async ({ data, context }) => {
+export const saveLoyaltyRules = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth, assertNotDemo]).inputValidator((v) => rid.extend({ loyalty: loyaltyInput }).parse(v)).handler(async ({ data, context }) => {
   await manager(context.supabase, context.userId, data.restaurantId);
   const { error } = await context.supabase.from("restaurants").update({ loyalty_points_per_currency: data.loyalty.earnPerAed, loyalty_redeem_points: data.loyalty.redeemPoints, loyalty_redeem_value: data.loyalty.redeemValue }).eq("id", data.restaurantId);
   if (error) throw new Error(error.message);

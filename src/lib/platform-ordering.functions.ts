@@ -3,6 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { assertNotDemo } from "./demo-guard";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DUBAI_OFFSET_MS = 4 * 60 * 60 * 1000;
@@ -47,7 +48,7 @@ export const listOrderingAccess = createServerFn({ method: "POST" }).middleware(
     return data ?? [];
   });
 
-export const startOrderingTrial = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+export const startOrderingTrial = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((data: { restaurantId: string }) => z.object({ restaurantId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     await requirePlatform(context.supabase, context.userId);
@@ -71,7 +72,7 @@ export const startOrderingTrial = createServerFn({ method: "POST" }).middleware(
     return { ok: true };
   });
 
-export const setPaidOrderingAccess = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+export const setPaidOrderingAccess = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((data: { restaurantId: string; paidUntil: string }) => z.object({
     restaurantId: z.string().uuid(),
     paidUntil: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -97,7 +98,7 @@ export const setPaidOrderingAccess = createServerFn({ method: "POST" }).middlewa
     return { ok: true };
   });
 
-export const revokeOrderingAccess = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+export const revokeOrderingAccess = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((data: { restaurantId: string }) => z.object({ restaurantId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     await requirePlatform(context.supabase, context.userId);
@@ -117,7 +118,7 @@ export const listOrderingUpgradeRequests = createServerFn({ method: "POST" }).mi
     if (error) throw error;
     return data;
   });
-export const updateOrderingUpgradeStatus = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+export const updateOrderingUpgradeStatus = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((data: { requestId: string; status: "contacted" | "declined" | "activated" }) => z.object({ requestId: z.string().uuid(), status: z.enum(["contacted", "declined", "activated"]) }).parse(data))
   .handler(async ({ data, context }) => {
     await requirePlatform(context.supabase, context.userId);

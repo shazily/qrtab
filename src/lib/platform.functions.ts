@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { assertNotDemo } from "./demo-guard";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function requirePlatform(supabase: any, userId: string) {
@@ -37,7 +38,7 @@ export const listTenants = createServerFn({ method: "POST" })
   });
 
 export const onboardRestaurant = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator(
     (d: {
       name: string;
@@ -131,7 +132,7 @@ export const onboardRestaurant = createServerFn({ method: "POST" })
   });
 
 export const updatePlanLimits = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; plan: string; maxBranches: number; maxTables: number }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;

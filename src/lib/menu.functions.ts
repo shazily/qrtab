@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { cleanAllergens } from "./allergens";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { assertNotDemo } from "./demo-guard";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function requireManager(supabase: any, userId: string, restaurantId: string) {
@@ -47,7 +48,7 @@ export const getMenuBuilder = createServerFn({ method: "POST" })
   });
 
 export const saveCategory = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; id?: string; name: string; icon?: string; sortOrder?: number }) => {
     if (!d.name?.trim()) throw new Error("Category name is required");
     return d;
@@ -69,7 +70,7 @@ export const saveCategory = createServerFn({ method: "POST" })
   });
 
 export const deleteCategory = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; id: string }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -84,7 +85,7 @@ export const deleteCategory = createServerFn({ method: "POST" })
   });
 
 export const saveItem = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator(
     (d: {
       restaurantId: string;
@@ -137,7 +138,7 @@ export const saveItem = createServerFn({ method: "POST" })
   });
 
 export const deleteItem = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; id: string }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -153,7 +154,7 @@ export const deleteItem = createServerFn({ method: "POST" })
 
 /** One-tap stock status. Separate from hiding: a sold-out dish stays on the menu, marked unavailable. */
 export const setItemAvailability = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d) => z.object({ restaurantId: z.string().uuid(), id: z.string().uuid(), available: z.boolean() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -172,7 +173,7 @@ export const setItemAvailability = createServerFn({ method: "POST" })
   });
 
 export const saveVariant = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; menuItemId: string; variantName: string; price: number }) => {
     if (!d.variantName?.trim()) throw new Error("Variant name is required");
     return d;
@@ -191,7 +192,7 @@ export const saveVariant = createServerFn({ method: "POST" })
   });
 
 export const deleteVariant = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; id: string }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -206,7 +207,7 @@ export const deleteVariant = createServerFn({ method: "POST" })
   });
 
 export const savePairing = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; sourceGroup: string; targetGroup: string; reason: string }) => {
     if (!d.sourceGroup?.trim() || !d.targetGroup?.trim()) throw new Error("Both groups are required");
     return d;
@@ -225,7 +226,7 @@ export const savePairing = createServerFn({ method: "POST" })
   });
 
 export const deletePairing = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; id: string }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -240,7 +241,7 @@ export const deletePairing = createServerFn({ method: "POST" })
   });
 
 export const setSpecial = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; dayOfWeek: number; menuItemId: string; add: boolean }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -265,7 +266,7 @@ export const setSpecial = createServerFn({ method: "POST" })
   });
 
 export const inviteStaff = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator(
     (d: {
       restaurantId: string;
@@ -319,7 +320,7 @@ export const inviteStaff = createServerFn({ method: "POST" })
   });
 
 export const removeStaff = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; id: string }) =>
     z.object({ restaurantId: z.string().uuid(), id: z.string().uuid() }).parse(d),
   )

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { assertNotDemo } from "./demo-guard";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function assertManager(supabase: any, userId: string, restaurantId: string) {
@@ -41,7 +42,7 @@ const bookingSchema = z.object({
 });
 
 export const saveBooking = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: z.input<typeof bookingSchema>) => bookingSchema.parse(d))
   .handler(async ({ data, context }) => {
     await assertManager(context.supabase, context.userId, data.restaurantId);
@@ -66,7 +67,7 @@ export const saveBooking = createServerFn({ method: "POST" })
   });
 
 export const setBookingStatus = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; id: string; status: string }) =>
     z.object({ restaurantId: z.string().uuid(), id: z.string().uuid(), status: z.enum(["expected", "arrived", "seated", "no_show", "cancelled"]) }).parse(d),
   )
@@ -108,7 +109,7 @@ const eventSchema = z.object({
 });
 
 export const saveCateringEvent = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: z.input<typeof eventSchema>) => eventSchema.parse(d))
   .handler(async ({ data, context }) => {
     await assertManager(context.supabase, context.userId, data.restaurantId);

@@ -4,11 +4,12 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { curateFeedback, type Feedback } from "./customer-feedback";
 import { googleSyncState } from "./google-sync";
 import { googleListingDestination, validGooglePlaceId } from "./google-listing";
+import { assertNotDemo } from "./demo-guard";
 
 export type GoogleSnapshot = { name: string; address: string; rating: number | null; count: number; url: string; fetchedAt: string; reviews: Feedback[] };
 
 export const searchGoogleListings = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; query: string }) => z.object({ restaurantId: z.string().uuid(), query: z.string().trim().min(3).max(2048) }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: allowed } = await context.supabase.rpc("has_restaurant_role", { _uid: context.userId, _restaurant_id: data.restaurantId, _role: "manager" });
@@ -34,6 +35,7 @@ export const getCustomerVoice = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const { data: allowed } = await supabase.rpc("has_restaurant_role", { _uid: userId, _restaurant_id: data.restaurantId, _role: "manager" });
     if (!allowed) throw new Error("Only managers can view customer analytics");
+    if (data.refreshGoogle) await (await import("./demo-guard.server")).assertUserNotDemo(userId);
     const since = new Date(Date.now() - data.days * 86400000).toISOString();
     let ratingsQuery = supabase.from("order_ratings").select("id,rating,comment,created_at").eq("restaurant_id", data.restaurantId).gte("created_at", since).order("created_at", { ascending: false });
     if (data.branchId) ratingsQuery = ratingsQuery.eq("branch_id", data.branchId);
@@ -61,7 +63,7 @@ export const getCustomerVoice = createServerFn({ method: "POST" })
     return { guest, google, googleError, sync, linked: Boolean(googleListingDestination(placeId, restaurant.data.google_listing_url)), canSync: validGooglePlaceId(placeId), listingUrl: googleListingDestination(placeId, restaurant.data.google_listing_url), ...curateFeedback(reviewSample, (menu.data ?? []).map((i) => i.name)) };
   });
 export const setGoogleAutoSync = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; enabled: boolean }) => z.object({ restaurantId: z.string().uuid(), enabled: z.boolean() }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: allowed, error: roleError } = await context.supabase.rpc("has_restaurant_role", { _uid: context.userId, _restaurant_id: data.restaurantId, _role: "manager" });

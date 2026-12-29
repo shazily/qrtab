@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { countableSalesLines } from "./insights-sales";
+import { assertNotDemo } from "./demo-guard";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -25,7 +26,7 @@ export type Insights = {
 };
 
 export const generateInsights = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; days: number; notes?: string }) =>
     z.object({ restaurantId: z.string().uuid(), days: z.number().int().min(7).max(90), notes: z.string().max(20000).optional() }).parse(d),
   )

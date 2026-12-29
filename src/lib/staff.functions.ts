@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { staffOrderSchema, validateOrderSelection } from "./order-validation";
 import { orderActionSchema, orderStatusSchema } from "./order-actions";
+import { assertNotDemo } from "./demo-guard";
 
 export type Role = "owner" | "manager" | "waiter" | "kitchen" | "cashier";
 
@@ -101,11 +102,11 @@ export const getFloor = createServerFn({ method: "POST" })
         .order("submitted_at");
       orders = o ?? [];
     }
-    const [{ data: restaurant }, { data: profile }] = await Promise.all([
+    const [{ data: restaurant }, { data: demoAccount }] = await Promise.all([
       supabase.from("restaurants").select("is_demo").eq("id", data.restaurantId).maybeSingle(),
-      supabase.from("profiles").select("email").eq("id", userId).maybeSingle(),
+      supabase.rpc("is_demo_account", { _uid: userId }),
     ]);
-    const demoMode = restaurant?.is_demo === true && profile?.email?.endsWith("@tableqr-demo.app") === true;
+    const demoMode = restaurant?.is_demo === true && demoAccount === true;
     return { tables: tables ?? [], sessions: sessions ?? [], orders, roles, demoMode };
   });
 
@@ -140,7 +141,7 @@ async function logEvents(
 }
 
 export const advanceItem = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; itemId: string; status: "queued" | "preparing" | "ready" | "served" }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -164,7 +165,7 @@ export const advanceItem = createServerFn({ method: "POST" })
   });
 
 export const serveTableItems = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; sessionId: string }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -182,7 +183,7 @@ export const serveTableItems = createServerFn({ method: "POST" })
   });
 
 export const serveOrderItems = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; orderId: string }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -193,7 +194,7 @@ export const serveOrderItems = createServerFn({ method: "POST" })
   });
 
 export const markPrinted = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; sessionId: string }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -216,7 +217,7 @@ export const markPrinted = createServerFn({ method: "POST" })
   });
 
 export const closeTable = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; sessionId: string }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -322,7 +323,7 @@ export const getMenuForStaff = createServerFn({ method: "POST" })
   });
 
 export const takeStaffOrder = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator(
     (d: {
       restaurantId: string;
@@ -455,7 +456,7 @@ export const getPendingOrders = createServerFn({ method: "POST" })
   });
 
 export const decideOrder = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator(
     (d: { restaurantId: string; orderId: string; decision: "accepted" | "unavailable" | "delayed" | "restored"; note?: string }) => orderActionSchema.parse(d),
   )
@@ -468,7 +469,7 @@ export const decideOrder = createServerFn({ method: "POST" })
   });
 
 export const answerWaiterCall = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; sessionId: string }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -480,7 +481,7 @@ export const answerWaiterCall = createServerFn({ method: "POST" })
   });
 
 export const assignWaiterToTable = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; sessionId: string }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -505,7 +506,7 @@ export const assignWaiterToTable = createServerFn({ method: "POST" })
   });
 
 export const setOrderStatus = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator(
     (d: { restaurantId: string; orderId: string; status: "queued" | "preparing" | "ready" | "served" | "cancelled" }) => orderStatusSchema.parse(d),
   )
@@ -518,7 +519,7 @@ export const setOrderStatus = createServerFn({ method: "POST" })
   });
 
 export const markOrderPrinted = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, assertNotDemo])
   .inputValidator((d: { restaurantId: string; orderId: string }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
