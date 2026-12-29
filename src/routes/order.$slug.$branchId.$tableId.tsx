@@ -49,7 +49,7 @@ import { Input } from "@/components/ui/input";
 import { guestOrderNumber } from "@/lib/guest-order";
 import { optionalCourse, rankCartExtras, reviewedCartKey } from "@/lib/order-checkout";
 import { MenuNavigator } from "@/components/MenuNavigator";
-import { matchesMenuPeriod, matchesMenuSearch, menuDishNotes, MENU_PRICE_NOTICE } from "@/lib/menu-browsing";
+import { demoCategoryPhotos, matchesMenuPeriod, matchesMenuSearch, menuDishNotes, MENU_PRICE_NOTICE } from "@/lib/menu-browsing";
 import { callWaiter,
   getOrderingContext,
   getSessionState,
@@ -303,7 +303,7 @@ function OrderView() {
   });
 
   const items: Any[] = data?.items ?? [];
-  const categories: Any[] = data?.categories ?? [];
+  const categories: Any[] = demoCategoryPhotos(data?.categories ?? [], data?.restaurant);
   const variants: Any[] = data?.variants ?? [];
   const pairings: Any[] = data?.pairings ?? [];
   const learned: Any[] = data?.learnedPairings ?? [];
@@ -528,8 +528,9 @@ function OrderView() {
                   const photo = i.image_url || categoryPhoto(i.category_id);
                   return (
                     <div key={i.id} className="w-56 shrink-0 snap-start overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-                      <button type="button" onClick={() => setDishDetail(i)} className="block w-full text-left" aria-label={`View ${i.name} details`}>
-                        <DishPhoto src={photo} name={i.name} className="aspect-[4/3] w-full" />
+                      <button type="button" onClick={() => setDishDetail(i)} className="relative block w-full text-left" aria-label={`View ${i.name} details`}>
+                        <DishPhoto src={photo} name={i.image_url ? i.name : `${i.name} — category photo`} className="aspect-[4/3] w-full" />
+                        {photo && !i.image_url && <span className="absolute left-2 top-2 rounded bg-background/90 px-1.5 py-0.5 text-[10px] text-foreground">Category photo</span>}
                         <span className="block px-3 pt-3 text-sm font-semibold leading-tight">{i.name}</span>
                       </button>
                       <div className="flex items-center justify-between px-3 pb-3 pt-2">
@@ -943,8 +944,9 @@ function ItemRow({
       </div>
       {(img || ordering) && <div className={`relative shrink-0 ${img ? "size-28" : soldOut && inCart === 0 ? "self-end" : "w-11 self-end"}`}>
         {img && (
-          <button type="button" onClick={onView} className="block size-full overflow-hidden rounded-2xl" aria-label={`View ${item.name} photo and details`}>
-            <DishPhoto src={img} name={item.name} className={`size-full ${soldOut ? "opacity-60 grayscale" : ""}`} />
+          <button type="button" onClick={onView} className="relative block size-full overflow-hidden rounded-2xl" aria-label={`View ${item.name} photo and details`}>
+            <DishPhoto src={img} name={item.image_url ? item.name : `${item.name} — category photo`} className={`size-full ${soldOut ? "opacity-60 grayscale" : ""}`} />
+            {!item.image_url && <span className="absolute left-1 top-1 rounded bg-background/90 px-1.5 py-0.5 text-[9px] text-foreground">Category photo</span>}
           </button>
         )}
         {ordering && <div className={img ? "absolute -bottom-2 right-1.5" : "flex justify-end"}>{stepper}</div>}

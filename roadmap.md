@@ -1,3 +1,8 @@
+# Mobile feedback, photos and typography
+- [x] Actual mobile guest note saved on the non-demo QA tenant, appeared for its manager after reload, and was absent from the other restaurant dashboard. Removed the test note and visit after checks.
+- [x] Private feedback appears first within Voice of customer; the manager menu now says Sales & feedback. Confirmed prominent placement at 390px and 1280px.
+- [x] Missing Daily demo breakfast/special category photos reuse existing representative assets, with a clean breakfast crop and category-photo labels. Unified screen typography with Manrope, including setup preview and error-page styling. Phone/desktop guest, homepage, public menu and setup checks pass; 185 regression tests pass and build OK. Preview only.
+
 # Smart feedback prompts
 - [x] Completed-visit feedback uses a recovery prompt for 1–3 stars and a warm thank-you for 4–5 stars, with optional private notes and retry-safe sending. Google reviews remain available for every rating (Google prohibits selectively soliciting positive reviews). No database or ordering changes.
 - [x] All five rating prompts, failed-send retry and Google-link visibility checked with mocked responses. Actual two-star private feedback now verified through the QA restaurant guest screen, persisted in Lovable Cloud, and read back by the manager at 390px and 1280px after reload. Added a private-feedback list so notes outside recognized themes are not hidden. Test note and visit removed after checks. Preview only.

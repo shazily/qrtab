@@ -282,7 +282,7 @@ function BrandingTab({
               {(name || "R").charAt(0)}
             </div>
             <div>
-              <p className="text-base font-semibold" style={{ fontFamily: "Georgia, serif" }}>
+              <p className="text-base font-semibold">
                 {name || "Your restaurant"}
               </p>
               <p className="text-[10px] uppercase tracking-[0.18em] opacity-80">Branch · Table 1</p>

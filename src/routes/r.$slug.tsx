@@ -10,7 +10,7 @@ import { SOCIAL_PLATFORMS } from "@/lib/customer-feedback";
 import { CategoryPhotos } from "@/components/CategoryPhotos";
 import { money } from "@/lib/money";
 import { MenuNavigator } from "@/components/MenuNavigator";
-import { matchesMenuSearch, populatedCategories, menuDishNotes, MENU_PRICE_NOTICE } from "@/lib/menu-browsing";
+import { demoCategoryPhotos, matchesMenuSearch, populatedCategories, menuDishNotes, MENU_PRICE_NOTICE } from "@/lib/menu-browsing";
 import { recordPublicSocialClick } from "@/lib/menu-click.functions";
 import type { SocialPlatform } from "@/lib/menu-click";
 import { DishBadges } from "@/components/DishBadges";
@@ -102,7 +102,7 @@ function RestaurantHome() {
 
   const data = q.data as Any;
   const restaurant = data?.restaurant;
-  const categories: Any[] = data?.categories ?? [];
+  const categories: Any[] = demoCategoryPhotos(data?.categories ?? [], restaurant);
   const items: Any[] = data?.items ?? [];
   const variants: Any[] = data?.variants ?? [];
   const offers: Any[] = data?.offers ?? [];

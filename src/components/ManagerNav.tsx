@@ -16,7 +16,7 @@ export function ManagerNav({ restaurantId, onNavigate }: { restaurantId: string;
     { to: "/admin/$restaurantId/tables", label: "Tables", icon: LayoutGrid },
     { to: "/admin/$restaurantId/bookings", label: "Bookings & parties", icon: Users },
     { to: "/admin/$restaurantId/events", label: "Events & catering", icon: CalendarDays },
-    { to: "/analytics/$restaurantId", label: "Sales & analytics", icon: BarChart3 },
+    { to: "/analytics/$restaurantId", label: "Sales & feedback", icon: BarChart3 },
     { to: "/admin/$restaurantId/insights", label: "AI insights", icon: Sparkles },
     { to: "/admin/$restaurantId/history", label: "Order history", icon: History },
     { to: "/admin/$restaurantId/floor", label: "Manager floor", icon: ChefHat },
