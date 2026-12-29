@@ -509,6 +509,8 @@ function OrderView() {
         </div>
       </header>
 
+      {!effectiveOrdering && <p role="status" className="px-4 pt-4 text-center text-sm font-medium text-muted-foreground">Please order with your waiter</p>}
+
       <div className="mx-auto max-w-5xl">
         {!data.isDemo && <div className="flex justify-end px-4 pt-2"><Button variant="ghost" size="sm" onClick={() => setLanguage(language === "en" ? "ar" : "en")}>{language === "en" ? "العربية" : "English"}</Button></div>}
         <GuestReward ctx={guestCtx} tableNumber={String(data.table.table_number)} onLink={reach} language={language} />

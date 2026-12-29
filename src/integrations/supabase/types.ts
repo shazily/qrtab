@@ -241,6 +241,45 @@ export type Database = {
           },
         ]
       }
+      feature_grants: {
+        Row: {
+          ends_at: string | null
+          feature_key: string
+          id: string
+          restaurant_id: string
+          revoked_at: string | null
+          source: string
+          starts_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ends_at?: string | null
+          feature_key: string
+          id?: string
+          restaurant_id: string
+          revoked_at?: string | null
+          source: string
+          starts_at?: string
+        }
+        Update: {
+          ends_at?: string | null
+          feature_key?: string
+          id?: string
+          restaurant_id?: string
+          revoked_at?: string | null
+          source?: string
+          starts_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feature_grants_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       guest_otps: {
         Row: {
           code: string
@@ -1768,6 +1807,10 @@ export type Database = {
       create_offpremise_session: {
         Args: { _branch_id: string; _restaurant_id: string }
         Returns: string
+      }
+      has_feature: {
+        Args: { _at?: string; _feature_key: string; _restaurant_id: string }
+        Returns: boolean
       }
       has_restaurant_role: {
         Args: {

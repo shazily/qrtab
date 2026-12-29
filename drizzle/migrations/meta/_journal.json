@@ -232,6 +232,13 @@
       "when": 1798530240789,
       "tag": "0032_guard_dufoodie_link",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798539991773,
+      "tag": "0033_feature_grants",
+      "breakpoints": true
     }
   ]
 }
