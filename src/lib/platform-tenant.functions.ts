@@ -181,7 +181,11 @@ export const addTenantOwner = createServerFn({ method: "POST" })
         perPage: 1000,
       });
       if (error) throw new Error(error.message);
-      userId = list.users.find((u) => u.email?.toLowerCase() === data.email)?.id ?? null;
+      const found = list.users.find((u) => u.email?.toLowerCase() === data.email);
+      if (found && !found.email_confirmed_at) {
+        throw new Error("This email has an account that isn't confirmed. Ask them to confirm their email, then try again.");
+      }
+      userId = found?.id ?? null;
       if (list.users.length < 1000) break;
     }
 

@@ -67,6 +67,18 @@ export const onboardRestaurant = createServerFn({ method: "POST" })
     const { data: existing } = await supabaseAdmin.from("restaurants").select("id").eq("slug", data.slug).maybeSingle();
     if (existing) throw new Error("That web address is already taken");
 
+    // Refuse an unconfirmed existing account before anything is created.
+    const ownerEmail = data.managerEmail.trim().toLowerCase();
+    for (let page = 1; ; page += 1) {
+      const { data: list, error } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 1000 });
+      if (error) throw new Error(error.message);
+      const found = list.users.find((u) => u.email?.toLowerCase() === ownerEmail);
+      if (found && !found.email_confirmed_at) {
+        throw new Error("This email has an account that isn't confirmed. Ask them to confirm their email, then try again.");
+      }
+      if (found || list.users.length < 1000) break;
+    }
+
     const { data: restaurant, error: rErr } = await supabaseAdmin
       .from("restaurants")
       .insert({
