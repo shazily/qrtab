@@ -10,12 +10,18 @@ export const getOrderingMode = createServerFn({ method: "POST" })
     const { data: manager, error: roleError } = await context.supabase.rpc("has_restaurant_role", { _uid: context.userId, _restaurant_id: data.restaurantId, _role: "manager" });
     if (roleError || !manager) throw new Error("Manager access required");
     const [restaurant, request, profile] = await Promise.all([
-      context.supabase.from("restaurants").select("ordering_enabled,is_demo").eq("id", data.restaurantId).single(),
+      context.supabase.from("restaurants").select("is_demo").eq("id", data.restaurantId).single(),
       context.supabase.from("upgrade_requests").select("id,status,contact_name,phone_e164,table_count,notes").eq("restaurant_id", data.restaurantId).order("created_at", { ascending: false }).limit(1).maybeSingle(),
       context.supabase.from("profiles").select("full_name").eq("id", context.userId).maybeSingle(),
     ]);
     if (restaurant.error || request.error) throw new Error("Unable to load ordering mode");
-    return { orderingEnabled: restaurant.data.ordering_enabled, isDemo: restaurant.data.is_demo, request: request.data, contactName: profile.data?.full_name ?? "" };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: orderingEnabled, error: orderingError } = await supabaseAdmin.rpc("has_feature", {
+      _restaurant_id: data.restaurantId,
+      _feature_key: "table_ordering",
+    });
+    if (orderingError) throw new Error("Unable to load ordering mode");
+    return { orderingEnabled, isDemo: restaurant.data.is_demo, request: request.data, contactName: profile.data?.full_name ?? "" };
   });
 
 export const requestOrderingUpgrade = createServerFn({ method: "POST" })

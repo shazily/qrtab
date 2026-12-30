@@ -369,7 +369,7 @@ function OrderingAccess({ restaurants }: { restaurants: Restaurant[] }) {
     },
   });
   const mark = useMutation({
-    mutationFn: (v: { requestId: string; status: "contacted" | "declined" }) => setStatus({ data: v }),
+    mutationFn: (v: { requestId: string; status: "contacted" | "declined" | "activated" }) => setStatus({ data: v }),
     onSuccess: refresh,
   });
   const failure = requests.error ?? access.error ?? trial.error ?? paid.error ?? revoke.error ?? mark.error;
@@ -411,6 +411,9 @@ function OrderingAccess({ restaurants }: { restaurants: Restaurant[] }) {
                         Mark contacted
                       </Button>
                     )}
+                    <Button variant="outline" size="sm" disabled={mark.isPending} onClick={() => mark.mutate({ requestId: r.id, status: "activated" })}>
+                      Mark activated
+                    </Button>
                     <Button variant="outline" size="sm" disabled={mark.isPending} onClick={() => mark.mutate({ requestId: r.id, status: "declined" })}>
                       Decline
                     </Button>
