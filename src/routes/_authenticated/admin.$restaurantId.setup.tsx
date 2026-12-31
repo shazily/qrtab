@@ -178,7 +178,7 @@ function AdminSetup() {
       )}
 
       {tab === "discovery" && restaurant && menu.data && !setup.isError && !menu.isError && (
-        <MenuDiscovery restaurantId={restaurantId} input={{ restaurant, branches, categories, items, variants }} />
+        <MenuDiscovery restaurantId={restaurantId} onEditMenu={() => setTab("menu")} input={{ restaurant, branches, categories, items, variants }} />
       )}
       {tab === "discovery" && (setup.isError || menu.isError) && (
         <Card><p className="text-sm text-muted-foreground">We couldn't load your menu details.</p><Button variant="outline" className="mt-3" onClick={refetchAll}>Try again</Button></Card>
