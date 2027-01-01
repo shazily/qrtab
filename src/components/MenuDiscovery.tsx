@@ -10,6 +10,7 @@ import { DUFOODIE_ORIGIN, buildDufoodieReviewUrl } from "@/lib/dufoodie-utm";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/StaffShell";
+import { MenuAiSettings } from "@/components/MenuAiSettings";
 import { AiVisibilityCard } from "@/components/AiVisibilityCard";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { buildMenuJsonLd, restaurantPageUrl } from "@/lib/menu-json-ld";
@@ -97,6 +98,8 @@ export function MenuDiscovery({ input, restaurantId, onEditMenu }: { input: Menu
           </>
         )}
       </Card>
+
+      <MenuAiSettings restaurantId={restaurantId} slug={input.restaurant.slug} />
 
       <AiVisibilityCard restaurantId={restaurantId} isDemo={Boolean(input.restaurant.is_demo)} availableDishes={summary.available} onEditMenu={onEditMenu} />
 

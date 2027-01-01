@@ -45,3 +45,5 @@
 - PromotionsSettings owns manager deal editing; closed-session capabilities permit feedback only, and Google links never depend on rating, so ordering and reviews stay separate.
 - A shared dining capability never exposes member identity/balances or awards pending-order points; member access and earning require verified ownership and an idempotent settlement ledger.
 - Integrations are credential-free request rows; only service role activates them.
+
+- Menu AI profiles use validated owner-authored facts and Q&A plus an allowlisted live-menu export; only explicitly published profile content enters public feeds, and missing allergens never imply free-from claims.

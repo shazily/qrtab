@@ -1,0 +1,2 @@
+ALTER TABLE public.restaurants ADD COLUMN IF NOT EXISTS ai_profile jsonb NOT NULL DEFAULT '{"published":false,"facts":"","qa":[]}'::jsonb;
+ALTER TABLE public.restaurants ADD COLUMN IF NOT EXISTS allergen_settings jsonb NOT NULL DEFAULT '{"show_icons":true,"prominent":["gluten","milk","eggs","peanuts","tree_nuts","soy","sesame","fish","crustaceans","molluscs","mustard","celery","sulphites","lupin"]}'::jsonb;

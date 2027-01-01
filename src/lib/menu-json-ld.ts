@@ -1,3 +1,4 @@
+import { allergenLabels } from "./allergens";
 import { cleanGoogleUrl } from "./google-listing";
 import { SOCIAL_PLATFORMS } from "./customer-feedback";
 import { menuDishNotes, populatedCategories } from "./menu-browsing";
@@ -24,7 +25,7 @@ export type MenuLdInput = {
   items: {
     id: string; category_id: string | null; name: string; base_price: number | string;
     notes?: string | null; ingredients?: string | null; preparation?: string | null; image_url?: string | null;
-    is_veg?: boolean | null; is_available?: boolean | null;
+    is_veg?: boolean | null; is_available?: boolean | null; allergens?: unknown;
   }[];
   variants: { menu_item_id: string; variant_name: string; price: number | string }[];
 };
@@ -74,7 +75,8 @@ export function buildMenuJsonLd({ restaurant, branches, categories, items, varia
       const offer = (price: number | string, name?: string) => ({ "@type": "Offer", ...(name ? { name } : {}), price: Number(price), priceCurrency: CURRENCY_CODE, availability });
       const sizes = variants.filter((v) => v.menu_item_id === item.id);
       const dish: Record<string, unknown> = { "@type": "MenuItem", name: item.name };
-      const about = dishDescription(item);
+      const declared = allergenLabels(item.allergens);
+      const about = [dishDescription(item), declared.length ? `Contains: ${declared.join(", ")}.` : ""].filter(Boolean).join(" ");
       if (about) dish["description"] = about;
       const image = webUrl(item.image_url);
       if (image) dish["image"] = image;

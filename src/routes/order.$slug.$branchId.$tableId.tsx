@@ -579,6 +579,7 @@ function OrderView() {
             <ItemRow
               key={i.id}
               item={i}
+              allergenSettings={data?.restaurant?.allergen_settings}
               accent={accent}
               photo={i.image_url || categoryPhoto(i.category_id)}
               priceLabel={priceLabel(i)}
@@ -707,7 +708,7 @@ function OrderView() {
                     {dishDetail.prep_minutes ? <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-muted-foreground"><PrepClock className="size-3" aria-hidden="true" />{dishDetail.prep_minutes} min</span> : null}
                   </div>
                 </div>
-                <DishBadges item={dishDetail} className="mt-2" />
+                <DishBadges item={dishDetail} detail settings={data?.restaurant?.allergen_settings} className="mt-2" />
                 {allergenLabels(dishDetail.allergens).length > 0 && <p className="mt-1.5 text-xs text-muted-foreground">Contains {allergenLabels(dishDetail.allergens).join(", ")}. Tell your waiter about any allergy before ordering.</p>}
                 {notes && <p className="mt-3 font-editorial text-base leading-relaxed text-foreground/85">{notes}</p>}
                 {dishDetail.ingredients && (
@@ -885,6 +886,7 @@ function DishPhoto({ src, name, className = "" }: { src: string | null; name: st
 
 function ItemRow({
   item,
+  allergenSettings,
   photo,
   priceLabel,
   inCart,
@@ -895,6 +897,7 @@ function ItemRow({
   onView,
 }: {
   item: Any;
+  allergenSettings?: unknown;
   accent: string;
   photo?: string | null;
   priceLabel: string;
@@ -941,7 +944,7 @@ function ItemRow({
           <span className="block font-editorial text-lg leading-snug tracking-tight text-foreground">{item.name}</span>
           {notes && <span className="mt-1 line-clamp-2 block text-sm leading-5 text-muted-foreground">{notes}</span>}
         </button>
-        <DishBadges item={item} />
+        <DishBadges item={item} settings={allergenSettings} />
         <span className="mt-auto pt-1 text-base font-semibold tabular-nums text-foreground">{priceLabel}</span>
       </div>
       {(img || ordering) && <div className={`relative shrink-0 ${img ? "size-28" : soldOut && inCart === 0 ? "self-end" : "w-11 self-end"}`}>

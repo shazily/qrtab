@@ -207,3 +207,8 @@
 - [x] Scan each photo and every two PDF pages as its own part; keep parts that were read, list the ones that failed and retry only those (edits kept). Free tier only. Verified with a real 5-page PDF and one part forced to fail, on a phone-size screen.
 - [x] A page too dense for one scan is cut into smaller regions automatically (photo or single PDF page, up to four regions) and each region is scanned with the free scanner. Verified with a forced "too dense" answer on a photo and a PDF.
 - [x] Failed parts stay retryable after a reload (kept on the device with their page data). Verified: reload, retry, only the failed region rescanned.
+
+# Allergen icons and AI discovery profile
+- [x] Added restaurant-controlled allergen icons without redesigning menus. Full declarations remain in details.
+- [x] Added owner/manager-checked profile editing, public text feeds and preview; publishing is explicit, demo writes stay blocked.
+- [x] Verified display/publication/safety rules (15 tests), build OK and both QA text endpoints with noindex. Public QA menu checked on desktop/phone; signed-in settings save not browser-tested.

@@ -1424,6 +1424,8 @@ export type Database = {
       restaurants: {
         Row: {
           accent_color: string
+          ai_profile: NonNullable<Json>
+          allergen_settings: NonNullable<Json>
           auto_send_to_kitchen: boolean
           created_at: string
           default_prep_minutes: number
@@ -1457,6 +1459,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           accent_color?: string
+          ai_profile?: NonNullable<Json>
+          allergen_settings?: NonNullable<Json>
           auto_send_to_kitchen?: boolean
           created_at?: string
           default_prep_minutes?: number
@@ -1489,6 +1493,8 @@ export type Database = {
         }
         Update: {
           accent_color?: string
+          ai_profile?: NonNullable<Json>
+          allergen_settings?: NonNullable<Json>
           auto_send_to_kitchen?: boolean
           created_at?: string
           default_prep_minutes?: number
