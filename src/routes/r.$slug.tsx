@@ -37,7 +37,7 @@ export const Route = createFileRoute("/r/$slug")({
       meta: [
         { title },
         { name: "description", content: description },
-        { name: "robots", content: restaurant.is_demo ? "noindex, nofollow" : "index, follow" },
+        { name: "robots", content: restaurant.is_demo || restaurant.is_test_restaurant ? "noindex, nofollow" : "index, follow" },
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },

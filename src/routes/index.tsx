@@ -10,6 +10,7 @@ import { ArrowRight, ExternalLink, ChartNoAxesColumn, Radio, Sparkles, FileSearc
 import { getDemoTable } from "@/lib/customer.functions";
 import { PublicShell } from "@/components/PublicChrome";
 import { DUFOODIE_ORIGIN, buildAiVisibilityUrl } from "@/lib/dufoodie-utm";
+import { SITE_ORIGIN } from "@/lib/menu-json-ld";
 import { Button } from "@/components/ui/button";
 import { TransitionLoading } from "@/components/TransitionLoading";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -26,8 +27,9 @@ export const Route = createFileRoute("/")({
     { property: "og:title", content: "QRtab by Dufoodie — Browse. Order. Enjoy." },
     { property: "og:description", content: "From the first look to the last bite. QR menus and table ordering, connected to Dufoodie creator reviews." },
     { property: "og:type", content: "website" },
+    { property: "og:url", content: `${SITE_ORIGIN}/` },
     { name: "twitter:card", content: "summary_large_image" },
-  ] }),
+  ], links: [{ rel: "canonical", href: `${SITE_ORIGIN}/` }] }),
   component: Landing,
 });
 
