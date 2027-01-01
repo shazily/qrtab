@@ -11,6 +11,7 @@ Disallow: /order/
 Disallow: /admin/
 Disallow: /analytics/
 Disallow: /auth
+Allow: /api/public/restaurants/
 Disallow: /api/
 
 User-agent: *
@@ -20,6 +21,7 @@ Disallow: /order/
 Disallow: /admin/
 Disallow: /analytics/
 Disallow: /auth
+Allow: /api/public/restaurants/
 Disallow: /api/
 
 Sitemap: https://qrtab.dufoodie.ae/sitemap.xml

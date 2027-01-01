@@ -1,0 +1,11 @@
+# QRtab by Dufoodie
+
+> QR menus for restaurants. One update. Every menu. Each restaurant keeps its dishes, prices, stock and declared allergens current in one place.
+
+## Pages
+- [QRtab home](https://qrtab.dufoodie.ae/): what QRtab does for restaurants
+
+## Restaurant menus
+- Each restaurant's public menu lives at `https://qrtab.dufoodie.ae/r/{restaurant}` with dishes, prices and availability as structured data.
+- Each menu page links to a plain-text copy of the same menu (`rel="alternate"`, `text/markdown`) at `https://qrtab.dufoodie.ae/api/public/restaurants/{restaurant}/menu.md`.
+- Menu details are provided by each restaurant. Availability may change. A missing allergen declaration does not mean a dish is free from that allergen; confirm allergy needs with the restaurant.
